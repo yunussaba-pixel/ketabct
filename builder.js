@@ -2,6 +2,67 @@
 (() => {
   const safeUrl=value=>{if(String(value||"").startsWith("#"))return String(value);try{const url=new URL(String(value||""),location.href);return url.protocol==="https:"?url.href:"";}catch{return "";}};
   const blockNode=block=>{const text=String(block.text||"");if(block.type==="heading"){const node=document.createElement(block.level==="h3"?"h3":"h2");node.textContent=text;return node;}if(block.type==="text"){const node=document.createElement("p");node.textContent=text;return node;}if(block.type==="divider"){const node=document.createElement("hr");node.style.borderColor=block.color||"#d8e7e0";return node;}if(block.type==="shape"){const node=document.createElement("div");node.className="managed-shape managed-shape-"+(block.shape||"circle");node.style.background=block.color||"#177667";return node;}if(block.type==="button"){const node=document.createElement("a");node.className="primary link-button";node.textContent=text||"مشاهده";node.href=safeUrl(block.href)||"#home";if(/^https:/.test(node.href)){node.target="_blank";node.rel="noopener noreferrer";}return node;}if(block.type==="image"){const node=document.createElement("img");const url=safeUrl(block.href);if(url)node.src=url;node.alt=String(block.alt||"");node.loading="lazy";return node;}const node=document.createElement("article");node.className="managed-section";node.style.background=block.background||"#eef6f2";const lines=text.split("\n");if(lines[0]){const title=document.createElement("h2");title.textContent=lines.shift();node.append(title);}if(lines.join("\n")){const paragraph=document.createElement("p");paragraph.textContent=lines.join("\n");node.append(paragraph);}return node;};
-  const renderPage=(page,host)=>{host.replaceChildren();for(const block of page.blocks||[]){const node=blockNode(block);node.style.textAlign=block.align||"right";host.append(node);}};
-  document.addEventListener("jahesh-center-builder",event=>{const data=event.detail||{},theme=data.theme||{},root=document.documentElement;for(const [key,value] of Object.entries({font_family:"--builder-font",accent:"--builder-accent",background:"--builder-background",surface:"--builder-surface",text:"--builder-text",heading_weight:"--builder-heading-weight"}))if(theme[key])root.style.setProperty(value,theme[key]);const pages=Array.isArray(data.pages)?data.pages.filter(page=>page&&page.id&&page.published!==false):[];if(!pages.length)return;const homePage=pages.find(page=>page.id==="home")||pages[0];let home=document.getElementById("managed-builder-home");if(!home){home=document.createElement("section");home.id="managed-builder-home";home.className="managed-builder-page";document.querySelector('[data-view="home"]')?.append(home);}renderPage(homePage,home);for(const page of pages.filter(item=>item.id!==homePage.id)){const id="managed-page-"+page.id.replace(/[^A-Za-z0-9_-]/g,"");let view=document.getElementById(id);if(!view){view=document.createElement("section");view.id=id;view.dataset.view="managed-"+page.id;view.hidden=true;view.className="managed-builder-page";view.innerHTML='<button type="button" class="secondary" data-go="home">بازگشت به خانه</button><h1></h1><div class="managed-builder-content"></div>';document.getElementById("main")?.append(view);}view.querySelector("h1").textContent=page.title||"صفحهٔ مرکز";renderPage(page,view.querySelector(".managed-builder-content"));}});
+  const design=window.JaheshHomeDesign;
+  let pages=[];
+  function renderScope(key){
+    const root=design.surface(key);
+    if(!root)return;
+    for(const mount of root.querySelectorAll(".managed-builder-content"))mount.remove();
+    const mounts=new Map();
+    const anchors=design.elements(key);
+    for(const [index,block] of (pages.find(page=>page.id===key)?.blocks||[]).entries()){
+      const anchor=anchors.find(item=>item.group==="sections"&&item.id===block.before)?.node;
+      if(!mounts.has(anchor)){
+        const mount=document.createElement("div");
+        mount.className="managed-builder-content";
+        if(anchor)anchor.before(mount);else root.append(mount);
+        mounts.set(anchor,mount);
+      }
+      const node=blockNode(block);
+      node.dataset.designBlock=String(index);
+      node.style.textAlign=block.align||"right";
+      design.styleElement(node,block.style);
+      mounts.get(anchor).append(node);
+    }
+  }
+  document.addEventListener("jahesh-design-scope",event=>renderScope(event.detail.key));
+  document.addEventListener("jahesh-center-builder",event=>{
+    const data=event.detail||{},theme=data.theme||{},root=document.documentElement;
+    for(const [key,property] of Object.entries({font_family:"--builder-font",accent:"--builder-accent",background:"--builder-background",surface:"--builder-surface",text:"--builder-text",heading_weight:"--builder-heading-weight"})){
+      if(theme[key])root.style.setProperty(property,theme[key]);else root.style.removeProperty(property);
+    }
+    pages=(data.pages||[]).filter(page=>page&&/^[A-Za-z0-9_-]{1,80}$/.test(page.id)&&page.published!==false);
+    const custom=pages.filter(page=>!Object.hasOwn(design.destinations,page.id));
+    for(const node of document.querySelectorAll("[data-builder-custom]"))if(!custom.some(page=>page.id===node.dataset.builderCustom))node.remove();
+    for(const page of custom){
+      let view=document.getElementById("managed-page-"+page.id);
+      if(!view){
+        view=document.createElement("section");
+        view.id="managed-page-"+page.id;
+        view.dataset.builderCustom=page.id;
+        view.dataset.view="managed-"+page.id;
+        view.hidden=true;
+        view.className="managed-builder-page";
+        view.innerHTML='<button type="button" class="secondary" data-go="home">بازگشت به خانه</button><h1></h1>';
+        document.getElementById("main")?.append(view);
+      }
+      view.querySelector("h1").textContent=page.title||"صفحهٔ مرکز";
+      design.applyPage(page.id);
+      renderScope(page.id);
+    }
+    for(const key of ["home","services","news","feedback","account","tournaments"])renderScope(key);
+    renderScope(document.documentElement.dataset.designScope||"booking");
+  });
+  window.addEventListener("hashchange",openLinkedPage);
+  document.addEventListener("click",event=>{
+    const link=event.target.closest('a[href^="#"]');
+    if(link&&!link.closest("[data-view]")&&!link.matches(".brand"))return;
+    if(link&&link.hash===location.hash&&link.hash.startsWith("#managed-"))openLinkedPage();
+  });
+  function openLinkedPage(){
+    const key=location.hash.slice(1);
+    if(pages.some(page=>"managed-"+page.id===key)&&document.getElementById("managed-page-"+key.slice(8)))
+      document.dispatchEvent(new CustomEvent("jahesh-open-designed-page",{detail:{key}}));
+  }
+  document.addEventListener("jahesh-center-builder",openLinkedPage);
 })();

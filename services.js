@@ -11,7 +11,12 @@
     club: {title: "باشگاه مشتریان", theme: "club", icon: "star", intro: "قرار است همراهی تو با مرکز، تجربه‌های بهتری بسازد.", features: ["معرفی طرح‌های وفاداری و مزایای ویژهٔ هر بخش", "اطلاع‌رسانی قرعه‌کشی‌ها و شرایط شرکت در هر طرح", "نمایش امتیاز، اعتبار و مزایای شخصی: به‌زودی"], state: "هیچ امتیاز یا جایزه‌ای با بازکردن این صفحه به حساب اضافه نمی‌شود."},
     space: {title: "مطالعه و فضای گروهی", theme: "library", icon: "space", intro: "برای مطالعه، اردو، برنامهٔ گروهی یا یک مناسبت ویژه با مرکز هماهنگ کن.", features: ["بررسی امکان استفاده از فضای مطالعه", "هماهنگی رزرو سالن به‌صورت گروهی یا اختصاصی", "برنامه‌های ترکیبی با کافه، سینما و بازیکده با توافق مرکز"], state: "زمان و ظرفیت سالن در این صفحه زنده نیست؛ رزرو تنها با تأیید مسئول مرکز قطعی می‌شود.", booking: true}
   };
-  const views = Array.from(document.querySelectorAll("[data-view]"));
+  let views = Array.from(document.querySelectorAll("[data-view]"));
+  const setDesignScope=key=>{
+    document.documentElement.dataset.designScope=key;
+    window.JaheshHomeDesign?.activate(key);
+    document.dispatchEvent(new CustomEvent("jahesh-design-scope",{detail:{key}}));
+  };
   document.addEventListener("jahesh-center-content",event=>{
     const statuses={active:"فعال",maintenance:"در حال تعمیر",unavailable:"خارج از سرویس",coming_soon:"به‌زودی"};
     for(const [key,value] of Object.entries(event.detail||{})){
@@ -25,6 +30,7 @@
   let dialogTrigger = null;
   let returnView = "home";
   const showView = name => {
+    views=Array.from(document.querySelectorAll("[data-view]"));
     if (!views.some(view => view.dataset.view === name)) return;
     if(name==="account")returnView=views.find(view=>!view.hidden&&view.dataset.view!=="account")?.dataset.view||returnView;
     views.forEach(view => {view.hidden = view.dataset.view !== name;});
@@ -38,6 +44,10 @@
     const requests=document.getElementById("service-requests-panel");
     if(requests){requests.hidden=name!=="booking";if(name==="booking")views.find(view=>view.dataset.view==="booking")?.append(requests);}
   };
+  document.addEventListener("jahesh-open-designed-page",event=>showView(event.detail.key));
+  document.addEventListener("click",event=>{
+    if(event.target.closest?.("[data-builder-custom] [data-go='home']"))showView("home");
+  });
   const openService = (key, trigger) => {
     if(document.dispatchEvent(new CustomEvent("jahesh-before-service-change",{cancelable:true}))===false)return;
     const kinds={cinema:"cinema",games:"gamenet",cafe:"cafe"};
@@ -47,14 +57,19 @@
       return;
     }
     if(kinds[key]){
+      window.JaheshHomeDesign?.reset("booking");
       showView("booking");
       const requestSection=document.getElementById("request-section");if(requestSection){requestSection.value=key;requestSection.disabled=true;}
       document.dispatchEvent(new CustomEvent("jahesh-booking-section",{detail:{kind:kinds[key],title:services[key].title}}));
+      const heading=document.getElementById("booking-title");
+      if(document.documentElement.dataset.designPreview&&heading)heading.textContent=services[key].title;
+      setDesignScope(key);
       if(key==="cinema")document.dispatchEvent(new CustomEvent("jahesh-program-open"));
       return;
     }
     const service = services[key];
     if (!service) return;
+    window.JaheshHomeDesign?.reset(key);
     dialogTrigger = trigger;
     document.getElementById("dialog-title").textContent = service.title;
     document.getElementById("dialog-description").textContent = service.intro;
@@ -71,6 +86,7 @@
     const requests=document.getElementById("service-requests-panel");if(requests){dialog.append(requests);requests.hidden=false;}
     const requestSection=document.getElementById("request-section");if(requestSection){requestSection.value=key;requestSection.disabled=true;}
     document.dispatchEvent(new CustomEvent("jahesh-service-open",{detail:{service:key}}));
+    setDesignScope(key);
   };
   const list = document.getElementById("all-services");
   Object.entries(services).forEach(([key, service]) => {
@@ -100,16 +116,20 @@
     if(button.dataset.go!=="booking"){showView(button.dataset.go);return;}
     if(document.dispatchEvent(new CustomEvent("jahesh-before-service-change",{cancelable:true}))===false)return;
     if(dialog.open)dialog.close();
+    window.JaheshHomeDesign?.reset("booking");
     showView("booking");
     const selector=document.getElementById("request-section");if(selector)selector.disabled=false;
     document.dispatchEvent(new CustomEvent("jahesh-booking-section",{detail:{kind:null,title:"برای وقتت برنامه بچین"}}));
+    setDesignScope("booking");
   }));
   document.addEventListener("jahesh-booking-open",()=>showView("booking"));
   document.addEventListener("jahesh-my-reservations-open",()=>{
     if(document.dispatchEvent(new CustomEvent("jahesh-before-service-change",{cancelable:true}))===false)return;
     if(dialog.open)dialog.close();
+    window.JaheshHomeDesign?.reset("booking");
     showView("booking");
     document.dispatchEvent(new CustomEvent("jahesh-booking-section",{detail:{kind:null,title:"رزروها، پرداخت‌ها و بلیت‌های من",tracking:true}}));
+    setDesignScope("booking");
   });
   document.addEventListener("jahesh-library-open",()=>openService("library",document.querySelector('[data-service="library"]')));
   document.addEventListener("jahesh-account-open",()=>showView("account"));
@@ -154,6 +174,6 @@
   });
   if(typeof URLSearchParams!=="undefined"){
     const section=new URLSearchParams(window.location?.search||"").get("section");
-    if(["cinema","games","gamenet","cafe"].includes(section)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=section==="gamenet"?"games":section;selector.disabled=true;}}
+    if(["cinema","games","gamenet","cafe"].includes(section)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=section==="gamenet"?"games":section;selector.disabled=true;}setDesignScope(section==="gamenet"?"games":section);}
   }
 })();

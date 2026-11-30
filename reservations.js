@@ -628,12 +628,17 @@
         return;
       }
       libraryRefreshAttempts=0;
+      if(result.loan_policy){
+        const policy=result.loan_policy;
+        text(node("library-loans"),"p",`امانت ${number(policy.loan_days)} روزه است. تمدید پیشنهادی ${number(policy.renewal_days)} روز به سررسید فعلی اضافه می‌کند. جریمهٔ برآوردی: روزی ${number(policy.daily_fine_toman_per_book)} تومان برای هر کتاب. برای تمدید با کتابخانه تماس بگیرید یا در همین وب‌اپ درخواست ثبت کنید.`);
+      }
       if(!result.loans.length)text(node("library-loans"),"p","در آخرین اطلاعات معتبر، امانتی ثبت نشده است.");
       for(const loan of result.loans){
         const card=document.createElement("article");card.className="reservation-result";
         text(card,"h4",loan.book||"کتاب");
+        if(loan.loan_date)text(card,"p","تاریخ امانت: "+libraryDate(loan.loan_date));
         if(loan.due_date)text(card,"p","سررسید: "+libraryDate(loan.due_date));
-        if(loan.overdue_days)text(card,"p",number(loan.overdue_days)+" روز دیرکرد");
+        if(loan.overdue_days)text(card,"p",number(loan.overdue_days)+" روز دیرکرد"+(loan.estimated_fine_toman!=null?" · برآورد جریمه: "+number(loan.estimated_fine_toman)+" تومان":""));
         if(loan.barcode&&result.membership_status!=="active"){
           text(card,"p",result.membership_status==="inactive"?
             "عضویت غیرفعال است؛ درخواست تمدید ثبت نمی‌شود.":
@@ -642,8 +647,10 @@
           const pending=renewals.find(renewal=>renewal.barcode===loan.barcode&&["pending","claimed"].includes(renewal.status));
           if(pending){
             text(card,"p","درخواست این کتاب در صف است؛ برای دیدن نتیجه، وضعیت کتابخانه را تازه کن.");
+            if(pending.estimated_due_date)text(card,"p","سررسید پیشنهادی (تأییدنشده): "+libraryDate(pending.estimated_due_date));
             node("library-loans").append(card);continue;
           }
+          if(loan.estimated_renewal_due_date)text(card,"p","در صورت تأیید، سررسید پیشنهادی: "+libraryDate(loan.estimated_renewal_due_date));
           const label=document.createElement("label"),consent=document.createElement("input");consent.type="checkbox";
           label.append(consent,document.createTextNode("ثبت درخواست تمدید همین کتاب در صف سامانه کتابخانه مرکزی اصفهان را تأیید می‌کنم."));card.append(label);
           const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="درخواست تمدید";card.append(button);
@@ -658,7 +665,7 @@
               const response=await call("library/renew-request",{request_key:renewalKeys.get(signature),barcode:loan.barcode,confirm_submission:true});
               if(revision!==libraryRevision)return;
               notice.textContent=response.renewal_confirmed?"تمدید رسمی تأیید شد. کد پیگیری: "+response.request_key:
-                "درخواست در صف عملیات سامانه کتابخانه مرکزی اصفهان ثبت شد؛ تمدید هنوز تأیید نشده است. کد پیگیری: "+response.request_key;
+                "درخواست در صف مسئول کتابخانه ثبت شد؛ تمدید هنوز تأیید نشده است. کد پیگیری: "+response.request_key+(response.estimated_due_date?" · سررسید پیشنهادی: "+libraryDate(response.estimated_due_date):"");
               button.textContent="درخواست ثبت شد";
               watchRenewal({...response,status:response.status||"pending"},notice,revision);
             }catch(error){if(revision===libraryRevision){notice.textContent=error.message;button.textContent="تکرار امن همان درخواست";button.disabled=false;}}

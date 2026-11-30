@@ -26,23 +26,31 @@
     }
   }
   const toggle=opened=>{panel.hidden=!opened;launch.setAttribute("aria-expanded",String(opened));if(opened)input.focus();else launch.focus();};
-  launch.onclick=()=>toggle(panel.hidden);
+  launch.onclick=()=>{
+    if(panel.hidden){context=null;input.placeholder="مثلاً: چطور برای سینما بلیت بگیرم؟";}
+    toggle(panel.hidden);
+  };
   panel.querySelector(".host-close").onclick=()=>toggle(false);
   panel.addEventListener("keydown",event=>{if(event.key==="Escape")toggle(false);});
   const append=(body,question=false)=>{const item=document.createElement("p");item.className="host-message"+(question?" host-question":"");item.textContent=body;messages.append(item);while(messages.children.length>20)messages.firstElementChild.remove();messages.scrollTop=messages.scrollHeight;};
-  if(typeof window!=="undefined")window.JaheshHost={panel,messages,status,append};
+  let context=null;
+  if(typeof window!=="undefined")window.JaheshHost={panel,messages,status,append,openLibrary:()=>{
+    context="library";
+    input.placeholder="مثلاً: چه کتاب‌های کمک‌آموزشی دارید؟";
+    toggle(true);
+  }};
   for(const [label,prompt] of [["سانس بازی","چطور سانس بازیکده رزرو کنم؟"],["بلیت سینما","چطور برای سینما بلیت بگیرم؟"],["تمدید کتاب","چطور امانت کتاب را تمدید کنم؟"],["امتیاز باشگاه","درباره امتیاز باشگاه راهنمایی کن"],["کافه","درباره کافه راهنمایی کن"],["کلاس‌ها","درباره کلاس‌ها و کارگاه‌ها راهنمایی کن"]]){
     const button=document.createElement("button");button.type="button";button.textContent=label;button.onclick=()=>{input.value=prompt;input.focus();};panel.querySelector(".host-topics").append(button);
   }
   let busy=false;
   form.onsubmit=async event=>{
     event.preventDefault();if(busy||!input.value.trim())return;
-    const message=input.value.trim();
+    const message=input.value.trim(),requestContext=context;
     const preferAI=event.submitter===askModel;
     busy=true;send.disabled=askModel.disabled=true;
     status.textContent="در حال دریافت راهنمایی…";
     try{
-      if(!preferAI&&typeof window!=="undefined"&&await window.JaheshMemberAssistant?.ask(message)){
+      if(!requestContext&&!preferAI&&typeof window!=="undefined"&&await window.JaheshMemberAssistant?.ask(message)){
         input.value="";return;
       }
       let base="";
@@ -54,7 +62,7 @@
       }else{
         headers["X-Jahesh-Request"]="1";
       }
-      const response=await fetch(base+"/host/chat",{method:"POST",headers,credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(25000),body:JSON.stringify({message,visitor_id:visitor,...(preferAI?{prefer_ai:true}:{})})});
+      const response=await fetch(base+"/host/chat",{method:"POST",headers,credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(25000),body:JSON.stringify({message,visitor_id:visitor,...(requestContext?{context:requestContext}:{}),...(preferAI?{prefer_ai:true}:{})})});
       if(!response.ok){
         status.textContent=({422:"پرسش را بدون شماره، رمز، کد تأیید و اطلاعات شخصی بنویسید.",429:"تعداد پرسش‌ها به سقف رسیده است؛ بعداً دوباره تلاش کنید."})[response.status]||"دریافت پاسخ از مرکز ممکن نشد؛ دوباره تلاش کنید.";
         return;
