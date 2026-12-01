@@ -50,8 +50,13 @@
     busy=true;send.disabled=askModel.disabled=true;
     status.textContent="در حال دریافت راهنمایی…";
     try{
-      if(!requestContext&&!preferAI&&typeof window!=="undefined"&&await window.JaheshMemberAssistant?.ask(message)){
-        input.value="";return;
+      if(!requestContext&&!preferAI&&typeof window!=="undefined"&&window.JaheshMemberAssistant){
+        try{
+          if(await window.JaheshMemberAssistant.ask(message)){input.value="";return;}
+        }catch{
+          status.textContent="پاسخ پرونده دریافت نشد. اگر درخواست ثبت یا تمدید فرستادی، پیش از تکرار آن، وضعیت را در حساب خودت بررسی کن.";
+          return;
+        }
       }
       let base="";
       const headers={"Content-Type":"application/json"};
@@ -62,7 +67,9 @@
       }else{
         headers["X-Jahesh-Request"]="1";
       }
-      const response=await fetch(base+"/host/chat",{method:"POST",headers,credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(25000),body:JSON.stringify({message,visitor_id:visitor,...(requestContext?{context:requestContext}:{}),...(preferAI?{prefer_ai:true}:{})})});
+      const response=await fetch(base+"/host/chat",{method:"POST",headers,credentials:"omit",redirect:"error",cache:"no-store",
+        ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(25000)}:{}),
+        body:JSON.stringify({message,visitor_id:visitor,...(requestContext?{context:requestContext}:{}),...(preferAI?{prefer_ai:true}:{})})});
       if(!response.ok){
         status.textContent=({422:"پرسش را بدون شماره، رمز، کد تأیید و اطلاعات شخصی بنویسید.",429:"تعداد پرسش‌ها به سقف رسیده است؛ بعداً دوباره تلاش کنید."})[response.status]||"دریافت پاسخ از مرکز ممکن نشد؛ دوباره تلاش کنید.";
         return;
