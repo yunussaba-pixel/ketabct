@@ -22,7 +22,7 @@
   const open=select("[data-browse-open]"), filters=select("[data-browse-filters]"), status=select("[data-browse-status]");
   const ageList=select(".library-browse-audiences"), shelves=select(".library-browse-shelves"), results=select("ol");
   const pages=select(".library-browse-pages"), previous=select("[data-previous]"), next=select("[data-next]");
-  const ages={all:"همهٔ کتاب‌ها",child:"کودک",teen:"نوجوان",adult:"بزرگسال (جامع)",unknown:"گروه سنی نامشخص"};
+  const ages={all:"همهٔ کتاب‌ها",child:"کودک",teen:"نوجوان",adult:"بزرگسال",study:"کمک‌آموزشی",foreign:"مجموعهٔ لاتین",general:"جامع (در انتظار تفکیک)"};
   const number=new Intl.NumberFormat("fa-IR");
   let audience="all",shelf="all",query="",offset=0,limit=24,active;
   function filterButton(label,selected,action){
@@ -37,11 +37,11 @@
       return;
     }
     open.hidden=true;filters.hidden=false;
-    ageList.replaceChildren(...Object.entries(ages).map(([key,label])=>filterButton(
+    ageList.replaceChildren(...Object.entries(ages).filter(([key])=>["all","child","teen","adult"].includes(key)||data.audiences[key]>0).map(([key,label])=>filterButton(
       label+" · "+number.format(data.audiences[key]),key===audience,()=>{audience=key;shelf="all";load(0);}
     )));
     shelves.replaceChildren(filterButton("همهٔ رده‌ها",shelf==="all",()=>{shelf="all";load(0);}),
-      ...data.classes.map(row=>filterButton(
+      ...data.classes.filter(row=>/^[0-9]$/.test(row.key)||row.count>0).map(row=>filterButton(
         (/^[0-9]$/.test(row.key)?number.format(Number(row.key))+" · ":"")+row.label+" · "+number.format(row.count),
         row.key===shelf,()=>{shelf=row.key;load(0);}
       )));
@@ -63,6 +63,7 @@
     const date=data.captured_at?new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(data.captured_at)):"";
     status.textContent=(data.total?number.format(data.total)+" رکورد در این انتخاب. ":"در گزارش فعلی کتابی برای این انتخاب ثبت نشده است. ")+
       (date?"تاریخ گزارش: "+date+". ":"")+(data.complete_report?"":"گزارش فعلی بخشی از فهرست مرکز است. ")+
+      (data.classes.some(row=>row.key==="unclassified"&&row.count>0)?"شمارهٔ ردهٔ بعضی کتاب‌ها هنوز از گزارش اصلی وارد نشده؛ این کتاب‌ها در «همهٔ رده‌ها» قابل جست‌وجو هستند. ":"")+
       "برای اطلاع از وضعیت امانت، از جست‌وجوی زنده استفاده کن.";
   }
   async function load(start){
