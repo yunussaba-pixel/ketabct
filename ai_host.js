@@ -50,7 +50,7 @@
     busy=true;send.disabled=askModel.disabled=true;
     status.textContent="در حال دریافت راهنمایی…";
     try{
-      if(!requestContext&&!preferAI&&typeof window!=="undefined"&&window.JaheshMemberAssistant){
+      if(typeof window!=="undefined"&&window.JaheshMemberAssistant){
         try{
           if(await window.JaheshMemberAssistant.ask(message)){input.value="";return;}
         }catch{

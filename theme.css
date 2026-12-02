@@ -22,18 +22,18 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
 [data-booking-theme="cafe"]{--booking-ink:#71371c;--booking-deep:#351c19;--booking-bright:#97502d;--booking-wash:#fff2e9;--booking-pop:#ffcf9d}
 .booking-window{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:14px}
 .booking-window label:first-child{grid-column:auto}
-.booking-window label{font-size:13px;color:var(--booking-ink)}
-.booking-window input{min-height:52px;font-size:16px;direction:ltr;text-align:center;border-color:var(--public-line);background:#fff}
+.booking-window label{font-size:calc(13px * var(--font-scale,1));color:var(--booking-ink)}
+.booking-window input{min-height:52px;font-size:calc(16px * var(--font-scale,1));direction:ltr;text-align:center;border-color:var(--public-line);background:#fff}
 .booking-window .jalali-picker{margin-top:6px}
-.booking-window .jalali-toggle{min-height:52px;background:#fff;border-color:var(--public-line);color:var(--booking-ink);font-size:14px}
+.booking-window .jalali-toggle{min-height:52px;background:#fff;border-color:var(--public-line);color:var(--booking-ink);font-size:calc(14px * var(--font-scale,1))}
 .booking-window .calendar-language{min-height:52px;border-color:var(--public-line);color:var(--booking-ink)}
 #reservation-availability{border-color:var(--public-line);background:#fffafb}
-#reservation-availability summary{font-size:14px;font-weight:800}
+#reservation-availability summary{font-size:calc(14px * var(--font-scale,1));font-weight:800}
 #reservation-search{width:auto;min-width:220px}
 #reservation-slots{gap:8px}
-#reservation-slots button{min-height:46px;font-size:14px;font-weight:800;border-color:var(--public-line);background:var(--public-soft);color:var(--booking-ink)}
+#reservation-slots button{min-height:46px;font-size:calc(14px * var(--font-scale,1));font-weight:800;border-color:var(--public-line);background:var(--public-soft);color:var(--booking-ink)}
 .booking-stage{border-color:var(--public-line);background:#fffafb}
-.booking-flow{font-size:13px}.booking-flow span{padding:9px 5px;background:var(--booking-wash)}
+.booking-flow{font-size:calc(13px * var(--font-scale,1))}.booking-flow span{padding:9px 5px;background:var(--booking-wash)}
 .booking-review{background:var(--booking-wash);border-color:var(--public-line)}
 @media(max-width:640px){.booking-window{grid-template-columns:1fr}.booking-window label:first-child{grid-column:auto}.booking-window input,.booking-window .jalali-toggle,.booking-window .calendar-language{min-height:50px}#reservation-search{width:100%}}
 
@@ -54,6 +54,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
   .booking-window>label{padding:11px}
   .booking-window .jalali-picker{align-items:stretch}
   .booking-window .jalali-picker .jalali-toggle{min-width:0}
-  .booking-window input[type=time]{height:54px;font-size:18px}
+  .booking-window input[type=time]{height:54px;font-size:calc(18px * var(--font-scale,1))}
   .booking-window input[type=number]{height:54px}
 }

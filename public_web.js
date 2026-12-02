@@ -178,6 +178,7 @@
         element.textContent=text;parent.append(element);
       };
       const number=value=>Number(value).toLocaleString("fa-IR");
+      const money=value=>number(value)+" تومان";
       const time=value=>value?new Date(value).toLocaleString("fa-IR"):"—";
       const labels={active:"فعال",confirmed:"تأییدشده",closed:"پایان‌یافته",open:"در جریان",cancelled:"لغوشده",
         used:"مصرف‌شده",expired:"منقضی",delivered:"تحویل‌شده",pending:"در انتظار"};
@@ -190,11 +191,11 @@
       };
       panel.replaceChildren();
       add("h3","مانده حساب و باشگاه");
-      add("p",`بدهی: ${number(data.balance.debt)} تومان · اعتبار: ${number(data.balance.credit)} تومان · امتیاز: ${number(data.balance.points)} · سطح: ${data.balance.tier} · تخفیف مراجعهٔ بعد: ${number(data.balance.next_discount_percent)}٪`);
+      add("p",`بدهی: ${money(data.balance.debt)} · اعتبار: ${money(data.balance.credit)} · امتیاز: ${number(data.balance.points)} · سطح: ${data.balance.tier} · تخفیف مراجعهٔ بعد: ${number(data.balance.next_discount_percent)}٪`);
       add("p",`زمان دریافت: ${time(data.as_of)} · حداکثر ۱۵ مورد اخیر در هر گروه`);
       group("جلسه‌های بازیکده",data.games,row=>`${row.device} · ${time(row.started_at)} · ${row.minutes===null?status(row.status):number(row.minutes)+" دقیقه"}`);
       group("رزروهای بازیکده",data.game_reservations,row=>`${row.device} · ${time(row.starts_at)} · ${status(row.status)}`);
-      group("پرداخت‌های ثبت‌شده روی فاکتور",data.payments,row=>`${number(row.amount)} تومان · فاکتور ${number(row.invoice)} · ${time(row.recorded_at)}`);
+      group("پرداخت‌های ثبت‌شده روی فاکتور",data.payments,row=>`${money(row.amount)} · فاکتور ${number(row.invoice)} · ${time(row.recorded_at)}`);
       group("جوایز",data.awards,row=>`${row.name} · مانده ${number(row.remaining)} · ${status(row.status)} · انقضا: ${time(row.expires_at)}`);
       const shortcut=(label,open)=>{
         const button=document.createElement("button");

@@ -6,6 +6,7 @@
   const call=(path,payload={})=>window.JaheshPublic.call("/assistant/"+path,payload);
   const receive=async(path,payload,renderResult)=>{const current=revision;const data=await call(path,payload);if(current===revision&&active())renderResult(data);};
   const number=value=>Number(value||0).toLocaleString("fa-IR");
+  const money=value=>number(value)+" تومان";
   const moment=value=>{
     if(!value)return "نامشخص";
     if(!/^\d{4}-\d\d-\d\d/.test(value)||Number(value.slice(0,4))<1900)return String(value);
@@ -28,7 +29,7 @@
   function renderOverview(data){
     const parent=card();text(parent,"h3",data.answer);
     const balance=data.activity?.balance;
-    if(balance)text(parent,"p",`بدهی: ${number(balance.debt)} تومان · اعتبار: ${number(balance.credit)} تومان · امتیاز: ${number(balance.points)} · سطح: ${balance.tier}`);
+    if(balance)text(parent,"p",`بدهی: ${money(balance.debt)} · اعتبار: ${money(balance.credit)} · امتیاز: ${number(balance.points)} · سطح: ${balance.tier}`);
     const library=data.library||{};
     const financial=library.financial||{};
     if(library.fresh){
@@ -66,7 +67,7 @@
   function showPreview(data){
     approval=data.approval;
     const parent=card();text(parent,"h3",data.title);
-    if(data.total!==undefined)text(parent,"p",`هزینه کل: ${number(data.total)} تومان · مبلغ این مرحله: ${number(data.amount)} تومان`);
+    if(data.total!==undefined)text(parent,"p",`هزینه کل: ${money(data.total)} · مبلغ این مرحله: ${money(data.amount)}`);
     if(data.starts_at)text(parent,"p",moment(data.starts_at));
     if(data.local_date)text(parent,"p",moment(data.local_date)+" · "+data.local_time);
     if(data.seat_codes?.length)text(parent,"p","صندلی‌ها: "+data.seat_codes.join("، "));
@@ -82,7 +83,7 @@
       const row=result.result;
       text(parent,"p",result.operation==="renew"?row.notice||row.message||"درخواست تمدید ثبت شد؛ سررسید رسمی را در بخش کتابخانه پیگیری کن.":`${row.reservation_confirmed?"رزرو قطعی تأیید شد":"درخواست ثبت شد؛ هنوز رزرو قطعی نیست"} · کد پیگیری: ${row.code} · ${row.status_label}`);
       if(row.payment_authorized&&row.amount>0){
-        text(parent,"p",`مبلغ قابل پرداخت: ${number(row.amount)} تومان · مهلت: ${moment(row.expires_at)}`);
+        text(parent,"p",`مبلغ قابل پرداخت: ${money(row.amount)} · مهلت: ${moment(row.expires_at)}`);
         if(row.card_number){
           const copy=button(parent,row.card_number,async()=>{
             try{await navigator.clipboard.writeText(row.card_number);host().status.textContent="شماره کارت کپی شد.";}
@@ -102,7 +103,7 @@
       const item=text(parent,"div","");item.className="host-offering";
       text(item,"h3",resource.label);
       if(resource.kind==="cinema"){
-        text(item,"p",`${moment(resource.starts_at)} · ${number(resource.price)} تومان · ${number(resource.remaining)} جای خالی`);
+        text(item,"p",`${moment(resource.starts_at)} · ${money(resource.price)} · ${number(resource.remaining)} جای خالی`);
         if(resource.description)text(item,"p",resource.description);
         const quantity=labelInput(item,"تعداد بلیت","number","1");quantity.min="1";quantity.max=String(resource.remaining);
         const selected=[];
@@ -116,7 +117,7 @@
           request_key:crypto.randomUUID(),kind:"cinema",resource_id:resource.id,quantity:Number(quantity.value),
           seat_codes:selected.filter(([,check])=>check.checked).map(([code])=>code)}},showPreview));
       }else{
-        text(item,"p",`تعرفه یک ساعت: ${number(resource.hourly_rate)} تومان`);
+        text(item,"p",`تعرفه یک ساعت: ${money(resource.hourly_rate)}`);
         const day=labelInput(item,"روز رزرو (شمسی)","date",data.local_date);
         const consent=labelInput(item,"اگر پرونده من بانو است، با حضور در سانس آقایان برای همین درخواست رضایت دارم.","checkbox");
         const slots=text(item,"div","");

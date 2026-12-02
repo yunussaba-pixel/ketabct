@@ -69,6 +69,7 @@
   container.querySelectorAll("[data-booking-service]").forEach(button=>button.onclick=()=>document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:button.dataset.bookingService,trigger:button}})));
   let sectionKind=null;
   const number=value=>new Intl.NumberFormat("fa-IR").format(value);
+  const money=value=>number(value)+" تومان";
   const registration=document.createElement("form");
   registration.className="reservation-panel";
   registration.hidden=true;
@@ -562,7 +563,8 @@
       };
       node("library-books").append(copy);
     }
-    node("library-catalog-status").textContent=(catalogType.value==="children"?"کتاب‌های کودک · ":"جست‌وجوی جامع · ")+(allBranches.checked?"محدوده: همهٔ کتابخانه‌های سامانه کتابخانه مرکزی اصفهان.":"محدوده: شهدای محمودآباد.")+" نتایج در سایت رسمی سامانه کتابخانه مرکزی اصفهان باز می‌شوند، نه داخل قاب وب‌اپ. اگر مرورگر داخلی پیام‌رسان خطا داد، نشانی را در مرورگر گوشی باز کن. ورود احتمالی سامانه کتابخانه مرکزی اصفهان مستقل از حساب جهش است.";
+    node("library-catalog-status").textContent=(catalogType.value==="children"?"کتاب‌های کودک":"فهرست عمومی")+
+      (allBranches.checked?" · همه شعب":" · شهدای محمودآباد")+" · در حال جست‌وجو در وب‌اپ؛ لینک سامانه رسمی اختیاری است.";
     document.dispatchEvent(new CustomEvent("jahesh-library-search",{detail:{query,scope:allBranches.checked?"all":"branch",catalog:catalogType.value}}));
   };
   const renewalKeys=new Map();
@@ -630,7 +632,7 @@
       libraryRefreshAttempts=0;
       if(result.loan_policy){
         const policy=result.loan_policy;
-        text(node("library-loans"),"p",`امانت ${number(policy.loan_days)} روزه است. تمدید پیشنهادی ${number(policy.renewal_days)} روز به سررسید فعلی اضافه می‌کند. جریمهٔ برآوردی: روزی ${number(policy.daily_fine_toman_per_book)} تومان برای هر کتاب. برای تمدید با کتابخانه تماس بگیرید یا در همین وب‌اپ درخواست ثبت کنید.`);
+        text(node("library-loans"),"p",`امانت ${number(policy.loan_days)} روزه است. تمدید پیشنهادی ${number(policy.renewal_days)} روز به سررسید فعلی اضافه می‌کند. جریمهٔ برآوردی: روزی ${money(policy.daily_fine_toman_per_book)} برای هر کتاب. برای تمدید با کتابخانه تماس بگیرید یا در همین وب‌اپ درخواست ثبت کنید.`);
       }
       if(!result.loans.length)text(node("library-loans"),"p","در آخرین اطلاعات معتبر، امانتی ثبت نشده است.");
       for(const loan of result.loans){

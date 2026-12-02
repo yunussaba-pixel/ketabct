@@ -27,7 +27,7 @@
     };
     const failed=error=>{
       if(current!==revision)return;
-      status.textContent=(error.name==="AbortError"?"پاسخ جست‌وجو در مهلت مقرر نرسید.":error.message)+" برای ادامه از لینک رسمی بالا استفاده کن؛ این وضعیت به معنی نبود کتاب نیست.";
+      status.textContent=(error.name==="AbortError"?"پاسخ جست‌وجو در مهلت مقرر نرسید.":error.message)+" این وضعیت به معنی نبود کتاب نیست.";
     };
     const poll=async(identifier,attempt=0)=>{
       if(current!==revision)return;
@@ -38,7 +38,7 @@
           if(attempt>=30)throw new Error("دریافت نتیجه طول کشید.");
           timer=setTimeout(()=>poll(identifier,attempt+1),3000);return;
         }
-        if(result.status!=="ready"||!Array.isArray(result.items)||!result.items.length)throw new Error(result.notice||"نتیجهٔ معتبر دریافت نشد.");
+        if(result.status!=="ready"||!Array.isArray(result.items))throw new Error(result.notice||"نتیجهٔ معتبر دریافت نشد.");
         for(const book of result.items){
           const card=document.createElement("article");card.className="reservation-result";
           const title=document.createElement("h4");title.textContent=book.title;card.append(title);
@@ -51,7 +51,7 @@
           }
           output.append(card);
         }
-        status.textContent=(event.detail.scope==="all"?"همه شعب":"شهدای محمودآباد")+" · "+
+        status.textContent=((result.scope||event.detail.scope)==="all"?"همه شعب":"شهدای محمودآباد")+" · "+
           new Intl.NumberFormat("fa-IR").format(result.items.length)+" نتیجه از "+new Intl.NumberFormat("fa-IR").format(result.total)+
           " نتیجه در پایگاه "+result.database+" · "+result.notice;
       }catch(error){failed(error);}
