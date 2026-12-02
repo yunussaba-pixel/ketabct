@@ -45,3 +45,15 @@
 [data-booking-theme="cinema"] #reservation-seats label:has(input:checked){color:#fff;background:var(--booking-ink);border-color:var(--booking-ink)}
 @media(max-width:345px){.booking-choices{gap:5px}.booking-choices button{padding:8px;min-height:100px}.booking-choices b{display:none}.booking-stage{padding:10px}}
 .reservation-duration{display:flex;align-items:center;gap:8px;direction:ltr}.reservation-duration input{text-align:center;min-width:0;font-weight:800}.reservation-duration button{flex:0 0 48px;font-size:calc(24px * var(--font-scale,1));font-weight:800}.reservation-duration+small{display:block;line-height:1.8;margin-top:6px}
+.library-browse{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:16px}
+.library-browse h4{margin:0;font-size:calc(18px * var(--font-scale,1))}
+.library-browse p{margin:8px 0;line-height:1.8}
+.library-browse [hidden]{display:none}
+.library-browse form{margin:12px 0}
+.library-browse summary{cursor:pointer;padding-block:8px;font-weight:700}
+.library-browse-audiences,.library-browse-shelves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:6px;margin:8px 0}
+.library-browse button{min-height:44px;margin:0;white-space:normal}
+.library-browse button[aria-pressed="true"]{background:#123d40;color:#fff;border-color:#123d40}
+.library-browse-results{padding:0;list-style:none}
+.library-browse-results small{display:block;overflow-wrap:anywhere}
+.library-browse-pages{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
