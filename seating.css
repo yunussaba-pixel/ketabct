@@ -2,7 +2,32 @@
 .library-service-open #dialog-art{height:80px;margin:12px 0}.library-service-open #dialog-art svg{width:48px;height:48px}.library-service-open #dialog-description,.library-service-open #dialog-features{display:none}.library-service-open .reservation-panel{padding:14px;margin-top:12px}.library-service-open .reservation-result{margin-top:12px}.library-service-open .reservation-result label{display:flex;gap:8px;align-items:center}.library-service-open .reservation-result input[type=checkbox]{width:22px;min-height:22px;flex-shrink:0}.library-service-open .reservation-result button{min-height:48px;width:100%}
 .public-films{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}.public-showtimes{display:grid;gap:10px}.public-showtime{padding:12px;border:1px solid #cfdfd9;border-radius:12px}.public-showtime button{min-height:48px;width:100%}.public-showtime button:disabled{opacity:.55;cursor:not-allowed}.cinema-program{scroll-margin-top:20px}
 .booking-selected .cinema-program{display:none}.booking-selected .page-heading{padding-bottom:8px}.public-films{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}.public-screening{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px 16px;margin:0;background:linear-gradient(150deg,#fff,#f1f7f5);box-shadow:0 8px 24px #123d400a}.public-screening h3,.public-screening>p{grid-column:1;margin:0}.public-screening img{grid-column:2;grid-row:1/4;width:112px;height:160px;object-fit:cover;align-self:start}.public-screening .public-showtimes{grid-column:1/-1;margin-top:8px}.public-showtime p{font-size:calc(.9rem * var(--font-scale,1));line-height:1.9;margin:0 0 10px}.cinema-program>h2{font-size:calc(1.25rem * var(--font-scale,1))}.cinema-program>button{font-size:calc(.85rem * var(--font-scale,1));min-height:40px}.cinema-program [role=status]:empty{display:none}.reservation-panel:focus-within{scroll-margin-top:20px}@media(max-width:380px){.public-screening{grid-template-columns:minmax(0,1fr) 88px;padding:12px;gap:8px}.public-screening img{width:88px;height:132px}}
-#web-account{max-width:1100px;margin:0 auto;padding:12px 20px}#web-account-panel{max-width:580px;margin:12px auto}#web-account-panel form{display:grid;gap:12px}#web-account-panel label{display:grid;gap:6px}#web-account-panel input:not([type="checkbox"]){width:100%;box-sizing:border-box;min-height:44px;padding:10px;border:1px solid #b7c9cb;border-radius:10px;font:inherit}#web-account-panel summary{cursor:pointer;padding:16px 0;font-weight:800}#web-account-panel input[type="checkbox"]{width:20px;height:20px}#web-account-panel [hidden]{display:none!important}
+#web-account{max-width:1100px;margin:0 auto;padding:12px 20px}
+#web-account-panel{
+  max-width:580px;margin:12px auto;padding:clamp(16px,5vw,30px);border-radius:26px;
+  font-family:Estedad,Tahoma,sans-serif;color:#153b38;
+  border:1px solid #c7dfd9;
+  background:radial-gradient(ellipse at 96% 0%,#b8e9dc99,transparent 58%),linear-gradient(145deg,#ffffffed,#ebf6f4ed);
+  box-shadow:0 16px 42px #183d3424,inset 0 1px 0 #fff;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+#web-account-panel h2{font-size:clamp(21px,5vw,28px);font-weight:850}
+#web-account-panel form{display:grid;gap:12px}
+#web-account-panel label{display:grid;gap:6px}
+#web-account-panel input:not([type="checkbox"]){
+  width:100%;box-sizing:border-box;min-height:48px;padding:10px 14px;border:1px solid #a6c4bd;
+  border-radius:14px;background:#ffffffdc;color:#153b38;font:inherit;
+}
+#web-account-panel input:focus-visible,#web-account-panel button:focus-visible,#web-account-panel summary:focus-visible{
+  outline:2px solid #105f55;outline-offset:3px;
+}
+#web-account-panel summary{cursor:pointer;padding:16px 0;font-weight:800}
+#web-account-panel input[type="checkbox"]{width:20px;height:20px}
+#web-account-panel .primary{min-height:48px;border-radius:14px;background:#176456;color:#fff;font-weight:800}
+#web-account-panel [hidden]{display:none!important}
+#web-entry-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:12px}
+#web-entry-methods button{min-height:44px}
+#web-entry-methods [aria-pressed="true"]{background:#176456;color:#fff;border-color:#176456}
 @media(min-width:480px){#web-register-form{grid-template-columns:repeat(2,minmax(0,1fr))}#web-register-form label:has(input[name="username"]),#web-register-form label:has(input[name="password"]),#web-register-form label:has(input[type="checkbox"]),#web-register-form button{grid-column:1/-1}}
 .member-greeting{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#eaf5ef;border-radius:16px;margin:12px 0;color:#173e38}.member-greeting[hidden]{display:none}.member-greeting img,.member-greeting>span{width:48px;height:48px;border-radius:50%;object-fit:cover}.member-greeting>span{display:grid;place-items:center;background:#185b3a;color:white;font-size:calc(24px * var(--font-scale,1));font-weight:800}.member-greeting>span[hidden],.member-greeting img[hidden]{display:none}.payment-card-copy{display:block;width:100%;min-height:52px;padding:14px;border:2px solid #24664a;border-radius:12px;background:#edf8f3;color:#133e2e;font-family:inherit;font-size:calc(21px * var(--font-scale,1));font-weight:800;line-height:1.6;letter-spacing:1px;cursor:pointer;user-select:all}.payment-card-copy:focus-visible,.public-trailer:focus-visible{outline:3px solid #aa6e00;outline-offset:3px}.public-trailer{display:inline-block;padding:12px;min-height:48px;text-align:center}.public-screening>p{white-space:pre-line;overflow-wrap:anywhere}
 .cinema-ticket{margin-top:16px;padding:18px;border:2px dashed #7b8b86;border-radius:16px;background:#fff}.cinema-ticket-ready{border-color:#22754a}.cinema-ticket-blocked{border-color:#95621d;background:#fffaf0}.cinema-ticket strong{font-size:calc(18px * var(--font-scale,1))}.cinema-ticket p{font-size:calc(14px * var(--font-scale,1));line-height:1.8;margin:6px 0}.cinema-ticket a{display:inline-block;margin-top:12px;padding:12px 16px;border-radius:12px;background:#185b3a;color:#fff;text-decoration:none;min-height:44px}.cinema-ticket a:focus-visible{outline:3px solid #a56a00;outline-offset:3px}
