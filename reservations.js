@@ -227,6 +227,7 @@
         const summary=windows.map(window=>`${clock(window.starts)} تا ${clock(window.ends)}: ${groups[window.audience]}${window.title?" ("+window.title+")":""}`).join(" · ");
         add(list,"li",days[day]+" — "+(summary||(day===4&&program.friday_private?"تعطیل برای رزرو عادی؛ فقط درخواست اختصاصی":program.restricted?"سانس عادی ندارد":"ساعتی اعلام نشده")));
       }
+      if(program.friday_note)add(details,"p","جمعه: "+program.friday_note);
       if(program.friday_private){
         const button=add(details,"button","درخواست اختصاصی کل بازیکده برای جمعه");
         button.type="button";button.className="secondary";
@@ -234,13 +235,16 @@
         add(details,"p","زمان و هزینه با مرکز هماهنگ می‌شود؛ ثبت درخواست به معنی تأیید یا پرداخت نیست.");
       }
       add(details,"h3","تعرفه‌های فعال");
-      if(!program.tariffs.length)add(details,"p","هنوز تعرفه فعالی اعلام نشده است.");
+      if(!program.tariffs.length&&!program.menu?.length)add(details,"p","هنوز تعرفه فعالی اعلام نشده است.");
       else add(details,"p","این فهرست شامل تعرفه‌های حضوری هم هست؛ مبلغ رزرو اینترنتی را در مرحله مرور ببین.");
       const tariffs=add(details,"ul","");
+      for(const item of program.menu||[]){
+        add(tariffs,"li",`${item.name} · ${item.unit}: ${item.maximum==null?price(item.price):digits.format(item.price)+" تا "+price(item.maximum)}`);
+      }
       for(const tariff of program.tariffs){
         const card=add(tariffs,"li","");
         add(card,"strong",`${tariff.name} · ${tariff.device_type} · ${tariff.player_count===null?"تعرفه عمومی":digits.format(tariff.player_count)+" نفره"}`);
-        add(card,"p",`ساعتی ${price(tariff.hourly)} · حداقل محاسبه ${digits.format(tariff.minimum_minutes)} دقیقه · توقف ساعتی ${price(tariff.paused_hourly)}`);
+        if(!tariff.package_minutes)add(card,"p",`ساعتی ${price(tariff.hourly)} · حداقل محاسبه ${digits.format(tariff.minimum_minutes)} دقیقه`);
         if(tariff.package_minutes)add(card,"p",`بستهٔ ${digits.format(tariff.package_minutes)} دقیقه‌ای: ${price(tariff.package_price)}`);
         for(const [scope,label] of Object.entries({hourly:"ساعتی",package:"بسته",paused:"توقف"})){
           for(const band of tariff.minute_bands?.[scope]||[])add(card,"small",`${label}: ${digits.format(band.from_minute)} تا ${digits.format(band.to_minute)} دقیقه، ${digits.format(band.billable_minutes)} دقیقه محاسبه می‌شود. `);
