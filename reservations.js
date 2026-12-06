@@ -736,10 +736,11 @@
         node("library-loans").append(progress);
       }
       const baseline=polling?event.baseline:result.captured_at;
-      const waiting=["pending","claimed"].includes(result.refresh_status)||(polling&&result.fresh&&result.captured_at===baseline);
+      const waiting=["pending","claimed"].includes(result.refresh_status)||(polling&&baseline&&result.fresh&&result.captured_at===baseline);
       if(!result.fresh||waiting){
         if(waiting&&libraryRefreshAttempts<12){
-          node("library-status").textContent="در حال دریافت وضعیت تازهٔ همین پرونده از سامانه کتابخانه مرکزی اصفهان…"+captured;
+          if(result.fresh)node("library-status").textContent+=" · این آخرین وضعیت ثبت‌شده است؛ پاسخ تازهٔ کتابخانه هنوز نرسیده است.";
+          else node("library-status").textContent="در حال دریافت وضعیت تازهٔ همین پرونده از سامانه کتابخانه مرکزی اصفهان…"+captured;
           libraryRefreshAttempts++;
           libraryRefreshTimer=setTimeout(()=>{
             libraryRefreshTimer=null;
@@ -750,13 +751,13 @@
             return node("library-load").onclick({automaticRefresh:true,baseline});
           },15000);
         }else if(waiting){
-          node("library-status").textContent="پروندهٔ شما متصل است؛ دریافت سامانه کتابخانه مرکزی اصفهان بیشتر طول کشیده است. کمی بعد وضعیت را تازه کنید.";
+          node("library-status").textContent+=(result.fresh?" · ":" ")+"دریافت پاسخ تازهٔ سامانه کتابخانه مرکزی اصفهان بیشتر طول کشیده است. درخواست ثبت‌شده را دوباره نفرستید.";
         }
-        return;
+        if(!result.fresh)return;
       }
-      libraryRefreshAttempts=0;
+      if(!waiting)libraryRefreshAttempts=0;
       const fine=result.financial?.unpaid_fines_rial;
-      text(node("library-loans"),"p",Number.isSafeInteger(fine)?"جریمهٔ پرداخت‌نشده: "+number(fine)+" ریال":"مبلغ جریمه در پاسخ رسمی مشخص نشده است.");
+      node("library-status").textContent+=" · "+(Number.isSafeInteger(fine)?"جریمهٔ پرداخت‌نشده: "+number(fine)+" ریال":"مبلغ جریمه در پاسخ رسمی مشخص نشده است.");
       if(result.loan_policy){
         const policy=result.loan_policy;
         text(node("library-loans"),"p",`مدت معمول امانت: ${number(policy.loan_days)} روز. تمدید پیشنهادی: ${number(policy.renewal_days)} روز. امکان تمدید هر کتاب را سامانه کتابخانه مرکزی اصفهان هنگام درخواست بررسی می‌کند.`);
@@ -781,6 +782,7 @@
           }
           if(loan.estimated_renewal_due_date)text(card,"p","در صورت تأیید، سررسید پیشنهادی: "+libraryDate(loan.estimated_renewal_due_date));
           const label=document.createElement("label"),consent=document.createElement("input");consent.type="checkbox";
+          consent.onchange=()=>{if(consent.checked){clearTimeout(libraryRefreshTimer);libraryRefreshTimer=null;}};
           label.append(consent,document.createTextNode("ثبت درخواست تمدید همین کتاب در صف سامانه کتابخانه مرکزی اصفهان را تأیید می‌کنم."));card.append(label);
           const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="درخواست تمدید";card.append(button);
           const notice=text(card,"p","");notice.setAttribute("role","status");
