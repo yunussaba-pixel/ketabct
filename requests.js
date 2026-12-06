@@ -10,13 +10,17 @@
   let displayedItems = [];
   let resolved = false;
   let activeSection = null;
+  let privateDate = null;
   const nextRequest = document.createElement("button");
   nextRequest.type = "button";
   nextRequest.className = "secondary";
   nextRequest.textContent = "درخواست جدید";
   nextRequest.hidden = true;
   node("service-request-form").append(nextRequest);
-  const freeze = locked => controls.forEach(name => {node(name).disabled = locked || name === "request-section";});
+  const freeze = locked => {
+    controls.forEach(name => {node(name).disabled = locked || name === "request-section";});
+    if(privateDate)privateDate.disabled=locked;
+  };
   const resetForm = () => {
     requestKey = null;
     resolved = false;
@@ -25,6 +29,7 @@
     node("request-text").value = "";
     node("request-consent").checked = false;
     node("lookup-service-request").hidden = true;
+    if(privateDate){privateDate.parentElement.remove();privateDate=null;}
   };
   nextRequest.addEventListener("click", () => {
     if (busy || !resolved) return;
@@ -138,6 +143,24 @@
       node("request-availability").disabled = false;
     }
   });
+  document.addEventListener("jahesh-private-friday-request",()=>{
+    if(busy||requestKey)return;
+    const panel=node("service-requests-panel");
+    panel.open=true;
+    node("request-section").value="games";
+    node("request-kind").value="reservation_request";
+    if(!privateDate){
+      const label=document.createElement("label");
+      label.textContent="تاریخ جمعه برای رزرو اختصاصی (میلادی)";
+      privateDate=document.createElement("input");privateDate.type="date";privateDate.required=true;
+      label.append(privateDate);node("request-kind").after(label);
+    }
+    if(!available)node("request-availability").click();
+    panel.scrollIntoView?.({block:"start"});
+  });
+  node("request-kind").addEventListener("change",()=>{
+    if(privateDate){privateDate.parentElement.remove();privateDate=null;}
+  });
   node("service-request-form").addEventListener("submit", async event => {
     event.preventDefault();
     if (!available || busy || requestKey) return;
@@ -161,7 +184,8 @@
     status.textContent = "در حال ثبت درخواست؛ لطفاً منتظر بمان…";
     try {
       const result = await call("/service-requests", {init_data: raw, request_key: requestKey,
-        section: node("request-section").value, kind: node("request-kind").value, text, confirm_submission: true});
+        section: node("request-section").value, kind: node("request-kind").value, text, confirm_submission: true,
+        ...(privateDate?{private_friday:privateDate.value}:{})});
       if (result.request_key !== requestKey) throw new Error("شناسه پاسخ با درخواست یکسان نیست.");
       render([result]);
       status.textContent = "درخواست برای بررسی ثبت شد؛ رزرو قطعی نیست. شناسه: " + requestKey;

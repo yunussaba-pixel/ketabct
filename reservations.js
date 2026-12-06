@@ -9,6 +9,10 @@
       <button type="button" data-booking-service="cinema"><svg aria-hidden="true"><use href="#film"/></svg><span><strong>سینما</strong><small>فیلم، سانس و صندلی</small></span><b aria-hidden="true">←</b></button>
       <button type="button" data-booking-service="cafe"><svg aria-hidden="true"><use href="#cafe"/></svg><span><strong>کافه</strong><small>میز یا فضای دورهمی</small></span><b aria-hidden="true">←</b></button>
     </nav>
+    <section id="reservation-game-program" class="reservation-panel" hidden aria-label="برنامه و تعرفه بازیکده">
+      <h2>سانس‌ها و تعرفه‌های بازیکده</h2><p id="reservation-program-status" role="status"></p>
+      <div id="reservation-program-details"></div><button id="reservation-program-refresh" type="button" class="secondary">به‌روزرسانی برنامه و تعرفه</button>
+    </section>
     <section class="reservation-panel booking-panel" aria-label="رزرو و پیگیری">
     <button id="reservation-back" class="secondary" type="button" hidden>← تغییر فیلم یا سانس</button>
     <button id="reservation-load" class="primary" type="button" hidden>مشاهده گزینه‌های رزرو</button>
@@ -17,7 +21,7 @@
       <section class="booking-stage"><h2>انتخاب رزرو</h2><label>بخش<select id="reservation-kind"><option value="gamenet">بازیکده</option><option value="cafe">کافه</option><option value="cinema">سینما</option></select></label>
       <label><span id="reservation-resource-caption">گزینهٔ رزرو</span><select id="reservation-resource" required></select></label>
       <div id="reservation-window" class="reservation-grid booking-window"><label>روز (شمسی)<input id="reservation-date" type="date" required></label><label>ساعت محلی مرکز<input id="reservation-time" type="time" required></label><div><label for="reservation-minutes">مدت (دقیقه)</label><div class="reservation-duration"><button id="reservation-duration-less" type="button" aria-label="کاهش مدت رزرو">−</button><input id="reservation-minutes" type="number" required min="60" max="240" step="30" value="60"><button id="reservation-duration-more" type="button" aria-label="افزایش مدت رزرو">＋</button></div><small id="reservation-duration-help"></small></div></div>
-      <fieldset id="reservation-availability" hidden><legend>زمان‌های بدون تداخل</legend><button id="reservation-search" class="secondary" type="button">نمایش زمان‌های قابل درخواست</button><details><summary>تغییر بازهٔ جست‌وجو</summary><div class="reservation-grid"><label>جست‌وجو از ساعت<input id="reservation-search-start" type="time" value="09:00"></label><label>تا ساعت<input id="reservation-search-end" type="time" value="23:00"></label></div></details><p id="reservation-slots-status" role="status" aria-live="polite"></p><div id="reservation-slots" class="reservation-seats"></div></fieldset>
+      <fieldset id="reservation-availability" hidden><legend>زمان‌های بدون تداخل</legend><button id="reservation-search" class="secondary" type="button">نمایش زمان‌های قابل درخواست</button><details><summary>تغییر بازهٔ جست‌وجو</summary><div class="reservation-grid"><label>جست‌وجو از ساعت<input id="reservation-search-start" type="time" value="08:00"></label><label>تا ساعت<input id="reservation-search-end" type="time" value="23:00"></label></div></details><p id="reservation-slots-status" role="status" aria-live="polite"></p><div id="reservation-slots" class="reservation-seats"></div></fieldset>
       <label id="reservation-quantity-label">تعداد مهمان یا بلیت<input id="reservation-quantity" type="number" min="1" max="100" value="1" required></label>
       <fieldset id="reservation-seating" hidden><legend>صندلی‌های آزاد را انتخاب کن</legend><div id="reservation-seats" class="reservation-seats"></div><p id="reservation-seat-summary" aria-live="polite"></p></fieldset>
       </section><section class="booking-stage booking-review"><h2>خلاصهٔ رزرو</h2><p id="reservation-estimate" aria-live="polite"></p>
@@ -136,6 +140,8 @@
   document.addEventListener("jahesh-booking-section",event=>{
     if(busy||pending)return;
     sectionKind=event.detail.kind;node("kind").value=sectionKind||"gamenet";
+    node("game-program").hidden=sectionKind!=="gamenet";
+    if(sectionKind==="gamenet")loadGameProgram();
     paintTheme(sectionKind);
     node("kind").parentElement.hidden=true;
     document.getElementById("booking-title").textContent=event.detail.title;
@@ -183,6 +189,60 @@
   let availabilityRevision=0;
   node("availability").insertAdjacentHTML("afterbegin",'<label><input id="reservation-audience-consent" type="checkbox"> اگر پرونده من بانو است، با حضور در سانس آقایان برای همین رزرو رضایت دارم.</label>');
   node("audience-consent").addEventListener("change",()=>{availabilityRevision++;node("slots").replaceChildren();node("slots-status").textContent="شرایط حضور تغییر کرد؛ زمان‌های مجاز را دوباره بررسی کن.";});
+  const loadGameProgram=async()=>{
+    const refresh=node("program-refresh"),status=node("program-status"),details=node("program-details");
+    if(refresh.disabled)return;
+    refresh.disabled=true;
+    status.textContent="در حال دریافت برنامه و تعرفه‌های مرکز…";
+    details.replaceChildren();
+    const add=(parent,tag,text)=>{
+      const element=document.createElement(tag);element.textContent=text;parent.append(element);return element;
+    };
+    try{
+      const endpoint=await connectionEndpoint();
+      if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error();
+      const response=await fetch(endpoint.slice(0,-8)+"/gamenet/program",{credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(20000)});
+      if(!response.ok)throw new Error();
+      const program=await response.json();
+      status.textContent=program.published?"":"برنامهٔ بازیکده فعلاً منتشر نشده است.";
+      if(!program.published)return;
+      const consent=node("audience-consent");
+      consent.parentElement.hidden=!program.allow_female_in_male||!program.windows.some(window=>window.audience==="male");
+      if(consent.parentElement.hidden&&consent.checked){consent.checked=false;consent.dispatchEvent(new Event("change"));}
+      const days=["دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه","یکشنبه"];
+      const groups={all:"دختران و پسران",female:"دختران",male:"پسران"};
+      const digits=new Intl.NumberFormat("fa-IR"), price=value=>digits.format(value)+" تومان";
+      const clock=value=>value.slice(0,5).replace(/[0-9]/g,digit=>"۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+      const list=add(details,"ul","");
+      for(const day of [5,6,0,1,2,3,4]){
+        const windows=program.windows.filter(window=>window.weekday===day).sort((first,second)=>first.starts.localeCompare(second.starts));
+        const summary=windows.map(window=>`${clock(window.starts)} تا ${clock(window.ends)}: ${groups[window.audience]}${window.title?" ("+window.title+")":""}`).join(" · ");
+        add(list,"li",days[day]+" — "+(summary||(day===4&&program.friday_private?"تعطیل برای رزرو عادی؛ فقط درخواست اختصاصی":program.restricted?"سانس عادی ندارد":"ساعتی اعلام نشده")));
+      }
+      if(program.friday_private){
+        const button=add(details,"button","درخواست اختصاصی کل بازیکده برای جمعه");
+        button.type="button";button.className="secondary";
+        button.onclick=()=>document.dispatchEvent(new CustomEvent("jahesh-private-friday-request"));
+        add(details,"p","زمان و هزینه با مرکز هماهنگ می‌شود؛ ثبت درخواست به معنی تأیید یا پرداخت نیست.");
+      }
+      add(details,"h3","تعرفه‌های فعال");
+      if(!program.tariffs.length)add(details,"p","هنوز تعرفه فعالی اعلام نشده است.");
+      else add(details,"p","این فهرست شامل تعرفه‌های حضوری هم هست؛ مبلغ رزرو اینترنتی را در مرحله مرور ببین.");
+      const tariffs=add(details,"ul","");
+      for(const tariff of program.tariffs){
+        const card=add(tariffs,"li","");
+        add(card,"strong",`${tariff.name} · ${tariff.device_type} · ${tariff.player_count===null?"تعرفه عمومی":digits.format(tariff.player_count)+" نفره"}`);
+        add(card,"p",`ساعتی ${price(tariff.hourly)} · حداقل محاسبه ${digits.format(tariff.minimum_minutes)} دقیقه · توقف ساعتی ${price(tariff.paused_hourly)}`);
+        if(tariff.package_minutes)add(card,"p",`بستهٔ ${digits.format(tariff.package_minutes)} دقیقه‌ای: ${price(tariff.package_price)}`);
+        for(const [scope,label] of Object.entries({hourly:"ساعتی",package:"بسته",paused:"توقف"})){
+          for(const band of tariff.minute_bands?.[scope]||[])add(card,"small",`${label}: ${digits.format(band.from_minute)} تا ${digits.format(band.to_minute)} دقیقه، ${digits.format(band.billable_minutes)} دقیقه محاسبه می‌شود. `);
+        }
+      }
+    }catch{status.textContent="دریافت برنامه و تعرفه ممکن نشد. دوباره تلاش کن.";}
+    finally{refresh.disabled=false;}
+  };
+  node("program-refresh").onclick=loadGameProgram;
+  if(initialKind==="gamenet"){node("game-program").hidden=false;loadGameProgram();}
   const clearAvailability=()=>{
     availabilityRevision++;node("slots").replaceChildren();node("slots-status").textContent="روز و مدت بازی را مشخص کن و «نمایش زمان‌ها» را بزن.";
     node("availability").hidden=resource()?.kind!=="gamenet";
