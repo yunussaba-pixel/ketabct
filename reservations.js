@@ -13,6 +13,10 @@
       <h2>سانس‌ها و تعرفه‌های بازیکده</h2><p id="reservation-program-status" role="status"></p>
       <div id="reservation-program-details"></div><button id="reservation-program-refresh" type="button" class="secondary">به‌روزرسانی برنامه و تعرفه</button>
     </section>
+    <section id="reservation-cafe-program" class="reservation-panel" hidden aria-label="سانس‌ها و منوی کافه">
+      <h2>سانس‌ها و منوی کافه</h2><p id="reservation-cafe-status" role="status"></p>
+      <div id="reservation-cafe-details"></div><button id="reservation-cafe-refresh" type="button" class="secondary">به‌روزرسانی برنامه و منو</button>
+    </section>
     <section class="reservation-panel booking-panel" aria-label="رزرو و پیگیری">
     <button id="reservation-back" class="secondary" type="button" hidden>← تغییر فیلم یا سانس</button>
     <button id="reservation-load" class="primary" type="button" hidden>مشاهده گزینه‌های رزرو</button>
@@ -142,6 +146,8 @@
     sectionKind=event.detail.kind;node("kind").value=sectionKind||"gamenet";
     node("game-program").hidden=sectionKind!=="gamenet";
     if(sectionKind==="gamenet")loadGameProgram();
+    node("cafe-program").hidden=sectionKind!=="cafe";
+    if(sectionKind==="cafe")loadCafeProgram();
     paintTheme(sectionKind);
     node("kind").parentElement.hidden=true;
     document.getElementById("booking-title").textContent=event.detail.title;
@@ -189,6 +195,7 @@
   let availabilityRevision=0;
   node("availability").insertAdjacentHTML("afterbegin",'<label><input id="reservation-audience-consent" type="checkbox"> اگر پرونده من بانو است، با حضور در سانس آقایان برای همین رزرو رضایت دارم.</label>');
   node("audience-consent").addEventListener("change",()=>{availabilityRevision++;node("slots").replaceChildren();node("slots-status").textContent="شرایط حضور تغییر کرد؛ زمان‌های مجاز را دوباره بررسی کن.";});
+  let gameConsentVisible=true;
   const loadGameProgram=async()=>{
     const refresh=node("program-refresh"),status=node("program-status"),details=node("program-details");
     if(refresh.disabled)return;
@@ -207,8 +214,9 @@
       status.textContent=program.published?"":"برنامهٔ بازیکده فعلاً منتشر نشده است.";
       if(!program.published)return;
       const consent=node("audience-consent");
-      consent.parentElement.hidden=!program.allow_female_in_male||!program.windows.some(window=>window.audience==="male");
-      if(consent.parentElement.hidden&&consent.checked){consent.checked=false;consent.dispatchEvent(new Event("change"));}
+      gameConsentVisible=program.allow_female_in_male&&program.windows.some(window=>window.audience==="male");
+      if(consent.parentElement)consent.parentElement.hidden=sectionKind!=="gamenet"||!gameConsentVisible;
+      if(!gameConsentVisible&&consent.checked){consent.checked=false;consent.dispatchEvent(new Event("change"));}
       const days=["دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه","یکشنبه"];
       const groups={all:"دختران و پسران",female:"دختران",male:"پسران"};
       const digits=new Intl.NumberFormat("fa-IR"), price=value=>digits.format(value)+" تومان";
@@ -243,21 +251,69 @@
   };
   node("program-refresh").onclick=loadGameProgram;
   if(initialKind==="gamenet"){node("game-program").hidden=false;loadGameProgram();}
+  const loadCafeProgram=async()=>{
+    const refresh=node("cafe-refresh"),status=node("cafe-status"),details=node("cafe-details");
+    if(refresh.disabled)return;
+    refresh.disabled=true;
+    status.textContent="در حال دریافت برنامه و منو…";
+    details.replaceChildren();
+    const add=(parent,tag,text)=>{
+      const element=document.createElement(tag);element.textContent=text;parent.append(element);return element;
+    };
+    try{
+      const endpoint=await connectionEndpoint();
+      if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error();
+      const response=await fetch(endpoint.slice(0,-8)+"/cafe/program",{credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(20000)});
+      if(!response.ok)throw new Error();
+      const program=await response.json();
+      status.textContent=program.published?"":"برنامه و منوی کافه فعلاً منتشر نشده است.";
+      if(!program.published)return;
+      const digits=new Intl.NumberFormat("fa-IR"),hours=new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false});
+      const clock=value=>hours.format(Number(value.slice(0,2)))+":"+hours.format(Number(value.slice(3,5)));
+      const days=["دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه","یکشنبه"];
+      const groups={all:"عمومی",female:"ویژه بانوان",male:"ویژه آقایان"};
+      if(program.enabled){
+        const list=add(details,"ul","");
+        for(const day of [5,6,0,1,2,3,4]){
+          const windows=program.windows.filter(window=>window.weekday===day).sort((first,second)=>first.starts.localeCompare(second.starts));
+          const summary=windows.map(window=>`${clock(window.starts)} تا ${clock(window.ends)}: ${groups[window.audience]}${window.title?" ("+window.title+")":""}`).join(" · ");
+          add(list,"li",days[day]+" — "+(summary||"تعطیل"));
+        }
+      }else add(details,"p","ساعت‌بندی کافه هنوز اعلام نشده است.");
+      add(details,"h3","منو و قیمت‌ها");
+      if(!program.menu.length)add(details,"p","هنوز موردی در منو ثبت نشده است.");
+      const categories=new Map();
+      for(const item of program.menu){
+        if(!categories.has(item.category)){
+          add(details,"h4",item.category);
+          categories.set(item.category,add(details,"ul",""));
+        }
+        add(categories.get(item.category),"li",`${item.name} — ${digits.format(item.price)} تومان${item.available?"":" · ناموجود"}`);
+      }
+    }catch{status.textContent="دریافت برنامه و منوی کافه ممکن نشد. دوباره تلاش کن.";}
+    finally{refresh.disabled=false;}
+  };
+  node("cafe-refresh").onclick=loadCafeProgram;
+  if(initialKind==="cafe"){node("cafe-program").hidden=false;loadCafeProgram();}
   const clearAvailability=()=>{
-    availabilityRevision++;node("slots").replaceChildren();node("slots-status").textContent="روز و مدت بازی را مشخص کن و «نمایش زمان‌ها» را بزن.";
-    node("availability").hidden=resource()?.kind!=="gamenet";
+    availabilityRevision++;node("slots").replaceChildren();node("slots-status").textContent="روز و مدت را مشخص کن و «نمایش زمان‌ها» را بزن.";
+    const kind=resource()?.kind;
+    node("availability").hidden=!["gamenet","cafe"].includes(kind);
+    const consentLabel=node("audience-consent").parentElement;
+    if(consentLabel)consentLabel.hidden=kind!=="gamenet"||!gameConsentVisible;
   };
   node("search").onclick=async()=>{
-    if(busy||pending||resource()?.kind!=="gamenet")return;
+    const kind=resource()?.kind;
+    if(busy||pending||!["gamenet","cafe"].includes(kind))return;
     if(!node("date").value||!Number.isInteger(Number(node("minutes").value))||Number(node("minutes").value)<1){node("slots-status").textContent="روز و مدت معتبر را انتخاب کن.";return;}
     const revision=++availabilityRevision;
-    const availability={resource_id:resource().id,local_date:node("date").value,minutes:Number(node("minutes").value),window_start:node("search-start").value,window_end:node("search-end").value,audience_consent:node("audience-consent").checked};
+    const availability={...(kind==="cafe"?{kind,quantity:Number(node("quantity").value)}:{}),resource_id:resource().id,local_date:node("date").value,minutes:Number(node("minutes").value),window_start:node("search-start").value,window_end:node("search-end").value,audience_consent:kind==="gamenet"&&node("audience-consent").checked};
     node("search").disabled=true;node("slots").replaceChildren();node("slots-status").textContent="در حال بررسی زمان‌ها…";
     try{
       const result=await call("availability",{availability});
       if(revision!==availabilityRevision)return;
       if(!Array.isArray(result.items))throw new Error("پاسخ زمان‌های قابل درخواست معتبر نیست.");
-      node("slots-status").textContent=(result.items.length?"یک ساعت را انتخاب کن. ":"در این بازه زمان بدون تداخل پیدا نشد؛ بازه یا مدت بازی را تغییر بده. ")+(result.live_session_notice||"")+" "+(result.notice||"");
+      node("slots-status").textContent=(result.items.length?"یک ساعت را انتخاب کن. ":"زمان مجازی پیدا نشد؛ برنامه سانس‌ها، بازه جست‌وجو یا مدت را بررسی کن. ")+(result.live_session_notice||"")+" "+(result.notice||"");
       node("slots").replaceChildren(...result.items.map(slot=>{
         const button=document.createElement("button");button.type="button";button.className="secondary";
         button.textContent=new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false}).format(Number(slot.local_time.slice(0,2)))+":"+new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false}).format(Number(slot.local_time.slice(3)));
@@ -516,6 +572,7 @@
   node("kind").onchange=()=>{enforceGamenetDuration(true);selectResources();};
   node("resource").addEventListener("change",selectSeats);
   for(const key of ["resource","date","time","minutes","quantity"])node(key).addEventListener("change",estimate);
+  node("quantity").addEventListener("change",()=>{if(resource()?.kind==="cafe")clearAvailability();});
   node("minutes").addEventListener("input",()=>{clearAvailability();estimate();});
   for(const [name,direction] of [["duration-less",-1],["duration-more",1]])node(name).onclick=()=>{
     const control=node("minutes"),step=Number(control.step)||1;
