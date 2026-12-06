@@ -37,6 +37,14 @@
       <label><input id="reservation-auto-track" type="checkbox"> پیگیری خودکار هر ۳۰ ثانیه تا وقتی این بخش باز است</label>
       <p id="reservation-tracking-status" role="status" aria-live="polite"></p><div id="reservation-list"></div></section></section>`;
   const node=id=>document.getElementById("reservation-"+id);
+  const readProgram=async path=>{
+    if(typeof jaheshPreviewRead==="function")return jaheshPreviewRead(path);
+    const endpoint=await connectionEndpoint();
+    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error();
+    const response=await fetch(endpoint.slice(0,-8)+"/"+path,{credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(20000)});
+    if(!response.ok)throw new Error();
+    return response.json();
+  };
   const form=node("form"),status=node("status");
   let durationPolicySignature="";
   const enforceGamenetDuration=(reset=false)=>{
@@ -206,11 +214,7 @@
       const element=document.createElement(tag);element.textContent=text;parent.append(element);return element;
     };
     try{
-      const endpoint=await connectionEndpoint();
-      if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error();
-      const response=await fetch(endpoint.slice(0,-8)+"/gamenet/program",{credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(20000)});
-      if(!response.ok)throw new Error();
-      const program=await response.json();
+      const program=await readProgram("gamenet/program");
       status.textContent=program.published?"":"برنامهٔ بازیکده فعلاً منتشر نشده است.";
       if(!program.published)return;
       const consent=node("audience-consent");
@@ -265,11 +269,7 @@
       const element=document.createElement(tag);element.textContent=text;parent.append(element);return element;
     };
     try{
-      const endpoint=await connectionEndpoint();
-      if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error();
-      const response=await fetch(endpoint.slice(0,-8)+"/cafe/program",{credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(20000)});
-      if(!response.ok)throw new Error();
-      const program=await response.json();
+      const program=await readProgram("cafe/program");
       status.textContent=program.published?"":"برنامه و منوی کافه فعلاً منتشر نشده است.";
       if(!program.published)return;
       const digits=new Intl.NumberFormat("fa-IR"),hours=new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false});
@@ -717,7 +717,8 @@
     const revision=++libraryRevision;
     node("library-loans").replaceChildren();node("library-status").textContent="در حال دریافت اطلاعات کتابخانه…";
     try{
-      const result=await call("library/status",{force_refresh:true});if(revision!==libraryRevision)return;
+      const polling=event?.automaticRefresh===true;
+      const result=await call("library/status",{force_refresh:!polling});if(revision!==libraryRevision)return;
       const membership={active:"فعال",inactive:"غیرفعال",unknown:"نامشخص"};
       const expiry=result.membership_ends_on?libraryDate(result.membership_ends_on):"ثبت نشده";
       const captured=result.captured_at&&Number.isFinite(Date.parse(result.captured_at))?" · آخرین دریافت از سامانه کتابخانه مرکزی اصفهان: "+date(result.captured_at):"";
@@ -734,8 +735,11 @@
         if(renewal.renewal_confirmed&&renewal.due_date)text(progress,"p","سررسید تازه: "+libraryDate(renewal.due_date));
         node("library-loans").append(progress);
       }
-      if(!result.fresh){
-        if(["pending","claimed"].includes(result.refresh_status)&&libraryRefreshAttempts<12){
+      const baseline=polling?event.baseline:result.captured_at;
+      const waiting=["pending","claimed"].includes(result.refresh_status)||(polling&&result.fresh&&result.captured_at===baseline);
+      if(!result.fresh||waiting){
+        if(waiting&&libraryRefreshAttempts<12){
+          node("library-status").textContent="در حال دریافت وضعیت تازهٔ همین پرونده از سامانه کتابخانه مرکزی اصفهان…"+captured;
           libraryRefreshAttempts++;
           libraryRefreshTimer=setTimeout(()=>{
             libraryRefreshTimer=null;
@@ -743,17 +747,19 @@
             if(document.visibilityState==="hidden"||navigator.onLine===false){
               node("library-status").textContent="برای ادامهٔ دریافت اطلاعات، صفحه را باز نگه دارید و وضعیت را تازه کنید.";return;
             }
-            return node("library-load").onclick({automaticRefresh:true});
+            return node("library-load").onclick({automaticRefresh:true,baseline});
           },15000);
-        }else if(["pending","claimed"].includes(result.refresh_status)){
+        }else if(waiting){
           node("library-status").textContent="پروندهٔ شما متصل است؛ دریافت سامانه کتابخانه مرکزی اصفهان بیشتر طول کشیده است. کمی بعد وضعیت را تازه کنید.";
         }
         return;
       }
       libraryRefreshAttempts=0;
+      const fine=result.financial?.unpaid_fines_rial;
+      text(node("library-loans"),"p",Number.isSafeInteger(fine)?"جریمهٔ پرداخت‌نشده: "+number(fine)+" ریال":"مبلغ جریمه در پاسخ رسمی مشخص نشده است.");
       if(result.loan_policy){
         const policy=result.loan_policy;
-        text(node("library-loans"),"p",`امانت ${number(policy.loan_days)} روزه است. تمدید پیشنهادی ${number(policy.renewal_days)} روز به سررسید فعلی اضافه می‌کند. جریمهٔ برآوردی: روزی ${money(policy.daily_fine_toman_per_book)} برای هر کتاب. برای تمدید با کتابخانه تماس بگیرید یا در همین وب‌اپ درخواست ثبت کنید.`);
+        text(node("library-loans"),"p",`مدت معمول امانت: ${number(policy.loan_days)} روز. تمدید پیشنهادی: ${number(policy.renewal_days)} روز. امکان تمدید هر کتاب را سامانه کتابخانه مرکزی اصفهان هنگام درخواست بررسی می‌کند.`);
       }
       if(!result.loans.length)text(node("library-loans"),"p","در آخرین اطلاعات معتبر، امانتی ثبت نشده است.");
       for(const loan of result.loans){
@@ -788,7 +794,7 @@
               const response=await call("library/renew-request",{request_key:renewalKeys.get(signature),barcode:loan.barcode,confirm_submission:true});
               if(revision!==libraryRevision)return;
               notice.textContent=response.renewal_confirmed?"تمدید رسمی تأیید شد. کد پیگیری: "+response.request_key:
-                "درخواست در صف مسئول کتابخانه ثبت شد؛ تمدید هنوز تأیید نشده است. کد پیگیری: "+response.request_key+(response.estimated_due_date?" · سررسید پیشنهادی: "+libraryDate(response.estimated_due_date):"");
+                (response.public_reply||"درخواست در صف بررسی کتابخانه ثبت شد؛ تمدید هنوز تأیید نشده است.")+" کد پیگیری: "+response.request_key+(response.estimated_due_date?" · سررسید پیشنهادی: "+libraryDate(response.estimated_due_date):"");
               button.textContent="درخواست ثبت شد";
               watchRenewal({...response,status:response.status||"pending"},notice,revision);
             }catch(error){if(revision===libraryRevision){notice.textContent=error.message;button.textContent="تکرار امن همان درخواست";button.disabled=false;}}
