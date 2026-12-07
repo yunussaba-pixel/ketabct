@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://developer.eitaa.com; connect-src https://api.github.com https://raw.githubusercontent.com https://*.app.lhr.life; frame-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#123d40">
+  <meta name="theme-color" content="#301522">
+  <meta name="description" content="ویترین مرکز جهش؛ برنامه و قیمت بازیکده، سانس‌های سینما، منوی کافه و جست‌وجوی کتابخانه شهدای محمودآباد.">
   <title>جهش — از کتاب تا بازی و سینما</title>
   <link rel="preload" href="./Estedad-Variable.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./services.css?v=2-webfonts">
@@ -13,7 +14,7 @@
   <script src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
   <script src="./connect.js?v=4-gateway-check" defer></script>
   <script src="./public_web.js?v=20261205-two-entry-options" defer></script>
-  <script src="./services.js?v=20261130-public-release" defer></script>
+  <script src="./services.js?v=showcase-1" defer></script>
   <script src="./feedback.js?v=1" defer></script>
 <link rel="stylesheet" href="./ai_host.css?v=compact-launch">
 <script src="./ai_host.js?v=20261205-draggable2" defer></script>
@@ -21,7 +22,7 @@
   <script src="./requests.js?v=6-private-friday" defer></script>
   <link rel="stylesheet" href="./jalali_picker.css?v=20261122-public-booking">
   <link rel="stylesheet" href="./reservations.css?v=20261202-library-browse">
-  <link rel="stylesheet" href="./theme.css?v=20261122-public-theme2">
+  <link rel="stylesheet" href="./theme.css?v=showcase-1">
   <script src="./calendar_core.js?v=20261122-public-booking" defer></script>
   <script src="./jalali_picker.js?v=20261122-public-booking" defer></script>
   <script src="./reservations.js?v=public-read-compat" defer></script>
@@ -60,7 +61,18 @@
     </section>
     <section data-view="account" hidden aria-label="حساب من"><button type="button" class="secondary" data-go="home">بازگشت به خانه</button><aside id="web-account" aria-label="ورود و حساب من"></aside></section>
     <section data-view="home" aria-labelledby="home-title">
-      <div class="welcome"><span>یک مرکز؛ دنیایی تجربه</span><h1 id="home-title">امروز حالِ خوبت رو<br>از کجا شروع می‌کنی؟</h1><p>از کشف یک کتاب تا هیجان بازی و تماشای یک فیلم.</p></div>
+      <div class="welcome showcase-hero">
+        <span>کتابخانه شهدای محمودآباد · جهش</span>
+        <h1 id="home-title">قرار بعدی‌ات<br>در جهش</h1>
+        <p>یک کتاب تازه، یک بازی با دوستان یا یک شب سینما؛ برنامه‌ات را همین‌جا بچین.</p>
+        <div class="showcase-art" aria-hidden="true"><svg><use href="#book"/></svg><svg><use href="#game"/></svg><svg><use href="#film"/></svg></div>
+        <div class="showcase-actions"><button type="button" data-go="booking">رزرو خدمات <span aria-hidden="true">←</span></button><button type="button" data-go="services">دیدن همهٔ خدمات</button></div>
+      </div>
+      <nav class="showcase-shortcuts" aria-label="دسترسی سریع">
+        <button type="button" data-service="library"><svg aria-hidden="true"><use href="#book"/></svg><span>جست‌وجوی کتاب</span></button>
+        <button type="button" data-service="cafe"><svg aria-hidden="true"><use href="#cafe"/></svg><span>منوی کافه</span></button>
+        <button type="button" data-showcase-tracking><svg aria-hidden="true"><use href="#calendar"/></svg><span>پیگیری رزرو</span></button>
+      </nav>
       <button class="feature" type="button" data-service="games"><span><small>بازیکده جهش</small><strong>بازی، رفاقت، یک تجربهٔ تازه</strong><span class="feature-link">بازی‌ها را ببین ←</span></span><svg aria-hidden="true"><use href="#game"/></svg></button>
       <div class="section-heading"><h2>جهش، به سلیقهٔ تو</h2><button type="button" class="text-button" data-go="services">همهٔ خدمات ←</button></div>
       <div class="service-grid">
@@ -72,9 +84,9 @@
       </div>
       <a class="channel-card" href="https://eitaa.com/ketabct" target="_blank" rel="noopener noreferrer"><span class="channel-icon">↗</span><span><strong>از برنامه‌های مرکز جا نمونی</strong><small>خبرها، اکران‌ها و طرح‌های ویژه در کانال مرکز</small></span><b>عضویت ←</b></a>
       <button id="home-account-entry" type="button" class="secondary" data-go="account">ورود / ثبت‌نام</button>
-      <p class="notice">خدمت دلخواه را انتخاب کن؛ برنامه و رزرو هر بخش داخل همان بخش قرار دارد.</p>
+      <p class="notice">برنامه و تعرفهٔ هر بخش را قبل از رزرو ببین. ثبت درخواست به معنی رزرو قطعی نیست.</p>
     </section>
-    <section data-view="services" hidden aria-labelledby="services-title"><div class="page-heading"><span>دنیای جهش</span><h1 id="services-title">برای هر علاقه، یک تجربه</h1><p>هر بخش را انتخاب کن و بیشتر بشناس.</p></div><div id="all-services" class="service-list"></div></section>
+    <section data-view="services" hidden aria-labelledby="services-title"><div class="page-heading"><span>دنیای جهش</span><h1 id="services-title">خدمات مرکز</h1><p>خدمت دلخواهت را پیدا کن و برنامه، هزینه یا شرایط استفاده را ببین.</p></div><div class="showcase-search"><label for="service-filter">جست‌وجوی خدمات</label><input type="search" id="service-filter" placeholder="مثلاً امانت، فیلم یا پلی‌استیشن" aria-controls="all-services"><p id="service-filter-empty" role="status" hidden>خدمتی با این عبارت پیدا نشد. یک عبارت کوتاه‌تر امتحان کن.</p></div><div id="all-services" class="service-list"></div></section>
     <section data-view="booking" hidden aria-labelledby="booking-title"><div class="page-heading"><span>قدم بعدی جهش</span><h1 id="booking-title">رزرو، بدون رفت‌وآمد اضافه</h1><p>رزرو آنلاین در حال آماده‌سازی است. در این پیش‌نمایش هیچ سانس، صندلی یا وجهی ثبت نمی‌شود.</p></div><div class="service-list"><button class="service-row cinema" data-service="cinema"><svg aria-hidden="true"><use href="#film"/></svg><span><strong>سانس سینما</strong><small>انتخاب اکران و رزرو صندلی</small></span><b>به‌زودی</b></button><button class="service-row games" data-service="games"><svg aria-hidden="true"><use href="#game"/></svg><span><strong>بازی و دستگاه</strong><small>انتخاب بازی، زمان و همراهان</small></span><b>به‌زودی</b></button><button class="service-row cafe" data-service="space"><svg aria-hidden="true"><use href="#space"/></svg><span><strong>سالن و دورهمی</strong><small>تولد، اردو و برنامه‌های گروهی</small></span><b>به‌زودی</b></button></div><a class="primary link-button" href="https://eitaa.com/ketab6332" target="_blank" rel="noopener noreferrer">گفت‌وگو با مرکز</a><p class="notice">هماهنگی در گفت‌وگو، به‌تنهایی تأیید رزرو نیست؛ تأیید مسئول مرکز لازم است.</p></section>
     <section data-view="news" hidden aria-labelledby="news-title"><div class="page-heading"><span>قرارهای خوب بعدی</span><h1 id="news-title">خبرها و برنامه‌های مرکز</h1><p>برای زمان، هزینه و شرایط هر برنامه، اطلاعیهٔ رسمی همان برنامه را ببین.</p></div><article class="news-card"><svg aria-hidden="true"><use href="#calendar"/></svg><h2>تقویم زندهٔ برنامه‌ها</h2><p>فیلم‌ها، مسابقات کتابخوانی، رویدادها و طرح‌های ویژه از کانال مرکز اعلام می‌شوند. جدول برنامه‌ها هنوز به این پیش‌نمایش متصل نشده است.</p><a class="primary link-button" href="https://eitaa.com/ketabct" target="_blank" rel="noopener noreferrer">دیدن اطلاعیه‌های رسمی ←</a></article></section>
     <section data-view="feedback" hidden aria-labelledby="feedback-title">

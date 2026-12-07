@@ -89,6 +89,32 @@
     setDesignScope(key);
   };
   const list = document.getElementById("all-services");
+  const filter = document.getElementById("service-filter");
+  const filterEmpty = document.getElementById("service-filter-empty");
+  const searchTerms = {
+    games:"تعرفه قیمت رزرو پلی استیشن کنسول دستگاه",
+    cinema:"فیلم اکران بلیت صندلی سانس رزرو",
+    library:"جستجوی کتاب امانت تمدید عضویت کتابخانه",
+    cafe:"منو قیمت نوشیدنی قهوه رزرو",
+    events:"برنامه رویداد فرهنگی مسابقه کتابخوانی",
+    tournaments:"ثبت نام مسابقه بازی نتیجه",
+    classes:"آموزش کارگاه دوره",
+    club:"عضویت امتیاز جایزه تخفیف",
+    space:"رزرو میز مطالعه سالن تولد"
+  };
+  const searchText = value => value.toLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[‌‍\s]+/g," ").trim();
+  const applyServiceFilter = () => {
+    const words = searchText(filter?.value || "").split(" ").filter(Boolean);
+    let visible = 0;
+    for(const row of list.children){
+      const key = row.dataset.service, service = services[key];
+      if(!service)continue;
+      const text = searchText([service.title,service.intro,...service.features,searchTerms[key]].join(" "));
+      row.hidden = !words.every(word=>text.includes(word));
+      if(!row.hidden)visible++;
+    }
+    if(filterEmpty)filterEmpty.hidden = visible > 0;
+  };
   Object.entries(services).forEach(([key, service]) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -103,11 +129,14 @@
     const title = document.createElement("strong");
     title.textContent = service.title;
     const subtitle = document.createElement("small");
-    subtitle.textContent = "معرفی و وضعیت خدمات";
+    subtitle.textContent = service.intro;
     text.append(title, subtitle);
     button.append(icon, text);
     list.append(button);
   });
+  filter?.addEventListener("input",applyServiceFilter);
+  document.addEventListener("jahesh-center-content",applyServiceFilter);
+  document.querySelector("[data-showcase-tracking]")?.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("jahesh-my-reservations-open")));
   document.querySelectorAll("[data-service]").forEach(button => {
     button.addEventListener("click", () => openService(button.dataset.service, button));
   });
@@ -175,5 +204,6 @@
   if(typeof URLSearchParams!=="undefined"){
     const section=new URLSearchParams(window.location?.search||"").get("section");
     if(["cinema","games","gamenet","cafe"].includes(section)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=section==="gamenet"?"games":section;selector.disabled=true;}setDesignScope(section==="gamenet"?"games":section);}
+    if(section==="library")document.addEventListener("DOMContentLoaded",()=>document.dispatchEvent(new CustomEvent("jahesh-library-open")),{once:true});
   }
 })();
