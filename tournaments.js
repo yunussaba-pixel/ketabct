@@ -103,7 +103,7 @@
       const endpoint=await connectionEndpoint();
       if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error("نشانی مرکز معتبر نیست.");
       const response=await fetch(endpoint.slice(0,-8)+"/tournaments"+(id?"?event_id="+id:""),{
-        credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(20000)});
+        credentials:"omit",redirect:"error",cache:"no-store",...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(20000)}:{})});
       if(!response.ok)throw new Error("دریافت مسابقات ناموفق بود؛ دوباره تلاش کنید.");
       const data=await response.json();
       if(request!==revision)return;

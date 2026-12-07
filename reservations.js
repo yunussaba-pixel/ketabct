@@ -41,7 +41,7 @@
     if(typeof jaheshPreviewRead==="function")return jaheshPreviewRead(path);
     const endpoint=await connectionEndpoint();
     if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error();
-    const response=await fetch(endpoint.slice(0,-8)+"/"+path,{credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(20000)});
+    const response=await fetch(endpoint.slice(0,-8)+"/"+path,{credentials:"omit",redirect:"error",cache:"no-store",...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(20000)}:{})});
     if(!response.ok)throw new Error();
     return response.json();
   };
