@@ -2,9 +2,17 @@
 const connectButton = document.getElementById("connect");
 const connectStatus = document.getElementById("status");
 let refreshWritePermission = false;
+let pendingGatewayDiscovery;
 async function connectionEndpoint() {
   if (!connectButton.dataset?.gatewayManifest) return "/connect";
+  if (!pendingGatewayDiscovery) {
+    pendingGatewayDiscovery = discoverGateway().finally(() => { pendingGatewayDiscovery = null; });
+  }
+  return pendingGatewayDiscovery;
+}
+async function discoverGateway() {
   let invalidManifest = false;
+  const checkedOrigins = new Set();
   const sources = [
     "https://api.github.com/repos/yunussaba-pixel/ketabct/contents/gateway.json?ref=gateway-state&fresh=",
     "https://raw.githubusercontent.com/yunussaba-pixel/ketabct/gateway-state/gateway.json?fresh="
@@ -28,7 +36,13 @@ async function connectionEndpoint() {
         invalidManifest = true;
         continue;
       }
-      return manifest.origin + "/connect";
+      if (checkedOrigins.has(manifest.origin)) continue;
+      checkedOrigins.add(manifest.origin);
+      const health = await fetch(manifest.origin + "/healthz", {
+        credentials: "omit", cache: "no-store", redirect: "error",
+        ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? {signal: AbortSignal.timeout(5000)} : {})
+      });
+      if (health.ok && (await health.json()).mode === "connection_test_only") return manifest.origin + "/connect";
     } catch {
       continue;
     }
