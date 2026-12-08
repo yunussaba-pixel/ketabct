@@ -5,6 +5,7 @@
   const signed=()=>window.Eitaa?.WebApp?.initData||"";
   let token="",expires="",busy=false,authMode=null,accountVisible=false,profile=null,profileRevision=0;
   let memberChallenge="";
+  let profileCompleting=false;
   let entryMode="member",pendingProfile=null;
   let phoneChallenge="",phoneProof="",verifiedPhone="",phoneStage="start",phoneRetryAt=0;
   const durableStorage=()=>{try{return localStorage;}catch{return null;}};
@@ -22,6 +23,10 @@
   mount.innerHTML=`<button id="web-account-toggle" type="button" class="secondary">ورود / حساب من</button>
     <section id="web-account-panel" class="reservation-panel" hidden aria-label="ورود و ثبت‌نام">
     <h2>حساب من</h2><p id="web-account-intro">برای ادامه خدمات وارد حساب خودت شو یا ثبت‌نام کن.</p>
+    <section id="web-profile-card" class="member-profile-card" aria-label="مشخصات پرونده" hidden>
+    <h3>پروفایل من</h3><p id="web-profile-full-name"></p>
+    <div id="web-profile-completion" hidden><p>برای تکمیل مشخصات پرونده، با مسئول مرکز در ارتباط باش. نیازی به ثبت‌نام دوباره نیست.</p>
+    <a href="https://eitaa.com/ketab6332" target="_blank" rel="noopener noreferrer">گفت‌وگو با مرکز در ایتا</a></div></section>
     <nav id="web-my-services" aria-label="خدمات حساب من" hidden><button id="web-my-reservations" type="button" class="primary">رزروها، پرداخت‌ها و بلیت‌های من</button><button type="button" data-service="cinema" class="secondary">فیلم‌ها و رزرو سینما</button><button type="button" data-service="games" class="secondary">رزرو بازیکده</button><button type="button" data-service="cafe" class="secondary">رزرو کافه</button><button type="button" data-service="library" class="secondary">عضویت و امانت‌های من</button></nav>
     <button id="web-profile-refresh" type="button" class="secondary" hidden>به‌روزرسانی نام و عکس پرونده</button><p id="web-profile-status" role="status" aria-live="polite"></p>
     <button id="web-assistant" type="button" class="secondary" hidden>دستیار شخصی · فعالیت‌ها و مزایای من</button>
@@ -55,46 +60,62 @@
     <form id="web-member-finish-form" hidden><label>کد شش‌رقمی پیامک<input name="code" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" required dir="ltr"></label>
     <button type="submit" class="primary">تأیید کد و ورود</button></form>
     <button id="web-member-restart" type="button" class="secondary" hidden>اصلاح مشخصات یا درخواست کد تازه</button></section>
-    <button id="web-logout" type="button" class="secondary" hidden>خروج از حساب</button>
     </section>`;
   const node=name=>document.getElementById("web-"+name);
+  const memberMenu=document.getElementById("member-greeting");
+  const isSignedIn=()=>Boolean((token&&Date.parse(expires)>Date.now())||profile);
+  const setProfileMenu=(open,restoreFocus=false)=>{
+    node("profile-menu").hidden=!open;
+    node("profile-toggle").setAttribute("aria-expanded",String(open));
+    if(restoreFocus)node("profile-toggle").focus?.();
+  };
   const message=text=>{node("account-status").textContent=text;};
   let assistantRevision=0;
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
   const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
-    node("member-details").hidden=Boolean(token)||entryMode!=="member";
-    node("entry-methods").hidden=Boolean(token);
+    const loggedIn=isSignedIn();
+    node("member-details").hidden=loggedIn||entryMode!=="member";
+    node("entry-methods").hidden=loggedIn;
     for(const mode of ["member","signup"])node("choose-"+mode).setAttribute("aria-pressed",String(entryMode===mode));
-    node("phone-panel").hidden=Boolean(token)||entryMode!=="signup";
+    node("phone-panel").hidden=loggedIn||entryMode!=="signup";
     node("phone-start-form").hidden=phoneStage!=="start";
     node("phone-code-form").hidden=phoneStage!=="code";
     node("phone-profile-form").hidden=phoneStage!=="profile";
     node("phone-restart").hidden=phoneStage==="start";
-    node("logout").hidden=!token;node("account-toggle").hidden=accountVisible;
-    node("remember-choice").hidden=Boolean(token)||(entryMode==="member"?!memberChallenge:phoneStage==="start");
-    node("my-services").hidden=!token&&!profile;
+    node("logout").hidden=!token;
+    node("close-embedded").hidden=!loggedIn||!embedded||Boolean(token)||typeof window.Eitaa?.WebApp?.close!=="function";
+    node("account-toggle").hidden=loggedIn||accountVisible;
+    node("remember-choice").hidden=loggedIn||(entryMode==="member"?!memberChallenge:phoneStage==="start");
+    node("my-services").hidden=!loggedIn;
     node("assistant").hidden=!token&&!embedded;
     node("profile-refresh").hidden=!token&&!signed();
-    node("account-toggle").textContent=token?"حساب من / خروج":"ورود / ثبت‌نام";
-    const homeEntry=document.getElementById("home-account-entry");if(homeEntry)homeEntry.textContent=token?"حساب من":"ورود / ثبت‌نام";
-    const greeting=document.getElementById("member-greeting");
-    if(greeting){
-      greeting.hidden=!profile;
-      document.getElementById("member-greeting-name").textContent=profile?profile.first_name+" عزیز، خوش آمدی":"";
+    node("account-toggle").textContent="ورود / ثبت‌نام";
+    const homeEntry=document.getElementById("home-account-entry");if(homeEntry)homeEntry.hidden=loggedIn;
+    const guestRelease=document.getElementById("guest-release");if(guestRelease)guestRelease.hidden=loggedIn;
+    node("profile-card").hidden=!loggedIn;
+    node("profile-full-name").textContent=profile?.display_name||"نام پرونده هنوز دریافت نشده است.";
+    node("complete-profile").hidden=profile?.incomplete!==true;
+    node("profile-completion").hidden=!profileCompleting||profile?.incomplete!==true;
+    if(memberMenu){
+      memberMenu.hidden=!loggedIn;
+      if(!loggedIn){setProfileMenu(false);profileCompleting=false;}
+      document.getElementById("member-greeting-name").textContent=profile?.first_name||"حساب من";
       const picture=document.getElementById("member-greeting-photo"),fallback=document.getElementById("member-greeting-initial");
-      picture.hidden=!profile?.avatar;picture.src=profile?.avatar||"";
-      fallback.hidden=Boolean(profile?.avatar);fallback.textContent=profile?.first_name?.slice(0,1)||"";
-      greeting.setAttribute("aria-label",profile?.display_name||"حساب من");
+      picture.hidden=!profile?.avatar;
+      if(profile?.avatar){if(picture.src!==profile.avatar)picture.src=profile.avatar;}
+      else picture.removeAttribute("src");
+      fallback.hidden=Boolean(profile?.avatar);fallback.textContent=profile?.first_name?.slice(0,1)||"ج";
     }
-    node("account-intro").textContent=token?"وارد حساب شده‌ای؛ خدمات مرکز در دسترس توست.":"عضو هستی؟ با کد ملی و همراه وارد شو. عضو جدیدی؟ ثبت‌نام را انتخاب کن.";
+    node("account-intro").hidden=loggedIn;
+    node("account-intro").textContent="عضو هستی؟ با کد ملی و همراه وارد شو. عضو جدیدی؟ ثبت‌نام را انتخاب کن.";
   };
   const show=()=>{
     const dialog=document.getElementById("service-dialog");if(dialog?.open)dialog.close();
     accountVisible=true;document.dispatchEvent(new CustomEvent("jahesh-account-open"));
     render();node("account-panel").hidden=false;mount.scrollIntoView?.({behavior:"smooth",block:"start"});
-    if(!profile)loadProfile();
+    if(!profile&&!node("profile-refresh").disabled)loadProfile();
   };
   const canChange=()=>document.dispatchEvent(new CustomEvent("jahesh-before-account-change",{cancelable:true}));
   const identity=()=>{
@@ -180,6 +201,7 @@
       if(revision!==profileRevision)return;
       if(typeof data.first_name!=="string"||!data.first_name.trim()||typeof data.display_name!=="string")throw new Error("پاسخ پروفایل معتبر نیست.");
       profile={first_name:data.first_name.slice(0,100),display_name:data.display_name.slice(0,400),
+        incomplete:data.profile_incomplete===true,
         avatar:typeof data.avatar==="string"&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(data.avatar)&&data.avatar.length<100000?data.avatar:""};
       render();node("profile-status").textContent="مشخصات پرونده به‌روز است.";
       document.dispatchEvent(new CustomEvent("jahesh-profile-ready"));
@@ -218,7 +240,7 @@
   };
   for(const mode of ["member","signup"]){
     node("choose-"+mode).onclick=()=>{
-      if(busy)return;
+      if(busy||isSignedIn())return;
       entryMode=mode;
       render();message("");
     };
@@ -226,7 +248,7 @@
   for(const stage of ["start","code","profile"]){
     const form=node("phone-"+stage+"-form");
     form.onsubmit=async event=>{
-      event.preventDefault();if(busy||!canChange())return;
+      event.preventDefault();if(busy||isSignedIn()||!canChange())return;
       if(stage==="start"&&Date.now()<phoneRetryAt){message("برای دریافت کد تازه حداقل یک دقیقه صبر کن.");return;}
       if((stage==="code"&&!phoneChallenge)||(stage==="profile"&&!phoneProof)){message("ابتدا شماره همراه را تأیید کن.");return;}
       const values=new FormData(form);
@@ -276,7 +298,7 @@
   for(const stage of ["start","finish"]){
     const form=node("member-"+stage+"-form");
     form.onsubmit=async event=>{
-      event.preventDefault();if(busy||!canChange())return;
+      event.preventDefault();if(busy||isSignedIn()||!canChange())return;
       if(stage==="finish"&&!memberChallenge){message("ابتدا مشخصات پرونده را بررسی کن.");return;}
       const values=new FormData(form);
       const payload=stage==="start"?{national_id:values.get("national_id"),phone:values.get("phone"),consent:values.get("consent")==="on",purpose:"login"}:
@@ -306,10 +328,19 @@
     };
   }
   node("account-toggle").onclick=()=>show();
+  if(memberMenu){
+    setProfileMenu(false);
+    node("profile-toggle").onclick=()=>setProfileMenu(node("profile-menu").hidden);
+    node("view-profile").onclick=()=>{profileCompleting=false;setProfileMenu(false);show();};
+    node("complete-profile").onclick=()=>{profileCompleting=true;setProfileMenu(false);show();};
+    node("close-embedded").onclick=()=>window.Eitaa?.WebApp?.close?.();
+    document.addEventListener?.("click",event=>{if(!memberMenu.contains(event.target))setProfileMenu(false);});
+    document.addEventListener?.("keydown",event=>{if(event.key==="Escape"&&!node("profile-menu").hidden)setProfileMenu(false,true);});
+  }
   node("logout").onclick=async()=>{
-    if(busy||!canChange())return;busy=true;node("logout").disabled=true;
-    try{await request("/logout",{},{account:false});clear();message("از حساب خارج شدی.");document.dispatchEvent(new CustomEvent("jahesh-web-session-ended"));}
-    catch(error){message(error.message+" خروج سمت مرکز تأیید نشد؛ پس از اتصال دوباره امتحان کن.");}
+    if(busy||!token||!canChange())return;busy=true;node("logout").disabled=true;
+    try{await request("/logout",{},{account:false});clear();show();message("از حساب خارج شدی.");document.dispatchEvent(new CustomEvent("jahesh-web-session-ended"));}
+    catch(error){setProfileMenu(false);show();message(error.message+" خروج سمت مرکز تأیید نشد؛ پس از اتصال دوباره امتحان کن.");}
     finally{busy=false;node("logout").disabled=false;}
   };
   document.addEventListener?.("jahesh-view-changed",event=>{accountVisible=event.detail.view==="account";render();if(accountVisible)node("account-panel").hidden=false;});

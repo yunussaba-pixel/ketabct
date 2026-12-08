@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./builder.css?v=20261130-public-release">
   <script src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
   <script src="./connect.js?v=4-gateway-check" defer></script>
-  <script src="./public_web.js?v=20261205-two-entry-options" defer></script>
+  <script src="./public_web.js?v=20261208-profile-menu" defer></script>
   <script src="./services.js?v=showcase-1" defer></script>
   <script src="./feedback.js?v=1" defer></script>
 <link rel="stylesheet" href="./ai_host.css?v=compact-launch">
@@ -28,7 +28,7 @@
   <script src="./reservations.js?v=public-read-compat" defer></script>
   <script src="./library_search.js?v=1-live-search" defer></script>
   <script src="./library_browse.js?v=20261202-classified-catalog" defer></script>
-  <link rel="stylesheet" href="./seating.css?v=20261205-two-entry-options">
+  <link rel="stylesheet" href="./seating.css?v=20261208-profile-menu">
   <script src="./content.js?v=public-read-compat" defer></script>
   <script src="./home_design.js?v=20261130-public-release" defer></script>
   <script src="./builder.js?v=20261130-public-release" defer></script>
@@ -48,8 +48,21 @@
   <symbol id="message" viewBox="0 0 64 64"><path d="M11 10h42v34H27L12 55V10Zm10 13h22M21 33h15"/></symbol>
 </defs></svg>
 <div class="app-shell">
-  <header class="topbar"><a class="brand" href="#home" aria-label="خانه جهش"><span class="brand-mark">ج</span><span><strong>جهش</strong><small>کتابخانه شهدای محمودآباد</small></span></a><span class="release">خدمات مرکز</span></header>
-  <section id="member-greeting" class="member-greeting" hidden aria-label="حساب من"><img id="member-greeting-photo" width="48" height="48" alt="تصویر پروفایل من" hidden><span id="member-greeting-initial" aria-hidden="true"></span><strong id="member-greeting-name"></strong></section>
+  <header class="topbar"><a class="brand" href="#home" aria-label="خانه جهش"><span class="brand-mark">ج</span><span><strong>جهش</strong><small>کتابخانه شهدای محمودآباد</small></span></a>
+    <span id="guest-release" class="release">خدمات مرکز</span>
+    <div id="member-greeting" class="member-greeting" hidden>
+      <button id="web-profile-toggle" class="member-profile-toggle" type="button" aria-label="گزینه‌های حساب من" aria-expanded="false" aria-controls="web-profile-menu">
+        <img id="member-greeting-photo" width="34" height="34" alt="" hidden><span id="member-greeting-initial" aria-hidden="true"></span>
+        <strong id="member-greeting-name"></strong><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="member-profile-menu" id="web-profile-menu" role="group" aria-label="گزینه‌های حساب من" hidden>
+        <button id="web-view-profile" type="button">مشاهدهٔ پروفایل</button>
+        <button id="web-complete-profile" type="button" hidden>تکمیل مشخصات پرونده</button>
+        <button id="web-logout" type="button" hidden>خروج از حساب</button>
+        <button id="web-close-embedded" type="button" hidden>بستن برنامک ایتا</button>
+      </div>
+    </div>
+  </header>
   <main id="main" tabindex="-1">
     <section data-view="tournaments" hidden aria-labelledby="tournaments-title">
       <button type="button" class="secondary" data-go="home">بازگشت به خانه</button>
