@@ -213,7 +213,10 @@
   node("my-reservations").onclick=()=>document.dispatchEvent(new CustomEvent("jahesh-my-reservations-open"));
   const profilePhoto=document.getElementById("member-greeting-photo");
   if(profilePhoto)profilePhoto.onerror=()=>{if(profile?.avatar){profile.avatar="";render();}};
-  window.addEventListener?.("online",()=>{if(!profile)loadProfile();});
+  const resumeProfile=()=>{if(!profile&&!node("profile-refresh").disabled)loadProfile();};
+  window.addEventListener?.("online",resumeProfile);
+  window.addEventListener?.("pageshow",resumeProfile);
+  document.getElementById("eitaa-web-app-sdk")?.addEventListener?.("load",resumeProfile,{once:true});
   const acceptSession=result=>{
     if(!/^[A-Za-z0-9_-]{43}$/.test(result.token)||!(Date.parse(result.expires_at)>Date.now()))throw new Error("پاسخ ورود معتبر نیست.");
     profile=null;profileRevision++;resetAssistant();
@@ -345,5 +348,5 @@
   };
   document.addEventListener?.("jahesh-view-changed",event=>{accountVisible=event.detail.view==="account";render();if(accountVisible)node("account-panel").hidden=false;});
   render();
-  loadProfile();
+  resumeProfile();
 })();
