@@ -284,7 +284,7 @@
         render();message(result.message);
       }catch(error){
         message(error.message);
-        if(phoneStage==="profile"&&error.status===401){phoneProof="";phoneStage="start";render();}
+        if(phoneStage==="profile"&&[401,409].includes(error.status)){phoneProof="";phoneStage="start";render();}
       }finally{
         busy=false;form.querySelector('button[type="submit"]').disabled=false;
         if(stage==="code")form.elements.namedItem("code").value="";
