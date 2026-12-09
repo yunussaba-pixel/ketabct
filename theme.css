@@ -79,3 +79,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
   .booking-window input[type=time]{height:54px;font-size:calc(18px * var(--font-scale,1))}
   .booking-window input[type=number]{height:54px}
 }
+
+/* تم ملایم هر بخش: فقط هنگام ورود به همان بخش، لهجهٔ رنگی عوض می‌شود و بقیهٔ چیدمان دست‌نخورده می‌ماند. */
+:root[data-design-scope=cinema]{--public-accent:#8e294c;--public-soft:#f9e9ed;--public-line:#ebcbd5}
+:root[data-design-scope=library]{--public-accent:#3b547e;--public-soft:#edf1f8;--public-line:#d9e1ef}
+:root[data-design-scope=cafe]{--public-accent:#805435;--public-soft:#f8eee4;--public-line:#ecddcc}
+:root[data-design-scope=gamenet],:root[data-design-scope=games]{--public-accent:#972541;--public-soft:#f9e5eb;--public-line:#ebc3cf}
+:root[data-design-scope=tournaments]{--public-accent:#6b4285;--public-soft:#f2eafa;--public-line:#dfd0eb}
+:root[data-design-scope=events],:root[data-design-scope=classes],:root[data-design-scope=club]{--public-accent:#6b4285;--public-soft:#f2eafa;--public-line:#dfd0eb}
+:root[data-design-scope=space]{--public-accent:#2f6b63;--public-soft:#e9f4f1;--public-line:#cfe4df}
+:root[data-design-scope] .reservation-panel{border-top:4px solid var(--public-accent)}
+:root[data-design-scope] .page-heading>span{color:var(--public-accent)}

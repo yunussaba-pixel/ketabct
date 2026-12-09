@@ -1,0 +1,160 @@
+/* ============================================================
+   وب‌اپ جهش — سانس‌های هفتگی و کارت‌های تعرفه
+   همه رنگ‌ها از توکن‌های تم عمومی می‌آید تا در تم‌های مختلف خوانا بماند.
+   ============================================================ */
+.tariff-toggle{display:inline-flex;align-items:center;gap:8px;width:auto;margin:10px 0 14px;
+  border-radius:14px;font-weight:800;box-shadow:0 8px 18px color-mix(in srgb,var(--public-accent) 20%,transparent)}
+.tariff-details{margin-top:6px}
+
+.program-block{margin:4px 0 22px}
+.program-block-title{display:flex;align-items:center;gap:9px;margin:16px 0 8px;
+  font-size:calc(16px * var(--font-scale,1));font-weight:900;color:var(--public-ink)}
+.program-block-title:first-child{margin-top:2px}
+.program-block-icon{width:22px;height:22px;flex:none;padding:5px;border-radius:10px;
+  background:var(--public-soft);color:var(--public-accent);box-sizing:content-box}
+.tariff-note{margin:6px 0 12px;color:var(--public-muted);
+  font-size:calc(12.5px * var(--font-scale,1));line-height:1.9}
+
+/* --- ریل روزهای هفته --- */
+.session-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:10px;margin:10px 0 6px}
+.session-day{display:grid;gap:9px;padding:12px 13px 13px;border:1px solid var(--public-line);border-radius:16px;
+  background:linear-gradient(180deg,#fff,var(--public-soft));box-shadow:0 4px 12px #3a14250a}
+.session-day.is-today{border-color:var(--public-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--public-accent) 14%,transparent)}
+.session-day.is-empty{background:var(--public-soft);box-shadow:none}
+.session-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.session-day-name{font-size:calc(14px * var(--font-scale,1));font-weight:900;color:var(--public-ink)}
+.session-day-meta{display:inline-flex;align-items:center;gap:6px}
+.session-day-count{padding:2px 8px;border-radius:999px;background:#fff;border:1px solid var(--public-line);
+  color:var(--public-muted);font-size:calc(11px * var(--font-scale,1));font-weight:700;white-space:nowrap}
+.session-day-today{padding:2px 8px;border-radius:999px;background:var(--public-accent);color:#fff;
+  font-size:calc(10.5px * var(--font-scale,1));font-weight:800;white-space:nowrap}
+.session-pills{display:grid;gap:6px}
+.session-pill{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 9px;border-radius:11px;
+  border:1px solid color-mix(in srgb,var(--public-accent) 26%,transparent);
+  background:color-mix(in srgb,var(--public-accent) 8%,#fff);
+  color:var(--public-ink);font-size:calc(12px * var(--font-scale,1))}
+.session-times{display:inline-flex;align-items:center;gap:4px;font-weight:800;
+  font-variant-numeric:tabular-nums;color:var(--public-ink)}
+.session-dash{color:var(--public-muted);font-weight:600}
+.session-audience{font-style:normal;font-weight:800;padding:1px 7px;border-radius:999px;background:#fff;
+  border:1px solid color-mix(in srgb,var(--public-accent) 30%,transparent);
+  color:color-mix(in srgb,var(--public-accent) 82%,var(--public-ink));
+  font-size:calc(10.5px * var(--font-scale,1))}
+.session-pill[data-audience="female"]{border-color:#d97aa8;background:#fdeef4}
+.session-pill[data-audience="female"] .session-audience{border-color:#d97aa8;color:#8b1e4b}
+.session-pill[data-audience="male"]{border-color:#8fb0dd;background:#eef3fb}
+.session-pill[data-audience="male"] .session-audience{border-color:#8fb0dd;color:#1c3f76}
+.session-title{width:100%;color:var(--public-muted);font-size:calc(11px * var(--font-scale,1))}
+.session-empty{margin:0;color:var(--public-muted);font-size:calc(12px * var(--font-scale,1))}
+.program-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+
+/* --- کارت تعرفه --- */
+.tariff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:14px;margin:10px 0 18px}
+.tariff-card{--kind-tone:var(--public-accent);position:relative;display:flex;flex-direction:column;overflow:hidden;
+  border:1px solid var(--public-line);border-radius:20px;background:#fff;
+  box-shadow:0 10px 24px #3a14250f;transition:transform .18s ease,box-shadow .18s ease}
+.tariff-card:hover{transform:translateY(-2px);box-shadow:0 18px 34px #3a14251a}
+.tariff-art{position:relative;display:flex;align-items:center;gap:10px;padding:14px 15px 12px;
+  border-block-end:1px solid color-mix(in srgb,var(--kind-tone) 16%,transparent);
+  background:
+    radial-gradient(120px 90px at 88% 8%,color-mix(in srgb,var(--kind-tone) 26%,transparent),transparent 70%),
+    linear-gradient(152deg,color-mix(in srgb,var(--kind-tone) 13%,#fff),#fff)}
+.tariff-art::after{content:"";position:absolute;inset-block-start:-46px;inset-inline-start:-24px;
+  width:132px;height:132px;border-radius:50%;
+  background:color-mix(in srgb,var(--kind-tone) 9%,transparent);pointer-events:none}
+.tariff-art .game-art-icon{position:relative;z-index:1;width:34px;height:34px;flex:none;color:var(--kind-tone)}
+.tariff-kind{position:relative;z-index:1;font-size:calc(12.5px * var(--font-scale,1));font-weight:900;
+  color:color-mix(in srgb,var(--kind-tone) 74%,var(--public-ink));letter-spacing:.1px}
+.tariff-art-mini{padding:11px 14px 9px}
+.tariff-body{display:grid;gap:8px;padding:13px 15px 15px}
+.tariff-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.tariff-name{font-size:calc(15px * var(--font-scale,1));font-weight:900;color:var(--public-ink);line-height:1.6}
+.tariff-badge{flex:none;padding:3px 9px;border-radius:999px;background:var(--public-soft);
+  border:1px solid var(--public-line);color:var(--public-accent);
+  font-size:calc(11px * var(--font-scale,1));font-weight:800;white-space:nowrap}
+.tariff-price-row{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.tariff-price{font-size:calc(19px * var(--font-scale,1));font-weight:900;color:var(--public-accent);
+  font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.tariff-unit{color:var(--public-muted);font-size:calc(11.5px * var(--font-scale,1));font-weight:700}
+.tariff-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0;padding:0;list-style:none}
+.tariff-chips li{padding:4px 9px;border-radius:9px;background:#fbf6f8;border:1px solid var(--public-line);
+  color:var(--public-muted);font-size:calc(11.5px * var(--font-scale,1))}
+.tariff-chip{align-self:flex-start;padding:4px 9px;border-radius:9px;background:#fbf6f8;
+  border:1px solid var(--public-line);color:var(--public-muted);font-size:calc(11.5px * var(--font-scale,1))}
+.tariff-chip.is-out{color:#9a2b2b;border-color:#e7b6b6;background:#fdeeee}
+.tariff-more{margin-top:2px}
+.tariff-more>summary{cursor:pointer;color:var(--public-accent);
+  font-size:calc(11.5px * var(--font-scale,1));font-weight:800;list-style:none}
+.tariff-more>summary::-webkit-details-marker{display:none}
+.tariff-more>summary::before{content:"＋";margin-inline-end:5px}
+.tariff-more[open]>summary::before{content:"−"}
+.tariff-band-list{margin:8px 0 0;padding-inline-start:16px;color:var(--public-muted);
+  font-size:calc(11.5px * var(--font-scale,1));line-height:1.9}
+.tariff-group-title{margin:18px 0 8px;font-size:calc(14px * var(--font-scale,1));font-weight:900;color:var(--public-ink)}
+.tariff-unavailable{opacity:.78}
+.tariff-unavailable .tariff-price{color:var(--public-muted);text-decoration:line-through}
+@media(max-width:520px){.tariff-grid{grid-template-columns:1fr}.session-days{grid-template-columns:1fr 1fr}}
+@media(max-width:400px){.session-days{grid-template-columns:1fr}}
+
+/* --- کارت‌های انتخاب فیلم و سانس سینما --- */
+.show-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:12px;margin:6px 0 14px}
+.show-card{display:flex;align-items:stretch;gap:12px;text-align:start;padding:12px;border-radius:18px;
+  border:1px solid var(--public-line);background:linear-gradient(180deg,#fff,var(--public-soft));
+  color:var(--public-ink);cursor:pointer;font:inherit;box-shadow:0 4px 12px #3a14250a;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.show-card:hover{transform:translateY(-2px);
+  box-shadow:0 12px 24px color-mix(in srgb,var(--kind-tone,var(--public-accent)) 22%,transparent)}
+.show-card:focus-visible{outline:3px solid color-mix(in srgb,var(--kind-tone,var(--public-accent)) 55%,transparent);outline-offset:2px}
+.show-card.is-selected{border-color:var(--kind-tone,var(--public-accent));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--kind-tone,var(--public-accent)) 18%,transparent)}
+.show-art{flex:none;width:64px;border-radius:14px;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(120% 120% at 30% 15%,color-mix(in srgb,var(--kind-tone,var(--public-accent)) 26%,#fff),#fff);
+  color:var(--kind-tone,var(--public-accent))}
+.show-art img{width:100%;height:100%;object-fit:cover}
+.show-art .game-art-icon{width:34px;height:34px}
+.show-body{display:grid;gap:6px;min-width:0}
+.show-title{font-size:calc(14px * var(--font-scale,1));font-weight:900;color:var(--public-ink);
+  overflow-wrap:anywhere;line-height:1.6}
+.show-meta{color:var(--public-muted);font-size:calc(11.5px * var(--font-scale,1));font-weight:700}
+.show-chips{display:flex;flex-wrap:wrap;gap:6px}
+.show-chip{padding:2px 9px;border-radius:999px;border:1px solid var(--public-line);background:#fff;
+  color:var(--public-ink);font-size:calc(11px * var(--font-scale,1));font-weight:800;white-space:nowrap}
+.show-chip.is-out{background:color-mix(in srgb,#b3261e 12%,#fff);
+  border-color:color-mix(in srgb,#b3261e 35%,#fff);color:#8c1d18}
+
+/* --- کارت‌های مسابقات --- */
+#public-tournaments-list.tournament-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:14px;align-items:start}
+#public-tournaments-list.tournament-detail{display:grid;gap:14px}
+.tournament-card{display:grid;gap:12px;padding:16px;border-radius:20px;border:1px solid var(--public-line);
+  background:linear-gradient(180deg,#fff,var(--public-soft));box-shadow:0 6px 18px #3a14250d}
+.tournament-head{display:flex;gap:12px;align-items:flex-start}
+.tournament-art{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;
+  background:radial-gradient(120% 120% at 30% 15%,color-mix(in srgb,var(--kind-tone,var(--public-accent)) 26%,#fff),#fff);
+  color:var(--kind-tone,var(--public-accent))}
+.tournament-art .game-art-icon{width:32px;height:32px}
+.tournament-body{display:grid;gap:6px;min-width:0}
+.tournament-title{margin:0;font-size:calc(15.5px * var(--font-scale,1));font-weight:900;
+  color:var(--public-ink);line-height:1.6;overflow-wrap:anywhere}
+.tournament-desc{margin:0;color:var(--public-muted);font-size:calc(12.5px * var(--font-scale,1));line-height:1.9}
+.tournament-when{margin:0;color:var(--public-muted);font-size:calc(11.5px * var(--font-scale,1));font-weight:700}
+.tournament-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.tournament-chip{padding:2px 9px;border-radius:999px;border:1px solid var(--public-line);background:#fff;
+  color:var(--public-ink);font-size:calc(11px * var(--font-scale,1));font-weight:800}
+.tournament-chip.is-status{background:color-mix(in srgb,var(--kind-tone,var(--public-accent)) 14%,#fff);
+  border-color:color-mix(in srgb,var(--kind-tone,var(--public-accent)) 40%,#fff);color:var(--public-ink)}
+.tournament-detail-body{display:grid;gap:8px}
+.tournament-section-title{margin:10px 0 2px;font-size:calc(14px * var(--font-scale,1));font-weight:900;color:var(--public-ink)}
+.tournament-round{margin:8px 0 0;font-size:calc(12.5px * var(--font-scale,1));font-weight:800;color:var(--public-accent)}
+.tournament-match{margin:0;padding:7px 10px;border-radius:12px;background:#fff;border:1px solid var(--public-line);
+  color:var(--public-ink);font-size:calc(12px * var(--font-scale,1))}
+.tournament-ranks{margin:0;padding-inline-start:20px;color:var(--public-ink);
+  font-size:calc(12px * var(--font-scale,1));line-height:2}
+.tournament-report{display:grid;gap:6px;padding:12px;border-radius:14px;background:#fff;border:1px solid var(--public-line)}
+.tournament-report-meta{color:var(--public-muted);font-size:calc(11px * var(--font-scale,1));font-weight:700}
+.tournament-report h4{margin:0;font-size:calc(13px * var(--font-scale,1));color:var(--public-ink)}
+.tournament-report p{margin:0;color:var(--public-muted);font-size:calc(12px * var(--font-scale,1));line-height:1.9}
+.tournament-empty{margin:0;color:var(--public-muted);font-size:calc(12px * var(--font-scale,1))}
+@media(max-width:520px){.show-grid{grid-template-columns:1fr}
+  #public-tournaments-list.tournament-grid{grid-template-columns:1fr}}

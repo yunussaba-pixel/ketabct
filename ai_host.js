@@ -4,6 +4,7 @@
   const launch=document.createElement("button");
   const mark='<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 10a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-8l-6 4v-4a5 5 0 0 1-3-5z" stroke="currentColor" stroke-width="2"/><path d="M16 8c0 5-2 7-7 7 5 0 7 2 7 7 0-5 2-7 7-7-5 0-7-2-7-7z" fill="currentColor"/></svg>';
   launch.type="button";launch.className="jahesh-host-launch";launch.innerHTML='<span class="host-mark">'+mark+'</span><span>دستیار جهش</span>';
+  launch.setAttribute("aria-label","دستیار جهش");launch.title="دستیار جهش — برای جابه‌جایی بکشید";
   launch.setAttribute("aria-controls","jahesh-host");launch.setAttribute("aria-expanded","false");
   const panel=document.createElement("aside");panel.id="jahesh-host";panel.className="jahesh-host";panel.hidden=true;
   panel.setAttribute("aria-label","راهنمای خدمات مرکز جهش");
@@ -25,11 +26,74 @@
       try{if(visitor)localStorage.setItem("jahesh-host-visitor",visitor);}catch{}
     }
   }
-  const toggle=opened=>{panel.hidden=!opened;launch.setAttribute("aria-expanded",String(opened));if(opened)input.focus();else launch.focus();};
+  const POS_KEY="jahesh-host-position";
+  const clamp=(value,min,max)=>Math.min(Math.max(value,min),Math.max(min,max));
+  const place=(left,top)=>{
+    if(typeof launch.getBoundingClientRect!=="function")return;
+    const rect=launch.getBoundingClientRect();
+    const width=rect.width||56,height=rect.height||56;
+    const nextLeft=clamp(left,8,innerWidth-width-8);
+    const nextTop=clamp(top,8,innerHeight-height-8);
+    launch.style.insetInlineEnd="auto";launch.style.bottom="auto";
+    launch.style.left=nextLeft+"px";launch.style.top=nextTop+"px";
+    return {left:nextLeft,top:nextTop,width,height};
+  };
+  const positionPanel=()=>{
+    if(panel.hidden||typeof launch.getBoundingClientRect!=="function")return;
+    const rect=launch.getBoundingClientRect();
+    const viewWidth=innerWidth,viewHeight=innerHeight,gap=10;
+    const panelWidth=Math.min(430,viewWidth-24);
+    panel.style.insetInlineEnd="auto";panel.style.bottom="auto";
+    panel.style.width=panelWidth+"px";panel.style.maxHeight=(viewHeight-16)+"px";
+    panel.style.left="0px";panel.style.top="0px";
+    const panelHeight=Math.min(panel.offsetHeight,viewHeight-16);
+    const left=clamp(rect.left+rect.width/2-panelWidth/2,8,viewWidth-panelWidth-8);
+    let top=rect.top-gap-panelHeight;
+    if(top<8)top=rect.bottom+gap;
+    top=clamp(top,8,viewHeight-panelHeight-8);
+    panel.style.left=left+"px";panel.style.top=top+"px";
+  };
+  const savePosition=()=>{
+    try{localStorage.setItem(POS_KEY,JSON.stringify({left:parseFloat(launch.style.left),top:parseFloat(launch.style.top)}));}catch{}
+  };
+  const restorePosition=()=>{
+    let saved=null;
+    try{saved=JSON.parse(localStorage.getItem(POS_KEY)||"null");}catch{}
+    if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top))place(saved.left,saved.top);
+  };
+  let pointerId=null,moved=false,suppressClick=false,startX=0,startY=0,startLeft=0,startTop=0;
+  launch.addEventListener("pointerdown",event=>{
+    if(event.button!==undefined&&event.button!==0)return;
+    const rect=launch.getBoundingClientRect();
+    pointerId=event.pointerId;moved=false;suppressClick=false;
+    startX=event.clientX;startY=event.clientY;startLeft=rect.left;startTop=rect.top;
+    try{launch.setPointerCapture(event.pointerId);}catch{}
+  });
+  launch.addEventListener("pointermove",event=>{
+    if(pointerId===null||event.pointerId!==pointerId)return;
+    const dx=event.clientX-startX,dy=event.clientY-startY;
+    if(!moved&&Math.hypot(dx,dy)<6)return;
+    moved=true;launch.classList.add("dragging");
+    place(startLeft+dx,startTop+dy);
+  });
+  const endDrag=event=>{
+    if(pointerId===null||(event&&event.pointerId!==pointerId))return;
+    pointerId=null;launch.classList.remove("dragging");
+    if(moved){suppressClick=true;savePosition();positionPanel();}
+  };
+  launch.addEventListener("pointerup",endDrag);
+  launch.addEventListener("pointercancel",endDrag);
+  const toggle=opened=>{panel.hidden=!opened;launch.setAttribute("aria-expanded",String(opened));if(opened){positionPanel();input.focus();}else launch.focus();};
   launch.onclick=()=>{
+    if(suppressClick){suppressClick=false;return;}
     if(panel.hidden){context=null;input.placeholder="مثلاً: چطور برای سینما بلیت بگیرم؟";}
     toggle(panel.hidden);
   };
+  restorePosition();
+  if(typeof window!=="undefined"&&typeof window.addEventListener==="function")window.addEventListener("resize",()=>{
+    if(launch.style.left){const rect=launch.getBoundingClientRect();place(rect.left,rect.top);}
+    positionPanel();
+  });
   panel.querySelector(".host-close").onclick=()=>toggle(false);
   panel.addEventListener("keydown",event=>{if(event.key==="Escape")toggle(false);});
   const append=(body,question=false)=>{const item=document.createElement("p");item.className="host-message"+(question?" host-question":"");item.textContent=body;messages.append(item);while(messages.children.length>20)messages.firstElementChild.remove();messages.scrollTop=messages.scrollHeight;};

@@ -34,64 +34,86 @@
     node.style.maxWidth="100%";node.style.maxHeight="320px";node.style.objectFit="contain";
     return node;
   };
+  const art=(typeof window!=="undefined"&&window.jaheshGameArt)||{icon:()=>"",tone:()=>"#b45309",label:()=>"مسابقه",guessKind:()=>"trophy"};
+  const chip=(text,extra)=>element("span",text,"tournament-chip"+(extra?" "+extra:""));
+  const artBox=kind=>{
+    const box=element("div",undefined,"tournament-art");
+    box.style.cssText="--kind-tone:"+art.tone(kind);
+    box.innerHTML=art.icon(kind);
+    return box;
+  };
   function render(items,detail){
     host.replaceChildren();
+    host.className="service-list "+(detail?"tournament-detail":"tournament-grid");
     if(detail){
       const back=element("button","همه مسابقات","secondary");back.type="button";
       back.onclick=()=>load(null);host.append(back);
     }
     for(const item of items){
-      const card=element("article",undefined,"reservation-panel");
-      card.append(element("h2",item.title),element("p",item.description),
-        element("p",when(item.starts_at)+" تا "+when(item.ends_at)+" · "+(item.location||"مرکز")));
+      const registration=item.registration;
+      const kind=art.guessKind((item.title||"")+" "+(item.description||""));
+      const card=element("article",undefined,detail?"tournament-card is-detail":"tournament-card");
+      card.style.cssText="--kind-tone:"+art.tone(kind);
+      const head=element("div",undefined,"tournament-head");
+      head.append(artBox(kind));
+      const body=element("div",undefined,"tournament-body");
+      body.append(element("h2",item.title,"tournament-title"));
+      if(item.description)body.append(element("p",item.description,"tournament-desc"));
+      body.append(element("p",when(item.starts_at)+" تا "+when(item.ends_at)+" · "+(item.location||"مرکز"),"tournament-when"));
+      const chips=element("div",undefined,"tournament-chips");
+      if(registration){
+        chips.append(chip(number(registration.confirmed)+" نفر ثبت‌نام کرده‌اند"));
+        chips.append(chip("حدنصاب "+number(registration.minimum)+" نفر"));
+        chips.append(chip(registration.status_label,"is-status"));
+      }
+      if(detail)chips.append(chip(item.finalized?"نتایج نهایی":"نتایج موقت","is-status"));
+      if(chips.children.length)body.append(chips);
+      head.append(body);card.append(head);
       const poster=image(item.poster,item.title);if(poster)card.append(poster);
       if(!detail){
-        const registration=item.registration;
-        if(registration){
-          card.append(element("p",`${number(registration.confirmed)} نفر ثبت‌نام کرده‌اند · حدنصاب ${number(registration.minimum)} نفر · ${registration.status_label}`));
-          if(registration.can_register){
-            const join=element("button","ثبت‌نام اولیه در مسابقه","primary");join.type="button";join.onclick=()=>register(item);card.append(join);
-          }
+        if(registration&&registration.can_register){
+          const join=element("button","ثبت‌نام اولیه در مسابقه","primary");join.type="button";
+          join.onclick=()=>register(item);card.append(join);
         }
-        const open=element("button","مراحل، جدول و گزارش تصویری","primary");open.type="button";
+        const open=element("button","مراحل، جدول و گزارش تصویری","secondary");open.type="button";
         open.onclick=()=>load(item.id);card.append(open);host.append(card);continue;
       }
-      const registration=item.registration;
-      if(registration){
-        card.append(element("p",`${number(registration.confirmed)} نفر ثبت‌نام کرده‌اند · حدنصاب ${number(registration.minimum)} نفر · ${registration.status_label}`));
-        if(registration.can_register){const join=element("button","ثبت‌نام اولیه در مسابقه","primary");join.type="button";join.onclick=()=>register(item);card.append(join);}
+      const detailBody=element("div",undefined,"tournament-detail-body");
+      if(registration&&registration.can_register){
+        const join=element("button","ثبت‌نام اولیه در مسابقه","primary");join.type="button";
+        join.onclick=()=>register(item);detailBody.append(join);
       }
-      card.append(element("p",item.finalized?"نتایج نهایی":"نتایج موقت؛ برگزاری یا داوری هنوز نهایی نشده است."));
       const names=new Map((item.teams||[]).map(team=>[team.id,team.name]));
       if(item.bracket){
-        card.append(element("h3","جدول مسابقات"));
+        detailBody.append(element("h3","جدول مسابقات","tournament-section-title"));
         for(const round of item.bracket.rounds||[]){
-          card.append(element("h4","دور "+new Intl.NumberFormat("fa-IR").format(round.number)));
+          detailBody.append(element("h4","دور "+new Intl.NumberFormat("fa-IR").format(round.number),"tournament-round"));
           for(const match of round.matches){
             const first=names.get(match.first_id)||"در انتظار تعیین تیم";
             const second=names.get(match.second_id)||"در انتظار تعیین تیم";
             const score=match.bye?"استراحت":match.score?.kind==="forfeit"?"باخت فنی":
               match.score?match.score.first_score+" — "+match.score.second_score:"در انتظار نتیجه";
-            card.append(element("p",first+" / "+second+" · "+score));
+            detailBody.append(element("p",first+" / "+second+" · "+score,"tournament-match"));
           }
         }
       }
       const leaders=item.bracket?.standings?.length?item.bracket.standings:item.leaderboard||[];
       if(leaders.length){
-        card.append(element("h3","رتبه‌بندی"));
-        const list=element("ol");
+        detailBody.append(element("h3","رتبه‌بندی","tournament-section-title"));
+        const list=element("ol",undefined,"tournament-ranks");
         for(const team of leaders)list.append(element("li","رتبه "+team.rank+" · "+team.name+" · "+(team.net_points??team.points)+" امتیاز"));
-        card.append(list);
+        detailBody.append(list);
       }
-      card.append(element("h3","گزارش مراحل و تصاویر"));
-      if(!item.reports?.length)card.append(element("p","هنوز گزارشی برای این مسابقه منتشر نشده است."));
+      detailBody.append(element("h3","گزارش مراحل و تصاویر","tournament-section-title"));
+      if(!item.reports?.length)detailBody.append(element("p","هنوز گزارشی برای این مسابقه منتشر نشده است.","tournament-empty"));
       for(const report of item.reports||[]){
-        const article=element("article",undefined,"news-card");
-        article.append(element("small",(stages[report.stage]||report.stage)+" · "+when(report.created_at)),
+        const article=element("article",undefined,"tournament-report");
+        article.append(element("small",(stages[report.stage]||report.stage)+" · "+when(report.created_at),"tournament-report-meta"),
           element("h4",report.title),element("p",report.text));
         const photo=image(report.image,report.title);if(photo)article.append(photo);
-        card.append(article);
+        detailBody.append(article);
       }
+      card.append(detailBody);
       host.append(card);
     }
   }
@@ -100,12 +122,15 @@
     const request=++revision;refresh.disabled=true;
     status.textContent="در حال دریافت تازه‌ترین اطلاعات مسابقات…";
     try{
+      const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("tournaments",id?{event_id:id}:{}):await (async()=>{
       const endpoint=await connectionEndpoint();
       if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error("نشانی مرکز معتبر نیست.");
       const response=await fetch(endpoint.slice(0,-8)+"/tournaments"+(id?"?event_id="+id:""),{
-        credentials:"omit",redirect:"error",cache:"no-store",...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(20000)}:{})});
+        credentials:"omit",redirect:"error",cache:"no-store",
+        ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(20000)}:{})});
       if(!response.ok)throw new Error("دریافت مسابقات ناموفق بود؛ دوباره تلاش کنید.");
-      const data=await response.json();
+      return response.json();
+      })();
       if(request!==revision)return;
       if(!Array.isArray(data.items))throw new Error("پاسخ مسابقات معتبر نیست.");
       render(data.items,Boolean(id));loaded=true;

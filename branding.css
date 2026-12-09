@@ -1,0 +1,21 @@
+/* نمای قابل ویرایش وب‌اپ: نوار مناسبت، تصویر ورودی، لوگو و پوستر */
+.brand-banner{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px 14px;border:1px solid var(--public-line);border-inline-start-width:6px;border-radius:16px;background:var(--public-soft);color:var(--public-ink)}
+.brand-banner-text{display:grid;gap:2px;flex:1;min-width:0}
+.brand-banner-text strong{font-size:calc(15px * var(--font-scale,1));font-weight:800;line-height:1.7}
+.brand-banner-text small{color:var(--public-muted);font-size:calc(13px * var(--font-scale,1));line-height:1.75}
+.brand-banner-art{width:64px;height:64px;flex:0 0 auto;border-radius:12px;object-fit:cover;background:#fff}
+.brand-banner-link{flex:0 0 auto;font-weight:800;color:inherit;text-decoration:none;white-space:nowrap;border:1px solid currentColor;border-radius:10px;padding:6px 10px}
+.brand-banner-info{border-inline-start-color:#3b547e;background:#eef2fa}
+.brand-banner-celebration{border-inline-start-color:#c98a1d;background:#fff6e2}
+.brand-banner-birthday{border-inline-start-color:var(--public-accent);background:#ffeef4}
+.brand-banner-condolence{border-inline-start-color:#4a4a52;background:#ededf1;color:#2c2c33}
+.showcase-hero[data-brand-hero]{background-image:linear-gradient(105deg,#2b1421f2,#3d1e2ea8 65%,#3d1e2e3d),var(--brand-hero-image);background-size:cover;background-position:center}
+.showcase-hero[data-brand-hero] h1{text-shadow:0 2px 12px #1d0a14a8}
+.brand-hero-title{white-space:pre-line}
+.brand-mark-image{padding:0;background:transparent;overflow:hidden}
+.brand-mark-image img{display:block;width:34px;height:34px;border-radius:10px;object-fit:cover}
+.brand-poster{margin:14px 0;padding:14px;border:1px solid var(--public-line);border-radius:20px;background:var(--public-soft);display:grid;gap:10px;justify-items:center;text-align:center}
+.brand-poster-art{width:100%;max-width:420px;border-radius:14px;display:block}
+.brand-poster-caption{margin:0;color:var(--public-muted);font-size:calc(14px * var(--font-scale,1));line-height:1.8}
+.brand-poster-link{width:auto}
+@media(max-width:640px){.brand-banner{flex-wrap:wrap}.brand-banner-art{width:48px;height:48px}.brand-banner-link{flex:1 1 100%;text-align:center}}

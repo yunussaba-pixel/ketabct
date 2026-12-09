@@ -6,9 +6,21 @@ let pendingGatewayDiscovery;
 async function connectionEndpoint() {
   if (!connectButton.dataset?.gatewayManifest) return "/connect";
   if (!pendingGatewayDiscovery) {
-    pendingGatewayDiscovery = discoverGateway().finally(() => { pendingGatewayDiscovery = null; });
+    pendingGatewayDiscovery = discoverGatewayWithRetry().finally(() => { pendingGatewayDiscovery = null; });
   }
   return pendingGatewayDiscovery;
+}
+async function discoverGatewayWithRetry() {
+  try {
+    return await discoverGateway();
+  } catch (first) {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    try {
+      return await discoverGateway();
+    } catch {
+      throw first;
+    }
+  }
 }
 async function discoverGateway() {
   let invalidManifest = false;

@@ -32,6 +32,7 @@
   const showView = name => {
     views=Array.from(document.querySelectorAll("[data-view]"));
     if (!views.some(view => view.dataset.view === name)) return;
+    if(name!=="booking"&&name!=="tournaments")delete document.documentElement.dataset.designScope;
     if(name==="account")returnView=views.find(view=>!view.hidden&&view.dataset.view!=="account")?.dataset.view||returnView;
     views.forEach(view => {view.hidden = view.dataset.view !== name;});
     navigation.forEach(button => {
@@ -53,6 +54,7 @@
     const kinds={cinema:"cinema",games:"gamenet",cafe:"cafe"};
     if(key==="tournaments"){
       showView("tournaments");
+      document.documentElement.dataset.designScope="tournaments";
       document.dispatchEvent(new CustomEvent("jahesh-tournaments-open"));
       return;
     }

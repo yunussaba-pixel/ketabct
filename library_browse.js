@@ -74,13 +74,15 @@
     status.textContent="در حال دریافت فهرست کتاب‌ها…";
     open.disabled=true;results.replaceChildren();pages.hidden=true;
     try{
+      const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("library/catalog/browse",{audience,shelf,query,offset}):await (async()=>{
       const endpoint=await connectionEndpoint();
       if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error();
       const url=new URL("/library/catalog/browse",endpoint);
       url.search=new URLSearchParams({audience,shelf,query,offset});
       const response=await fetch(url,{credentials:"omit",cache:"no-store",redirect:"error",signal:request.signal});
       if(!response.ok)throw new Error();
-      const data=await response.json();
+      return response.json();
+      })();
       if(active===request&&!request.signal.aborted)render(data);
     }catch{
       if(active===request)status.textContent="دریافت فهرست ممکن نشد. دوباره تلاش کن؛ این پیام به معنی نبود کتاب نیست.";

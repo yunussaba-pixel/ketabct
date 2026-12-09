@@ -134,8 +134,8 @@
     apply(event.detail?.home);
     pages=(event.detail?.pages||[]).filter(page=>page.published!==false);
     for(const key of ["home","services","news","feedback","account","tournaments"])applyPage(key);
-    applyPage(serviceScope||root.dataset.designScope||"booking");
     const theme=event.detail?.theme||{},root=document.documentElement;
+    applyPage(serviceScope||root.dataset.designScope||"booking");
     root.dataset.homeDesignTheme="true";
     for(const key of ["accent","background","surface","text","heading_weight","font_family"]){
       if(theme[key])root.style.setProperty("--home-"+key.replaceAll("_","-"),String(theme[key]));
