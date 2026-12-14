@@ -233,9 +233,29 @@
       }else{
         headers["X-Jahesh-Request"]="1";
       }
-      const response=await fetch(base+"/host/chat",{method:"POST",headers,credentials:"omit",redirect:"error",cache:"no-store",
+      const payload=JSON.stringify({message,visitor_id:visitor,...(requestContext?{context:requestContext}:{}),...(preferAI?{prefer_ai:true}:{})});
+      const deliver=()=>fetch(base+"/host/chat",{method:"POST",headers,credentials:"omit",redirect:"error",cache:"no-store",
         ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(40000)}:{}),
-        body:JSON.stringify({message,visitor_id:visitor,...(requestContext?{context:requestContext}:{}),...(preferAI?{prefer_ai:true}:{})})});
+        body:payload});
+      let response;
+      try{
+        response=await deliver();
+        if(publicSite&&[502,503,504].includes(response.status)){
+          await new Promise(resolve=>setTimeout(resolve,1200));
+          const endpoint=await connectionEndpoint();
+          if(/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint)){
+            base=endpoint.slice(0,-8);
+            response=await deliver();
+          }
+        }
+      }catch(error){
+        if(!publicSite)throw error;
+        await new Promise(resolve=>setTimeout(resolve,1200));
+        const endpoint=await connectionEndpoint();
+        if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw error;
+        base=endpoint.slice(0,-8);
+        response=await deliver();
+      }
       if(!response.ok){
         status.textContent=({422:"پرسش را بدون شماره، رمز، کد تأیید و اطلاعات شخصی بنویسید.",429:"تعداد پرسش‌ها به سقف رسیده است؛ بعداً دوباره تلاش کنید."})[response.status]||"دریافت پاسخ از مرکز ممکن نشد؛ دوباره تلاش کنید.";
         return;
