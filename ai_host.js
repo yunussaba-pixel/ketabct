@@ -204,7 +204,7 @@
     centreCheckedAt=Date.now();
     try{
       const endpoint=await connectionEndpoint();
-      centreOnline=/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint);
+      centreOnline=/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint);
     }catch{centreOnline=false;}
     if(!centreOnline&&!status.textContent)status.textContent="دستیار آنلاین مرکز در این لحظه در دسترس نیست؛ «راهنمای سریع» محلی کار می‌کند و خدمات از بخش‌های همین صفحه باز است.";
   };
@@ -228,7 +228,7 @@
       const headers={"Content-Type":"application/json"};
       if(publicSite){
         const endpoint=await connectionEndpoint();
-        if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
+        if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
         base=endpoint.slice(0,-8);
       }else{
         headers["X-Jahesh-Request"]="1";

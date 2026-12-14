@@ -89,7 +89,7 @@
     try{
       const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("library/catalog/browse",{audience,shelf,query,offset}):await (async()=>{
       const endpoint=await connectionEndpoint();
-      if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error();
+      if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw new Error();
       const url=new URL("/library/catalog/browse",endpoint);
       url.search=new URLSearchParams({audience,shelf,query,offset});
       const response=await fetch(url,{credentials:"omit",cache:"no-store",redirect:"error",signal:request.signal});

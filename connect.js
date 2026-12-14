@@ -44,7 +44,7 @@ async function discoverGateway() {
           manifest.generated_at > now + 30 || manifest.expires_at <= now ||
           manifest.expires_at <= manifest.generated_at || manifest.expires_at - manifest.generated_at > 600 ||
           typeof manifest.origin !== "string" ||
-          !/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life$/.test(manifest.origin)) {
+          !/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)$/.test(manifest.origin)) {
         invalidManifest = true;
         continue;
       }

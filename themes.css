@@ -1,0 +1,316 @@
+/* ============================================================
+   وب‌اپ جهش — موتور تم چندپوسته
+   هر پوسته فقط توکن‌های رنگ را عوض می‌کند؛ ساختار، فاصله‌ها و خوانایی ثابت می‌ماند.
+   ============================================================ */
+:root{
+  --theme-accent:#a5264d;--theme-soft:#fff0f4;--theme-line:#e2c9d2;
+  --theme-ink:#27121b;--theme-muted:#765563;
+  --theme-page:#f5eef1;--theme-surface:#fffafb;--theme-surface-2:#ffffff;--theme-surface-3:#fff7f9;
+  --theme-deep:#160b11;--theme-gold:#e7b85f;--theme-on-accent:#ffffff;
+  --theme-hero-a:#814044;--theme-hero-b:#2b1421;--theme-hero-c:#3d1e2e;
+}
+:root[data-theme="rose"]{
+  --theme-accent:#a5264d;--theme-soft:#fff0f4;--theme-line:#e2c9d2;
+  --theme-ink:#27121b;--theme-muted:#765563;
+  --theme-page:#f5eef1;--theme-surface:#fffafb;--theme-surface-2:#ffffff;--theme-surface-3:#fff7f9;
+  --theme-deep:#160b11;--theme-gold:#e7b85f;--theme-on-accent:#ffffff;
+  --theme-hero-a:#814044;--theme-hero-b:#2b1421;--theme-hero-c:#3d1e2e;
+  /* متن ثانویهٔ پوستهٔ پیش‌فرض فقط یک پله تیره‌تر شد تا نسبت کنتراست از ۴٫۵ بگذرد */
+  --muted:#5f7474;
+}
+:root[data-theme="midnight"]{
+  --theme-accent:#ff7fb0;--theme-soft:#251a31;--theme-line:#3a2b45;
+  --theme-ink:#f7eff5;--theme-muted:#c3b1c0;
+  --theme-page:#0d0812;--theme-surface:#171020;--theme-surface-2:#1e1529;--theme-surface-3:#241a31;
+  --theme-deep:#0a050e;--theme-gold:#ffd479;--theme-on-accent:#2a0a17;
+  --theme-hero-a:#6d2b52;--theme-hero-b:#150b1d;--theme-hero-c:#2a1430;
+  color-scheme:dark;
+}
+:root[data-theme="neon"]{
+  --theme-accent:#35e0c8;--theme-soft:#132033;--theme-line:#24344f;
+  --theme-ink:#eaf4ff;--theme-muted:#a9bcd8;
+  --theme-page:#070b14;--theme-surface:#0f1725;--theme-surface-2:#16223a;--theme-surface-3:#1b2a45;
+  --theme-deep:#050810;--theme-gold:#ffd166;--theme-on-accent:#06231f;
+  --theme-hero-a:#0f6b74;--theme-hero-b:#070f1c;--theme-hero-c:#0d2439;
+  color-scheme:dark;
+}
+:root[data-theme="noir"]{
+  --theme-accent:#e6bb5c;--theme-soft:#221a2b;--theme-line:#332a3c;
+  --theme-ink:#f6eef6;--theme-muted:#c2b3c2;
+  --theme-page:#0b090e;--theme-surface:#141019;--theme-surface-2:#1b1622;--theme-surface-3:#221b2a;
+  --theme-deep:#080609;--theme-gold:#f0cd82;--theme-on-accent:#241a06;
+  --theme-hero-a:#6b5220;--theme-hero-b:#0d0a11;--theme-hero-c:#1d1626;
+  color-scheme:dark;
+}
+:root[data-theme="emerald"]{
+  --theme-accent:#0f766e;--theme-soft:#e8f3ef;--theme-line:#cfe0d8;
+  --theme-ink:#12312a;--theme-muted:#4c6a61;
+  --theme-page:#e9f1ec;--theme-surface:#fbfdfb;--theme-surface-2:#ffffff;--theme-surface-3:#f2f8f5;
+  --theme-deep:#0b2b26;--theme-gold:#f0c469;--theme-on-accent:#ffffff;
+  --theme-hero-a:#0f766e;--theme-hero-b:#0b2b26;--theme-hero-c:#123f39;
+}
+:root[data-theme="latte"]{
+  --theme-accent:#a4552a;--theme-soft:#f9efe4;--theme-line:#e6d5c4;
+  --theme-ink:#3a2418;--theme-muted:#7a5a45;
+  --theme-page:#f4ece2;--theme-surface:#fffaf4;--theme-surface-2:#ffffff;--theme-surface-3:#fdf4ea;
+  --theme-deep:#2b1810;--theme-gold:#f0c469;--theme-on-accent:#ffffff;
+  --theme-hero-a:#a4552a;--theme-hero-b:#2b1810;--theme-hero-c:#3d2317;
+}
+:root[data-theme="ocean"]{
+  --theme-accent:#0e7490;--theme-soft:#e6f2f8;--theme-line:#cfe0ec;
+  --theme-ink:#0f2a3d;--theme-muted:#4a6b80;
+  --theme-page:#e7f0f7;--theme-surface:#fbfdff;--theme-surface-2:#ffffff;--theme-surface-3:#f0f7fc;
+  --theme-deep:#07222e;--theme-gold:#f0c469;--theme-on-accent:#ffffff;
+  --theme-hero-a:#0e7490;--theme-hero-b:#07222e;--theme-hero-c:#0d3242;
+}
+
+/* --- نگاشت توکن‌های عمومی؛ پوستهٔ پیش‌فرض (جهش) دست‌نخورده می‌ماند --- */
+:root[data-theme]:not([data-theme="rose"]){
+  --public-ink:var(--theme-ink);--public-muted:var(--theme-muted);
+  --public-line:var(--theme-line);--public-accent:var(--theme-accent);--public-soft:var(--theme-soft);
+  --public-deep:var(--theme-deep);--public-gold:var(--theme-gold);
+  --ink:var(--theme-ink);--muted:var(--theme-muted);--line:var(--theme-line);
+  --accent:var(--theme-accent);--paper:var(--theme-surface);
+  --theme-pink:#d97aa8;--theme-blue:#5b7fb8;
+  --theme-pink-ink:#8b1e4b;--theme-blue-ink:#1c3f76;
+  --theme-danger-bg:#fdeeee;--theme-danger-ink:#9a2b2b;
+}
+:root[data-theme="midnight"]:not([data-theme="rose"]),
+:root[data-theme="neon"]:not([data-theme="rose"]),
+:root[data-theme="noir"]:not([data-theme="rose"]){
+  --theme-pink-ink:#ffc2d8;--theme-blue-ink:#bcd4ff;
+  --theme-danger-bg:#3d1a1e;--theme-danger-ink:#ffb4ab;
+}
+:root[data-theme]:not([data-theme="rose"])[data-design-scope]{
+  --public-accent:var(--theme-accent);--public-soft:var(--theme-soft);--public-line:var(--theme-line);
+}
+
+/* --- سطوح و پس‌زمینه --- */
+body{background-color:var(--theme-page);
+  background-image:radial-gradient(1100px 520px at 88% -12%,color-mix(in srgb,var(--theme-accent) 15%,transparent),transparent 62%),
+    radial-gradient(900px 460px at -8% 18%,color-mix(in srgb,var(--theme-gold) 13%,transparent),transparent 58%);
+  background-attachment:fixed}
+.app-shell{background:var(--theme-surface)}
+.topbar{background:color-mix(in srgb,var(--theme-surface) 86%,transparent);
+  -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
+.bottom-nav{background:color-mix(in srgb,var(--theme-surface) 92%,transparent);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.release{color:var(--public-ink);background:var(--theme-soft);border-color:var(--theme-line)}
+.feature{background:radial-gradient(ellipse at 0% 100%,var(--theme-hero-a),transparent 65%),var(--theme-hero-b)}
+.showcase-hero{background:radial-gradient(ellipse at 10% 15%,var(--theme-hero-a),transparent 62%),
+  linear-gradient(145deg,var(--theme-hero-b),var(--theme-hero-c))}
+.showcase-hero>span,.showcase-actions button:first-child{color:var(--theme-hero-b)}
+.showcase-actions button:first-child{background:var(--theme-gold);border-color:var(--theme-gold)}
+.showcase-hero>span{color:var(--theme-gold)}
+.primary{background:var(--public-accent);color:var(--theme-on-accent)}
+.secondary{background:var(--theme-soft);color:var(--public-ink);border-color:var(--theme-line)}
+.session-day-today{background:var(--public-accent);color:var(--theme-on-accent)}
+
+/* --- کارت‌ها و سطوح داخلی --- */
+.reservation-panel,.booking-stage,#reservation-availability,.channel-card{background:var(--theme-surface)}
+.booking-window>label{background:linear-gradient(180deg,var(--theme-surface-2),var(--theme-surface-3))}
+.showcase-search,.showcase-shortcuts button{background:var(--theme-soft)}
+.showcase-search input,.booking-window input,.booking-window .jalali-toggle,.booking-window .calendar-language,
+select,textarea,dialog{background:var(--theme-surface-2);color:var(--public-ink);border-color:var(--theme-line)}
+.session-day,.tariff-card,.show-card,.tournament-card,.book-card,.library-search-result{
+  background:linear-gradient(180deg,var(--theme-surface-2),var(--theme-soft))}
+.show-chip,.tariff-chip,.book-chip,.tournament-chip,.session-day-count{background:var(--theme-surface-2);color:var(--public-ink)}
+.tournament-match,.tournament-report{background:var(--theme-surface-2)}
+.tariff-art,.show-art,.tournament-art,.book-art{
+  background:radial-gradient(120% 120% at 30% 15%,color-mix(in srgb,var(--kind-tone,var(--public-accent)) 22%,var(--theme-surface-2)),var(--theme-surface-2))}
+.library-search-result::before{background:var(--theme-surface-2)}
+
+/* --- هم‌رنگ‌سازی چیپ‌ها، پیل‌ها، منوها و کارت‌های تخصصی در پوسته‌های غیر پیش‌فرض --- */
+:root[data-theme]:not([data-theme="rose"]) .session-pill{
+  background:color-mix(in srgb,var(--theme-accent) 10%,var(--theme-surface-2));
+  border-color:var(--theme-line);color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .session-pill[data-audience="female"]{
+  background:color-mix(in srgb,var(--theme-pink) 18%,var(--theme-surface-2));
+  border-color:color-mix(in srgb,var(--theme-pink) 42%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .session-pill[data-audience="male"]{
+  background:color-mix(in srgb,var(--theme-blue) 18%,var(--theme-surface-2));
+  border-color:color-mix(in srgb,var(--theme-blue) 42%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .session-audience{
+  background:color-mix(in srgb,var(--theme-surface-3) 82%,var(--theme-surface-2));
+  border-color:var(--theme-line);color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .session-pill[data-audience="female"] .session-audience{
+  color:var(--theme-pink-ink);border-color:color-mix(in srgb,var(--theme-pink) 42%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .session-pill[data-audience="male"] .session-audience{
+  color:var(--theme-blue-ink);border-color:color-mix(in srgb,var(--theme-blue) 42%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .tariff-chips li,
+:root[data-theme]:not([data-theme="rose"]) .tariff-chip{
+  background:var(--theme-surface-3);color:var(--public-muted);border-color:var(--theme-line)}
+:root[data-theme]:not([data-theme="rose"]) .tariff-chip.is-out{
+  background:var(--theme-danger-bg);color:var(--theme-danger-ink);
+  border-color:color-mix(in srgb,var(--theme-danger-ink) 38%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .book-chip.is-call,
+:root[data-theme]:not([data-theme="rose"]) .book-chip.is-teen{
+  background:color-mix(in srgb,var(--kind-tone,var(--theme-accent)) 14%,var(--theme-surface-2));
+  border-color:color-mix(in srgb,var(--kind-tone,var(--theme-accent)) 40%,var(--theme-line));
+  color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .show-chip.is-out{
+  background:var(--theme-danger-bg);color:var(--theme-danger-ink);
+  border-color:color-mix(in srgb,var(--theme-danger-ink) 38%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .tournament-chip.is-status{
+  background:color-mix(in srgb,var(--kind-tone,var(--theme-accent)) 16%,var(--theme-surface-2));
+  border-color:color-mix(in srgb,var(--kind-tone,var(--theme-accent)) 42%,var(--theme-line));
+  color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .member-profile-toggle{
+  background:var(--theme-surface-2);color:var(--public-ink);border-color:var(--theme-line)}
+:root[data-theme]:not([data-theme="rose"]) .member-profile-menu{
+  background:var(--theme-surface);border-color:var(--theme-line);box-shadow:0 12px 32px #00000045}
+:root[data-theme]:not([data-theme="rose"]) .member-profile-card,
+:root[data-theme]:not([data-theme="rose"]) .cinema-ticket,
+:root[data-theme]:not([data-theme="rose"]) .news-card,
+:root[data-theme]:not([data-theme="rose"]) .public-screening{
+  background:linear-gradient(180deg,var(--theme-surface-2),var(--theme-soft));color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .cinema-ticket-blocked{
+  background:color-mix(in srgb,#c99127 14%,var(--theme-surface-2));
+  border-color:color-mix(in srgb,#c99127 55%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .channel-card{
+  background:var(--theme-soft);border-color:var(--theme-line)}
+:root[data-theme]:not([data-theme="rose"]) .bottom-nav button{color:var(--theme-muted)}
+:root[data-theme]:not([data-theme="rose"]) .bottom-nav [aria-current=page]{color:var(--public-accent);background:var(--theme-soft)}
+
+/* --- رنگ کاشی خدمات در همهٔ پوسته‌ها --- */
+:root[data-theme]:not([data-theme="rose"]) .tile,
+:root[data-theme]:not([data-theme="rose"]) .service-row{
+  --tile-ink:var(--theme-ink);--tile-border:var(--theme-line);--tile-bg:var(--theme-surface-2)}
+:root[data-theme]:not([data-theme="rose"]) .tile.cinema,
+:root[data-theme]:not([data-theme="rose"]) .service-row.cinema{
+  --tile-bg:color-mix(in srgb,#d97aa8 15%,var(--theme-surface-2));--tile-border:color-mix(in srgb,#d97aa8 34%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .tile.library,
+:root[data-theme]:not([data-theme="rose"]) .service-row.library{
+  --tile-bg:color-mix(in srgb,#5b7fb8 15%,var(--theme-surface-2));--tile-border:color-mix(in srgb,#5b7fb8 34%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .tile.cafe,
+:root[data-theme]:not([data-theme="rose"]) .service-row.cafe{
+  --tile-bg:color-mix(in srgb,#c08a5a 16%,var(--theme-surface-2));--tile-border:color-mix(in srgb,#c08a5a 34%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .tile.events,
+:root[data-theme]:not([data-theme="rose"]) .service-row.events{
+  --tile-bg:color-mix(in srgb,#a07ac4 16%,var(--theme-surface-2));--tile-border:color-mix(in srgb,#a07ac4 34%,var(--theme-line))}
+:root[data-theme]:not([data-theme="rose"]) .tile.games,
+:root[data-theme]:not([data-theme="rose"]) .service-row.games{
+  --tile-bg:color-mix(in srgb,#e0708f 15%,var(--theme-surface-2));--tile-border:color-mix(in srgb,#e0708f 34%,var(--theme-line))}
+
+/* --- حرکت نرم هنگام عوض‌شدن پوسته --- */
+body,.app-shell,.topbar,.bottom-nav,.reservation-panel,.booking-stage,.tariff-card,.show-card,
+.tournament-card,.book-card,.session-day,.tile,.service-row{transition:background-color .35s ease,color .35s ease,border-color .35s ease}
+@media(prefers-reduced-motion:reduce){body,.app-shell,.topbar,.bottom-nav,.reservation-panel,.booking-stage,
+  .tariff-card,.show-card,.tournament-card,.book-card,.session-day,.tile,.service-row{transition:none}}
+
+/* --- انتخابگر پوسته --- */
+.theme-fab{position:fixed;inset-inline-start:max(14px,calc(50% - 246px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:70;
+  width:46px;height:46px;border-radius:50%;border:1px solid var(--public-line);background:var(--theme-surface-2);
+  color:var(--public-accent);display:grid;place-items:center;box-shadow:0 10px 24px #00000026;cursor:pointer}
+.theme-fab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.theme-fab:focus-visible{outline:3px solid var(--public-accent);outline-offset:3px}
+.theme-sheet{position:fixed;inset:0;z-index:90;display:grid;align-items:end;background:#00000066}
+.theme-sheet[hidden]{display:none}
+.theme-sheet-card{background:var(--theme-surface);border-start-start-radius:24px;border-start-end-radius:24px;
+  padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:82dvh;overflow:auto;
+  box-shadow:0 -14px 44px #00000033;border-top:1px solid var(--public-line)}
+.theme-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.theme-sheet-head h2{margin:0;font-size:calc(16px * var(--font-scale,1));font-weight:900;color:var(--public-ink)}
+.theme-sheet-head p{margin:2px 0 0;font-size:calc(11.5px * var(--font-scale,1));color:var(--public-muted)}
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:10px;margin-top:12px}
+.theme-option{display:grid;gap:8px;padding:11px;border-radius:16px;border:1px solid var(--public-line);
+  background:var(--theme-surface-2);color:var(--public-ink);text-align:start;cursor:pointer}
+.theme-option[aria-pressed="true"]{border-color:var(--public-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--public-accent) 18%,transparent)}
+.theme-option:focus-visible{outline:3px solid var(--public-accent);outline-offset:2px}
+.theme-swatch{display:flex;gap:5px}
+.theme-swatch i{display:block;width:100%;height:22px;border-radius:7px;border:1px solid #00000014}
+.theme-option strong{font-size:calc(13px * var(--font-scale,1));font-weight:900}
+.theme-option small{color:var(--public-muted);font-size:calc(10.5px * var(--font-scale,1));font-weight:700}
+
+/* --- اصلاح سطوحی که در فایل‌های قدیمی رنگ ثابت روشن داشتند --- */
+:root[data-theme]:not([data-theme="rose"]) .app-shell > .topbar{
+  background:color-mix(in srgb,var(--theme-surface) 90%,transparent)}
+:root[data-theme]:not([data-theme="rose"]) .member-profile-menu{color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .notice,
+:root[data-theme]:not([data-theme="rose"]) .connection,
+:root[data-theme]:not([data-theme="rose"]) .brand small{color:var(--theme-muted)}
+:root[data-theme]:not([data-theme="rose"]) #close-dialog{
+  background:var(--theme-surface-3);color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) #web-account-panel{
+  color:var(--public-ink);border-color:var(--theme-line);
+  background:radial-gradient(ellipse at 96% 0%,color-mix(in srgb,var(--theme-accent) 18%,transparent),transparent 58%),
+    linear-gradient(145deg,var(--theme-surface-2),var(--theme-soft))}
+:root[data-theme]:not([data-theme="rose"]) #web-account-panel input:not([type="checkbox"]){
+  background:var(--theme-surface-2);color:var(--public-ink);border-color:var(--theme-line)}
+:root[data-theme]:not([data-theme="rose"]) #web-account-panel .primary{
+  background:var(--public-accent);color:var(--theme-on-accent)}
+:root[data-theme]:not([data-theme="rose"]) .booking-window label,
+:root[data-theme]:not([data-theme="rose"]) .booking-window .jalali-toggle,
+:root[data-theme]:not([data-theme="rose"]) .booking-window .calendar-language,
+:root[data-theme]:not([data-theme="rose"]) .booking-status,
+:root[data-theme]:not([data-theme="rose"]) #reservation-availability legend,
+:root[data-theme]:not([data-theme="rose"]) #reservation-slots button:not([aria-pressed="true"]){
+  color:var(--public-ink)}
+:root[data-theme="midnight"]:not([data-theme="rose"]) .jahesh-host,
+:root[data-theme="neon"]:not([data-theme="rose"]) .jahesh-host,
+:root[data-theme="noir"]:not([data-theme="rose"]) .jahesh-host{
+  --host-paper:color-mix(in srgb,var(--theme-accent) 7%,var(--theme-surface-2));
+  --host-tint:color-mix(in srgb,var(--theme-accent) 13%,var(--theme-surface-2));
+  --host-line:color-mix(in srgb,var(--theme-accent) 28%,var(--theme-line));
+  --host-bright:color-mix(in srgb,var(--theme-accent) 60%,#fff);
+  color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .jahesh-host .host-service-card,
+:root[data-theme]:not([data-theme="rose"]) .jahesh-host .host-service-card button,
+:root[data-theme]:not([data-theme="rose"]) .jahesh-host label,
+:root[data-theme]:not([data-theme="rose"]) .jahesh-host .host-welcome strong,
+:root[data-theme]:not([data-theme="rose"]) .jahesh-host .host-quota{color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .jahesh-host textarea{
+  background:var(--theme-surface-2);color:var(--public-ink);border-color:var(--theme-line)}
+:root[data-theme]:not([data-theme="rose"]) .jahesh-host small{color:var(--public-muted)}
+
+/* --- غلبه بر پوستهٔ خانه/سازنده که رنگ ثابت خودش را تحمیل می‌کند --- */
+:root[data-theme]:not([data-theme="rose"]) body{
+  background-color:var(--theme-page);color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .app-shell{background:var(--theme-surface)}
+:root[data-theme]:not([data-theme="rose"]) .topbar{background:color-mix(in srgb,var(--theme-surface) 88%,transparent)}
+:root[data-theme]:not([data-theme="rose"]) .bottom-nav{background:color-mix(in srgb,var(--theme-surface) 93%,transparent)}
+:root[data-theme]:not([data-theme="rose"]) .member-profile-menu button{color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .member-profile-menu button:is(:hover,:focus-visible){background:var(--theme-soft)}
+:root[data-theme]:not([data-theme="rose"]) .member-profile-menu #web-logout{color:var(--theme-danger-ink)}
+:root[data-theme]:not([data-theme="rose"]) .member-profile-label small{color:var(--public-muted)}
+:root[data-theme]:not([data-theme="rose"]) [data-view="booking"],
+:root[data-theme]:not([data-theme="rose"]) [data-booking-theme]{
+  --booking-ink:color-mix(in srgb,var(--theme-accent) 32%,var(--theme-ink));
+  --booking-bright:var(--theme-accent);
+  --booking-deep:var(--theme-deep);
+  --booking-pop:var(--theme-gold);
+  --booking-wash:var(--theme-soft);
+  --booking-on-ink:#ffffff}
+:root[data-theme="midnight"]:not([data-theme="rose"]) [data-view="booking"],
+:root[data-theme="midnight"]:not([data-theme="rose"]) [data-booking-theme],
+:root[data-theme="neon"]:not([data-theme="rose"]) [data-view="booking"],
+:root[data-theme="neon"]:not([data-theme="rose"]) [data-booking-theme],
+:root[data-theme="noir"]:not([data-theme="rose"]) [data-view="booking"],
+:root[data-theme="noir"]:not([data-theme="rose"]) [data-booking-theme]{
+  --booking-on-ink:var(--theme-deep)}
+:root[data-theme]:not([data-theme="rose"]) #reservation-slots button[aria-pressed="true"]{
+  background:var(--booking-ink);color:var(--booking-on-ink);border-color:var(--booking-ink)}
+:root[data-theme]:not([data-theme="rose"]) .booking-panel .primary,
+:root[data-theme]:not([data-theme="rose"]) [data-booking-theme] .public-showtime .primary{
+  background:var(--theme-accent);color:var(--theme-on-accent)}
+
+/* --- تقویم شمسی (jalali_picker) در پوسته‌های غیر پیش‌فرض --- */
+:root[data-theme]:not([data-theme="rose"]) .jalali-picker,
+:root[data-theme]:not([data-theme="rose"]) .jalali-picker-panel{
+  --surface:var(--theme-surface-2);--text:var(--theme-ink);--line:var(--theme-line);
+  --bg:var(--theme-surface-3);--soft:var(--theme-soft);--muted:var(--theme-muted);
+  --calendar-selection-ink:var(--theme-on-accent)}
+:root[data-theme]:not([data-theme="rose"]) .jalali-picker-panel{
+  background:var(--theme-surface-2);color:var(--public-ink);border-color:var(--theme-line)}
+:root[data-theme]:not([data-theme="rose"]) .jalali-day-grid button{
+  background:var(--theme-surface-3);color:var(--public-ink)}
+:root[data-theme]:not([data-theme="rose"]) .jalali-month-controls button,
+:root[data-theme]:not([data-theme="rose"]) .jalali-picker-panel .toolbar button{
+  background:var(--theme-soft);color:var(--public-ink);border-color:var(--theme-line)}
+
+/* --- دکمه‌های دستیار جهش: متن روی رنگ اکسنت و چیپ‌های موضوع --- */
+:root[data-theme]:not([data-theme="rose"]) .jahesh-host button[type=submit]{
+  background:var(--theme-accent);color:var(--theme-on-accent)}
+:root[data-theme]:not([data-theme="rose"]) .jahesh-host .host-topics button{
+  background:var(--theme-surface-3);color:var(--public-ink);border-color:var(--theme-line)}

@@ -1,0 +1,120 @@
+/* ============================================================
+   وب‌اپ جهش — لایهٔ حرکت و جان‌بخشی
+   الهام‌گرفته از زبان طراحی مینی‌اپ‌های فارسی: ورود پله‌ای، شناوری نرم،
+   درخشش دکمه‌ها، و میکروتعامل‌های لمسی. همه‌چیز فقط با transform/opacity
+   تا روی سیستم ضعیف هم روان بماند.
+   ============================================================ */
+:root{
+  --motion-ease:cubic-bezier(.2,.7,.2,1);
+  --motion-spring:cubic-bezier(.34,1.56,.64,1);
+  --motion-fast:.18s;
+  --motion-base:.3s;
+  --lift-shadow:0 14px 30px color-mix(in srgb,var(--theme-deep) 16%,transparent);
+}
+
+@keyframes riseIn{0%{opacity:0;transform:translateY(18px) scale(.985);filter:blur(4px)}
+  100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes cardIn{0%{opacity:0;transform:translateY(14px) scale(.96)}
+  100%{opacity:1;transform:none}}
+@keyframes popIn{0%{opacity:0;transform:scale(.86)}
+  60%{transform:scale(1.03)}100%{opacity:1;transform:none}}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes blobDrift{0%{transform:translate3d(-4%,-2%,0) scale(1)}
+  50%{transform:translate3d(6%,4%,0) scale(1.08)}
+  100%{transform:translate3d(-2%,6%,0) scale(1.02)}}
+@keyframes heroShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes shineSweep{0%{transform:translateX(-140%)}100%{transform:translateX(140%)}}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--public-accent) 55%,transparent)}
+  70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes navPop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+
+/* --- هیرو: نقطه‌چین، هالهٔ شناور و گرادیان زنده --- */
+.showcase-hero{position:relative;isolation:isolate;overflow:hidden;
+  background-size:150% 150%!important;animation:heroShift 18s ease-in-out infinite}
+.showcase-hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:radial-gradient(circle,color-mix(in srgb,#fff 24%,transparent) 1px,transparent 1.2px);
+  background-size:22px 22px;opacity:.45;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 88%);
+  mask-image:linear-gradient(180deg,#000 0%,transparent 88%)}
+.showcase-hero::after{content:"";position:absolute;inset:auto -18% -75% -18%;height:120%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--theme-gold) 26%,transparent),transparent 72%);
+  opacity:.45;animation:blobDrift 20s var(--motion-ease) infinite alternate}
+.feature{position:relative;overflow:hidden;isolation:isolate}
+.feature::after{content:"";position:absolute;inset:-60% -30%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--theme-gold) 22%,transparent),transparent 70%);
+  animation:blobDrift 24s var(--motion-ease) infinite alternate}
+
+/* --- ورود پله‌ای --- */
+.welcome>:not(.showcase-hero),.page-heading{animation:riseIn .5s var(--motion-ease) backwards}
+.showcase-hero{animation:riseIn .55s var(--motion-ease) backwards,heroShift 22s ease-in-out infinite}
+.service-grid .tile,.service-list .service-row,.tariff-card,.show-card,.tournament-card,
+.book-card,.session-day,.channel-card{animation:cardIn .5s var(--motion-ease) backwards}
+.service-grid .tile:nth-child(1),.service-list .service-row:nth-child(1){animation-delay:.04s}
+.service-grid .tile:nth-child(2),.service-list .service-row:nth-child(2){animation-delay:.08s}
+.service-grid .tile:nth-child(3),.service-list .service-row:nth-child(3){animation-delay:.12s}
+.service-grid .tile:nth-child(4),.service-list .service-row:nth-child(4){animation-delay:.16s}
+.service-grid .tile:nth-child(5),.service-list .service-row:nth-child(5){animation-delay:.2s}
+.service-grid .tile:nth-child(6),.service-list .service-row:nth-child(6){animation-delay:.24s}
+.tariff-card:nth-child(2),.show-card:nth-child(2),.book-card:nth-child(2){animation-delay:.06s}
+.tariff-card:nth-child(3),.show-card:nth-child(3),.book-card:nth-child(3){animation-delay:.12s}
+.tariff-card:nth-child(4),.show-card:nth-child(4){animation-delay:.18s}
+
+/* --- میکروتعامل روی کارت‌ها --- */
+.tile,.service-row,.tariff-card,.show-card,.tournament-card,.book-card,.session-day,.channel-card{
+  transition:transform var(--motion-base) var(--motion-ease),box-shadow var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease),background-color var(--motion-base) var(--motion-ease)}
+@media (hover:hover) and (pointer:fine){
+  .tile:hover,.service-row:hover,.tariff-card:hover,.show-card:hover,.tournament-card:hover,
+  .book-card:hover,.session-day:hover,.channel-card:hover{
+    transform:translateY(-3px);box-shadow:var(--lift-shadow);
+    border-color:color-mix(in srgb,var(--public-accent) 42%,var(--theme-line))}
+  .tile:hover svg,.service-row:hover svg{transform:scale(1.07) rotate(-3deg)}
+  .tile svg,.service-row svg{transition:transform var(--motion-base) var(--motion-spring)}
+  .tariff-card:hover .tariff-art,.show-card:hover .show-art,
+  .tournament-card:hover .tournament-art,.book-card:hover .book-art{transform:scale(1.04)}
+  .tariff-art,.show-art,.tournament-art,.book-art{transition:transform var(--motion-slow,.6s) var(--motion-ease)}
+  .session-pill:hover{transform:translateY(-1px)}
+  .bottom-nav button:hover{transform:translateY(-2px)}
+}
+.tile:active,.service-row:active,.tariff-card:active,.show-card:active,.book-card:active,
+.session-day:active,.session-pill:active,.bottom-nav button:active{transform:translateY(0) scale(.985)}
+
+/* --- دکمه‌ها: درخشش و فشار --- */
+.primary,.secondary,.showcase-actions button,.booking-choices button{position:relative;overflow:hidden;
+  transition:transform var(--motion-fast) var(--motion-ease),box-shadow var(--motion-base) var(--motion-ease),
+    background-color var(--motion-base) var(--motion-ease),border-color var(--motion-base) var(--motion-ease)}
+.primary::after,.showcase-actions button:first-child::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,#ffffff66 50%,transparent 62%);
+  transform:translateX(-140%);opacity:0}
+@media (hover:hover) and (pointer:fine){
+  .primary:hover,.showcase-actions button:first-child:hover{box-shadow:0 10px 24px color-mix(in srgb,var(--public-accent) 32%,transparent)}
+  .primary:hover::after,.showcase-actions button:first-child:hover::after{opacity:1;animation:shineSweep .85s var(--motion-ease)}
+  .secondary:hover{background:color-mix(in srgb,var(--theme-soft) 70%,var(--theme-surface-2))}
+}
+.primary:active,.secondary:active,.showcase-actions button:active{transform:translateY(1px) scale(.99)}
+
+/* --- نشانگرهای زنده --- */
+.tournament-chip.is-status,.session-day-today,.release{display:inline-flex;align-items:center;gap:6px}
+.tournament-chip.is-status::before,.session-day-today::before{content:"";width:6px;height:6px;border-radius:50%;
+  background:currentColor;animation:livePulse 2s var(--motion-ease) infinite;flex:none}
+.bottom-nav [aria-current=page]{animation:navPop .4s var(--motion-spring) backwards}
+.bottom-nav button{transition:transform var(--motion-fast) var(--motion-ease),color var(--motion-base) var(--motion-ease)}
+
+/* --- شیت پوسته و دیالوگ --- */
+.theme-sheet-card{animation:cardIn .32s var(--motion-ease) backwards}
+.theme-option{transition:transform var(--motion-fast) var(--motion-ease),box-shadow var(--motion-base) var(--motion-ease),border-color var(--motion-base) var(--motion-ease)}
+.theme-option:hover{transform:translateY(-2px)}
+.theme-option:active{transform:scale(.98)}
+dialog[open]{animation:popIn .28s var(--motion-ease) backwards}
+
+/* --- اسکلت بارگذاری (برای حالت‌های انتظار) --- */
+.skeleton,.is-loading{background-image:linear-gradient(90deg,transparent 0%,color-mix(in srgb,var(--public-ink) 8%,transparent) 50%,transparent 100%);
+  background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+
+/* --- احترام به تنظیمات کاربر --- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+  .showcase-hero{background-size:auto!important}
+}

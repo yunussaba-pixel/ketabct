@@ -40,6 +40,12 @@
       <label>سن شرکت‌کننده<input id="reservation-age" type="number" min="1" max="120" inputmode="numeric" placeholder="مثلاً ۱۴"></label>
       <p id="reservation-age-group" role="status" aria-live="polite"></p>
       <label class="booking-consent"><input id="reservation-contest-consent" type="checkbox"><span>قوانین مسابقه و گروه سنی را خوانده‌ام و صحت سن اعلام‌شده را تأیید می‌کنم.</span></label></fieldset>
+      <fieldset id="reservation-venue-details" hidden><legend>جزئیات برنامه</legend>
+      <label>نوع برنامه<select id="reservation-event-kind"><option value="">انتخاب کنید</option><option value="تولد">جشن تولد</option><option value="اردو">اردو</option><option value="اداره یا سازمان">اداره یا سازمان</option><option value="دورهمی خانوادگی">دورهمی خانوادگی</option><option value="مراسم خصوصی">مراسم خصوصی</option><option value="سایر">سایر</option></select></label>
+      <label>نام هماهنگ‌کننده<input id="reservation-contact-name" maxlength="120" autocomplete="name" placeholder="اگر غیر از خودتان است"></label>
+      <label>شمارهٔ هماهنگی<input id="reservation-contact-phone" maxlength="30" inputmode="tel" dir="ltr" placeholder="۰۹…"></label>
+      <label>توضیح کوتاه<textarea id="reservation-venue-note" maxlength="300" rows="2" placeholder="مثلاً کیک و پذیرایی، تعداد میز، نیاز به بلندگو"></textarea></label>
+      <p class="small muted">این اطلاعات فقط برای هماهنگی برنامه به مسئول مرکز نشان داده می‌شود و در فاکتور اثری ندارد.</p></fieldset>
       </section><section class="booking-stage booking-review"><h2>خلاصهٔ رزرو</h2><p id="reservation-estimate" aria-live="polite"></p>
       <label class="booking-consent"><input id="reservation-consent" type="checkbox" required><span>زمان، خدمت و مبلغ برآوردی را بررسی کردم. ثبت درخواست به‌تنهایی تأیید نهایی نیست.</span></label>
       <button type="submit" class="primary">ثبت درخواست رزرو</button></section></form>
@@ -61,7 +67,7 @@
   const readProgram=async path=>{
     if(typeof jaheshPreviewRead==="function")return jaheshPreviewRead(path);
     const endpoint=await connectionEndpoint();
-    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error();
+    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw new Error();
     const response=await fetch(endpoint.slice(0,-8)+"/"+path,{credentials:"omit",redirect:"error",cache:"no-store",
       ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(20000)}:{})});
     if(!response.ok)throw new Error();
@@ -208,7 +214,7 @@
   const call=async(path,payload={})=>{
     if(window.JaheshPublic)return window.JaheshPublic.call("/reservations/"+path,payload);
     const raw=identity(),endpoint=await connectionEndpoint();
-    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.lhr\.life\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
+    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
     let response;
     try{
       response=await fetch(endpoint.slice(0,-8)+"/reservations/"+path,{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
@@ -515,6 +521,7 @@
     const timed=["gamenet","study","cafe","venue"].includes(kind);
     const contest=kind==="contest";
     node("contest").hidden=!contest;
+    node("venue-details").hidden=kind!=="venue";
     node("age").required=contest;
     node("contest-consent").required=contest;
     node("window").hidden=!timed;
@@ -1141,6 +1148,12 @@
       return;
     }
     if(row.kind!=="study")booking.quantity=Number(node("quantity").value);
+    if(row.kind==="venue"){
+      const details={event_kind:node("event-kind").value.trim(),contact_name:node("contact-name").value.trim(),
+        contact_phone:node("contact-phone").value.trim(),note:node("venue-note").value.trim()};
+      for(const [key,value] of Object.entries(details))if(value)booking[key]=value;
+      if(details.contact_phone&&!details.contact_name){message("برای شمارهٔ هماهنگی، نام هماهنگ‌کننده را هم بنویس.");node("contact-name").focus();return;}
+    }
     if(row.kind==="cinema"&&row.seat_mode==="numbered"){
       if(selectedSeats.size!==booking.quantity){message("برای هر بلیت دقیقاً یک صندلی آزاد انتخاب کن.");return;}
       booking.seat_codes=Array.from(selectedSeats);
