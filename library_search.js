@@ -9,6 +9,7 @@
     const current=revision;
     const output=document.createElement("section");
     output.setAttribute("aria-label","نتایج جست‌وجوی کتاب");
+    output.className="library-search-results";
     node("books").append(output);
     const status=node("catalog-status");
     status.textContent="در حال جست‌وجوی مستقیم و دریافت نتایج از سامانه کتابخانه مرکزی اصفهان…";
@@ -40,20 +41,29 @@
         }
         if(result.status!=="ready"||!Array.isArray(result.items))throw new Error(result.notice||"نتیجهٔ معتبر دریافت نشد.");
         for(const book of result.items){
-          const card=document.createElement("article");card.className="reservation-result";
-          const title=document.createElement("h4");title.textContent=book.title;card.append(title);
-          for(const value of [book.author,book.category,book.call_number?"شماره راهنما: "+book.call_number:""]){
+          const card=document.createElement("article");
+          card.className="book-card library-search-result is-openable";
+          card.setAttribute("style","--kind-tone:#0f766e");
+          card.tabIndex=0;card.setAttribute("role","button");
+          card.setAttribute("aria-label","جزئیات کتاب "+(book.title||"بدون عنوان"));
+          const showDetail=()=>window.jaheshLibraryDetail?.open({...book,availability:"unknown"});
+          card.onclick=showDetail;
+          card.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showDetail();}};
+          const title=document.createElement("h4");title.className="book-title";title.textContent=book.title;card.append(title);
+          for(const [value,kind] of [[book.author,"book-author"],[book.category,"book-category"],
+            [book.publisher?("ناشر: "+book.publisher+(book.published_year?" · "+book.published_year:"")):"","book-publisher"],
+            [book.call_number?"شماره راهنما: "+book.call_number:"","book-call"]]){
             if(!value)continue;
-            const line=document.createElement("p");line.textContent=value;card.append(line);
+            const line=document.createElement("p");line.className=kind;line.textContent=value;card.append(line);
           }
           if(/[\[(]ج[\])]/.test(book.call_number||"")){
-            const tag=document.createElement("strong");tag.textContent="ردهٔ نوجوان";card.append(tag);
+            const tag=document.createElement("strong");tag.className="book-chip is-teen";tag.textContent="ردهٔ نوجوان";card.append(tag);
           }
           output.append(card);
         }
         status.textContent=((result.scope||event.detail.scope)==="all"?"همه شعب":"شهدای محمودآباد")+" · "+
           new Intl.NumberFormat("fa-IR").format(result.items.length)+" نتیجه از "+new Intl.NumberFormat("fa-IR").format(result.total)+
-          " نتیجه در پایگاه "+result.database+" · "+result.notice;
+          " نتیجه در پایگاه "+result.database+" · برای دیدن مشخصات کامل و وضعیت امانت، روی هر کتاب بزن. "+result.notice;
       }catch(error){failed(error);}
     };
     try{

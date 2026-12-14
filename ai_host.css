@@ -93,3 +93,20 @@ body[data-host-surface="desktop"] .jahesh-host-launch{--host-launch-size:56px;--
 .jahesh-host :focus-visible,.jahesh-host-launch:focus-visible{outline:3px solid #bd5a19;outline-offset:3px}
 @media(max-height:500px){.jahesh-host,.jahesh-host-launch{--host-offset:12px}.jahesh-host .host-head{padding-block:9px}}
 @media(prefers-reduced-motion:reduce){.jahesh-host-launch .host-mark svg{animation:none}.jahesh-host-launch:hover{transform:none}}
+.jahesh-host .host-head{position:relative;cursor:grab;touch-action:none}
+.jahesh-host .host-head.dragging{cursor:grabbing}
+.jahesh-host .host-sizes{display:inline-flex;gap:3px;margin-inline-start:auto;padding:3px;border-radius:999px;background:#ffffff1f;border:1px solid #ffffff33;flex:none}
+.jahesh-host .host-sizes+.host-close{margin-inline-start:4px}
+.jahesh-host .host-size{min-height:28px;padding:2px 10px;border-radius:999px;border:1px solid transparent;background:transparent;color:#fff;font-size:calc(12px * var(--font-scale,1));font-weight:800;opacity:.8;white-space:nowrap}
+.jahesh-host .host-size:hover{background:#ffffff26;opacity:1}
+.jahesh-host .host-size[aria-pressed=true]{background:#fff;color:var(--host-dark);opacity:1;box-shadow:0 4px 12px #0003}
+.jahesh-host.host-in{animation:host-in .28s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes host-in{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.jahesh-host[data-size=full]{border-radius:18px}
+.jahesh-host[data-size=compact] .host-welcome{display:none}
+.jahesh-host[data-size=compact] .host-messages{max-height:150px}
+.jahesh-host[data-size=full] .host-body{display:flex;flex-direction:column;gap:10px;padding-bottom:22px}
+.jahesh-host[data-size=full] .host-messages{max-height:none;flex:1 1 auto;min-height:120px}
+.jahesh-host .host-grip{position:absolute;inset-inline-start:7px;bottom:7px;width:20px;height:20px;border-radius:7px;cursor:nwse-resize;opacity:.4;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 4px,var(--host-accent) 4px 6px)}
+.jahesh-host .host-grip:hover{opacity:.8}
+@media(max-width:520px){.jahesh-host .host-size{padding:2px 7px;font-size:calc(11px * var(--font-scale,1))}.jahesh-host .host-head h2{font-size:calc(18px * var(--font-scale,1))}}

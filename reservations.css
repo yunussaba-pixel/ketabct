@@ -9,7 +9,7 @@
 .booking-hero p{color:#fff;font-size:calc(.86rem * var(--font-scale,1));margin:0}
 .booking-hero span{color:var(--booking-pop);font-size:calc(.75rem * var(--font-scale,1));font-weight:800}
 .booking-hero svg{width:clamp(40px,12vw,82px);height:auto;aspect-ratio:1;color:var(--booking-pop);flex-shrink:0;transform:rotate(-10deg)}
-.booking-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.booking-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
 .booking-choices button{--choice:#155a73;--choice-wash:#eaf7fd;display:grid;justify-items:start;align-content:start;gap:8px;min-width:0;min-height:112px;position:relative;text-align:start;padding:10px;border:1px solid #d6e6eb;border-radius:16px;background:var(--choice-wash);color:var(--choice)}
 .booking-choices button[data-booking-service="cinema"]{--choice:#76336b;--choice-wash:#faedf8}
 .booking-choices button[data-booking-service="cafe"]{--choice:#844424;--choice-wash:#fff0e5}
@@ -57,3 +57,30 @@
 .library-browse-results{padding:0;list-style:none}
 .library-browse-results small{display:block;overflow-wrap:anywhere}
 .library-browse-pages{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+
+/* --- کارت‌های مسابقه کتاب‌خوانی --- */
+.contest-grid{grid-template-columns:repeat(auto-fill,minmax(248px,1fr))}
+.show-card.contest-card{align-items:stretch}
+.contest-art{width:84px;min-height:112px}
+.contest-art img{object-fit:cover}
+.contest-note{display:block;line-height:1.7;color:var(--public-muted);font-weight:600}
+#reservation-contest{min-width:0;margin:12px 0;padding:12px;border:1px solid var(--public-line);border-radius:16px}
+#reservation-contest legend{font-weight:800;color:var(--public-ink)}
+#reservation-age-group{font-weight:800;color:var(--public-ink);margin:6px 0}
+
+/* --- برگهٔ پاسخ مسابقه --- */
+.quiz-panel{display:grid;gap:10px}
+.quiz-panel h2{margin:0}
+.quiz-question{display:grid;gap:6px;padding:10px 0;border-bottom:1px dashed var(--public-line)}
+.quiz-question>span{font-weight:800;line-height:1.9;color:var(--public-ink)}
+.quiz-question textarea,.quiz-question select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--public-line);border-radius:12px;font:inherit;background:var(--public-surface,#fff);color:inherit}
+.quiz-question textarea{resize:vertical;line-height:1.8}
+.quiz-awards{margin:0;padding:10px 18px;border:1px solid var(--public-line);border-radius:12px;list-style:disc;line-height:2;font-weight:700}
+.quiz-awards li{overflow-wrap:anywhere}
+
+/* --- کارنامهٔ مسابقات من --- */
+.contests-panel{display:grid;gap:10px}
+.contests-panel h2{margin:0}
+.contests-card{display:grid;gap:4px;padding:14px;border:1px solid var(--public-line);border-radius:16px;background:var(--public-surface,#fff)}
+.contests-card p{margin:0;line-height:1.9;overflow-wrap:anywhere}
+.contests-card strong{font-size:1.05rem;color:var(--public-ink)}

@@ -158,3 +158,40 @@
 .tournament-empty{margin:0;color:var(--public-muted);font-size:calc(12px * var(--font-scale,1))}
 @media(max-width:520px){.show-grid{grid-template-columns:1fr}
   #public-tournaments-list.tournament-grid{grid-template-columns:1fr}}
+
+/* --- کارت‌های کتاب در فهرست کتابخانه --- */
+.library-browse-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));
+  gap:10px;margin:10px 0;padding:0;list-style:none}
+.book-card{display:flex;gap:11px;align-items:stretch;padding:11px 12px;border-radius:16px;
+  border:1px solid var(--public-line);background:linear-gradient(180deg,#fff,var(--public-soft));
+  box-shadow:0 4px 12px #3a14250a;min-width:0}
+.book-art{flex:none;width:46px;border-radius:12px;display:grid;place-items:center;
+  background:radial-gradient(120% 120% at 30% 15%,color-mix(in srgb,var(--kind-tone,var(--public-accent)) 24%,#fff),#fff);
+  color:var(--kind-tone,var(--public-accent))}
+.book-art .game-art-icon{width:26px;height:26px}
+.book-body{display:grid;gap:5px;min-width:0}
+.book-title{font-size:calc(13.5px * var(--font-scale,1));font-weight:900;color:var(--public-ink);
+  line-height:1.65;overflow-wrap:anywhere}
+.book-author{color:var(--public-muted);font-size:calc(11.5px * var(--font-scale,1));font-weight:700}
+.book-chips{display:flex;flex-wrap:wrap;gap:6px}
+.book-chip{padding:2px 8px;border-radius:999px;border:1px solid var(--public-line);background:#fff;
+  color:var(--public-ink);font-size:calc(10.5px * var(--font-scale,1));font-weight:800;white-space:nowrap}
+.book-chip.is-call{background:color-mix(in srgb,var(--kind-tone,var(--public-accent)) 12%,#fff);
+  border-color:color-mix(in srgb,var(--kind-tone,var(--public-accent)) 38%,#fff)}
+@media(max-width:520px){.library-browse-results{grid-template-columns:1fr}}
+
+/* --- نتایج جست‌وجوی زندهٔ کتابخانه --- */
+.library-search-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px;margin:10px 0}
+.library-search-result{display:grid;gap:5px;position:relative;padding:11px 12px;padding-inline-start:58px;min-width:0}
+.library-search-result::before{content:"";position:absolute;inset-inline-start:12px;top:12px;width:34px;height:34px;
+  border-radius:10px;background:#fff;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--kind-tone,#0f766e) 20%,#fff),
+    inset 0 8px 16px color-mix(in srgb,var(--kind-tone,#0f766e) 10%,transparent)}
+.library-search-result::after{content:"";position:absolute;inset-inline-start:19px;top:19px;width:20px;height:20px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%230f766e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 9.5C12 6.5 7 7.5 5 8.5v15c3-1 7-1.5 11 1 4-2.5 8-2 11-1v-15c-2-1-7-2-11 1Z'/%3E%3Cpath d='M16 9.5v15'/%3E%3C/svg%3E") center/contain no-repeat}
+.library-search-result .book-title{font-size:calc(13.5px * var(--font-scale,1))}
+.book-category,.book-call{margin:0;color:var(--public-muted);font-size:calc(11.5px * var(--font-scale,1));font-weight:700;
+  overflow-wrap:anywhere}
+.book-chip.is-teen{justify-self:start;background:color-mix(in srgb,#0f766e 12%,#fff);
+  border-color:color-mix(in srgb,#0f766e 38%,#fff)}
+@media(max-width:520px){.library-search-results{grid-template-columns:1fr}}

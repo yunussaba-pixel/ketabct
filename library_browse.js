@@ -45,15 +45,28 @@
         (/^[0-9]$/.test(row.key)?number.format(Number(row.key))+" · ":"")+row.label+" · "+number.format(row.count),
         row.key===shelf,()=>{shelf=row.key;load(0);}
       )));
+    const art=(typeof window!=="undefined"&&window.jaheshGameArt)||{icon:()=>"",tone:()=>"#0f766e"};
     for(const book of data.items){
       const item=document.createElement("li");
-      item.className="reservation-result";
-      const title=document.createElement("strong");
-      title.textContent=book.title;item.append(title);
-      const details=[book.author,book.call_number||book.main_class].filter(Boolean);
-      if(details.length){
-        const line=document.createElement("small");line.textContent=details.join(" · ");item.append(line);
-      }
+      item.className="book-card is-openable";
+      item.setAttribute("style","--kind-tone:"+art.tone("book"));
+      item.tabIndex=0;item.setAttribute("role","button");
+      item.setAttribute("aria-label","جزئیات کتاب "+(book.title||"بدون عنوان"));
+      const showDetail=()=>window.jaheshLibraryDetail?.open({...book,availability:"unknown"});
+      item.onclick=showDetail;
+      item.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showDetail();}};
+      const cover=document.createElement("span");cover.className="book-art";
+      cover.insertAdjacentHTML("afterbegin",art.icon("book"));
+      const body=document.createElement("span");body.className="book-body";
+      const title=document.createElement("strong");title.className="book-title";
+      title.textContent=book.title||"بدون عنوان";body.append(title);
+      if(book.author){const author=document.createElement("small");author.className="book-author";author.textContent=book.author;body.append(author);}
+      const chips=document.createElement("span");chips.className="book-chips";
+      const shelf=book.main_class||book.category;
+      if(shelf){const chip=document.createElement("span");chip.className="book-chip";chip.textContent="رده "+shelf;chips.append(chip);}
+      if(book.call_number){const chip=document.createElement("span");chip.className="book-chip is-call";chip.textContent="نشانه "+book.call_number;chips.append(chip);}
+      if(chips.childElementCount)body.append(chips);
+      item.append(cover,body);
       results.append(item);
     }
     limit=data.limit;

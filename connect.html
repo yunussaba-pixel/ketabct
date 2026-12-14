@@ -13,30 +13,35 @@
   <link rel="stylesheet" href="./builder.css?v=20261130-public-release">
   <script id="eitaa-web-app-sdk" src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
 <script src="./connect.js?v=5-gateway-retry" defer></script>
-  <script src="./public_web.js?v=20261208-profile-session" defer></script>
-  <script src="./services.js?v=showcase-2" defer></script>
+  <script src="./public_web.js?v=20261214-loyalty" defer></script>
+<script src="./services.js?v=20261214-venue2" defer></script>
   <script src="./feedback.js?v=1" defer></script>
-<link rel="stylesheet" href="./ai_host.css?v=compact-launch">
-<script src="./ai_host.js?v=20261205-draggable2" defer></script>
+<link rel="stylesheet" href="./ai_host.css?v=20261214-panelsize2">
+<script src="./ai_host.js?v=20261214-panelsize2" defer></script>
   <script src="./member_assistant.js?v=20261201-member-runtime" defer></script>
   <script src="./requests.js?v=6-private-friday" defer></script>
   <link rel="stylesheet" href="./jalali_picker.css?v=20261122-public-booking">
-  <link rel="stylesheet" href="./reservations.css?v=20261202-library-browse">
+  <link rel="stylesheet" href="./reservations.css?v=20261213-quiz5">
+  <link rel="stylesheet" href="./library_detail.css?v=20261214-book-sheet1">
   <link rel="stylesheet" href="./theme.css?v=showcase-2">
   <link rel="stylesheet" href="./branding.css?v=20261209-webapp-look">
-  <link rel="stylesheet" href="./tariffs.css?v=20261209-cinema-tournament-cards">
+  <link rel="stylesheet" href="./tariffs.css?v=20261210-book-cards">
   <script src="./calendar_core.js?v=20261122-public-booking" defer></script>
   <script src="./jalali_picker.js?v=20261122-public-booking" defer></script>
-  <script src="./game_art.js?v=20261209-cinema-tournament-cards" defer></script>
-  <script src="./reservations.js?v=20261209-cinema-tournament-cards" defer></script>
-  <script src="./library_search.js?v=1-live-search" defer></script>
-  <script src="./library_browse.js?v=20261202-classified-catalog" defer></script>
-  <link rel="stylesheet" href="./seating.css?v=20261208-dashboard">
+  <script src="./game_art.js?v=20261210-book-cards" defer></script>
+<script src="./reservations.js?v=20261214-venue3" defer></script>
+  <script src="./library_detail.js?v=20261214-book-sheet1" defer></script>
+  <script src="./library_search.js?v=20261214-book-sheet1" defer></script>
+  <script src="./library_browse.js?v=20261214-book-sheet1" defer></script>
+  <link rel="stylesheet" href="./seating.css?v=20261214-loyalty">
+<link rel="stylesheet" href="./themes.css?v=20261210-themes2">
+<link rel="stylesheet" href="./motion.css?v=20261211-motion2">
   <script src="./content.js?v=public-read-compat" defer></script>
   <script src="./branding.js?v=20261209-webapp-look" defer></script>
   <script src="./home_design.js?v=20261130-public-release" defer></script>
   <script src="./builder.js?v=20261130-public-release" defer></script>
   <script src="./tournaments.js?v=20261209-cinema-tournament-cards" defer></script>
+<script src="./theme_switch.js?v=20261210-themes2" defer></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -96,8 +101,11 @@
         <button class="tile cinema" data-service="cinema"><svg aria-hidden="true"><use href="#film"/></svg><strong>سینما جهش</strong><small>یک قصه روی پردهٔ بزرگ</small></button>
         <button class="tile library" data-service="library"><svg aria-hidden="true"><use href="#book"/></svg><strong>کتابخانه</strong><small>همراهِ هر روزِ کشف</small></button>
         <button class="tile cafe" data-service="cafe"><svg aria-hidden="true"><use href="#cafe"/></svg><strong>کافه و دورهمی</strong><small>کمی مکث، کمی گفت‌وگو</small></button>
+        <button class="tile games" data-service="venue"><svg aria-hidden="true"><use href="#game"/></svg><strong>کل بازیکده</strong><small>تولد، اردو و دورهمی گروهی</small></button>
         <button class="tile events" data-service="events"><svg aria-hidden="true"><use href="#calendar"/></svg><strong>رویدادها</strong><small>بهانه‌های خوب کنار هم بودن</small></button>
         <button class="tile events" data-service="tournaments"><svg aria-hidden="true"><use href="#game"/></svg><strong>مسابقات بازیکده</strong><small>ثبت‌نام، جدول و نتایج</small></button>
+        <button class="tile events" data-service="contests"><svg aria-hidden="true"><use href="#book"/></svg><strong>مسابقات کتاب‌خوانی</strong><small>ثبت‌نام آنلاین و گروه سنی</small></button>
+        <button class="tile library" data-service="space"><svg aria-hidden="true"><use href="#space"/></svg><strong>میز مطالعه</strong><small>ساعت آرام درس و کار</small></button>
       </div>
       <a class="channel-card" href="https://eitaa.com/ketabct" target="_blank" rel="noopener noreferrer"><span class="channel-icon">↗</span><span><strong>از برنامه‌های مرکز جا نمونی</strong><small>خبرها، اکران‌ها و طرح‌های ویژه در کانال مرکز</small></span><b>عضویت ←</b></a>
       <button id="home-account-entry" type="button" class="secondary" data-go="account">ورود / ثبت‌نام</button>

@@ -2,10 +2,12 @@
 (() => {
   const services = {
     games: {title: "بازیکده جهش", theme: "games", icon: "game", intro: "هیجانِ بازی، کنار دوستانت؛ از بازی‌های حرکتی تا رقابت‌های فکری و کنسولی.", features: ["PS5، PS4، پلی‌استیشن روی پرده، Xbox و Kinect", "فوتبال‌دستی، ایرهاکی، تنیس روی میز، بیلیارد و دارت", "ترامپولین، بازی‌های فکری، مافیا و ریسنت"], state: "معرفی بازی‌هاست؛ موجودبودن دستگاه، تعرفه و زمان مراجعه را با مرکز هماهنگ کن.", booking: true},
+    venue: {title: "رزرو کل بازیکده", theme: "games", icon: "game", intro: "کل بازیکده را برای تولد، اردو یا دورهمی گروهی و سازمانی رزرو کن.", features: ["رزرو کامل فضا برای گروه‌های خانوادگی، مدارس و ارگان‌ها", "نرخ بر حسب کل فضا یا هر نفر، بر اساس تنظیم مرکز", "بیعانه هنگام رزرو و تسویهٔ مانده هنگام حضور"], state: "زمان‌های قابل درخواست از مرکز خوانده می‌شود؛ رزرو پس از تأیید و پرداخت بیعانه قطعی می‌شود.", booking: true},
     cinema: {title: "سینما جهش", theme: "cinema", icon: "film", intro: "لذت تماشای فیلم روی پردهٔ بزرگ، در کنار خانواده و دوستان.", features: ["اکران‌های کودک، نوجوان و بزرگسال طبق اطلاعیهٔ هر فیلم", "قیمت بلیت و شرایط ورود برای هر اکران جدا اعلام می‌شود", "انتخاب صندلی در سالن شماره‌دار، پس از دریافت فهرست زنده"], state: "درخواست و رسید به‌تنهایی رزرو قطعی نیست؛ تأیید وصول وجه و ظرفیت توسط مرکز لازم است.", booking: true},
     library: {title: "کتابخانه شهدای محمودآباد", theme: "library", icon: "book", intro: "از کتاب‌های کودک و نوجوان تا انتخاب‌های بزرگسال؛ جایی برای خواندن و کشف‌کردن.", features: ["نمایش امانت‌ها و اعتبار عضویت برای حساب متصل و احرازشده", "درخواست تمدید امانت برای بررسی مسئول کتابخانه", "معرفی کتاب، مسابقات کتابخوانی و برنامه‌های فرهنگی"], state: "اطلاعات از آخرین تصویر معتبر سامانه کتابخانه خوانده می‌شود؛ درخواست تمدید، جای تأیید رسمی تمدید را نمی‌گیرد."},
-    cafe: {title: "کافه و دورهمی", theme: "cafe", icon: "cafe", intro: "یک فرصت برای مکث، گفت‌وگو و کنار هم بودن در مرکز.", features: ["هماهنگی برنامه‌های دورهمی و جشن تولد با مسئول مرکز", "امکان بررسی برنامهٔ ترکیبی کافه و بازیکده", "منو و قیمت‌های جاری از مرکز استعلام شود"], state: "رزرو تنها برای منابع و زمان‌های عرضه‌شده در فهرست زنده و پس از تأیید مرکز قطعی می‌شود.", booking: true},
+  cafe: {title: "کافه و دورهمی", theme: "cafe", icon: "cafe", intro: "یک فرصت برای مکث، گفت‌وگو و کنار هم بودن در مرکز.", features: ["رزرو کل سالن کافه برای جشن تولد و مراسم خصوصی", "هماهنگی برنامه‌های دورهمی و جشن تولد با مسئول مرکز", "منو و قیمت‌های جاری از مرکز استعلام شود"], state: "رزرو تنها برای منابع و زمان‌های عرضه‌شده در فهرست زنده و پس از تأیید مرکز قطعی می‌شود.", booking: true},
     events: {title: "رویدادها و مسابقات", theme: "events", icon: "calendar", intro: "قرارهای فرهنگی، مناسبت‌ها و مسابقات کتابخوانی؛ هر برنامه با شرایط خودش.", features: ["اطلاع‌رسانی برنامه‌های مناسبتی و اکران‌های ویژه", "معرفی مسابقات کتابخوانی و گروه‌های سنی مخاطب", "شرایط هدایا و تخفیف‌ها فقط طبق اطلاعیهٔ رسمی هر طرح"], state: "ثبت‌نام و نتایج زنده هنوز به این پیش‌نمایش متصل نشده‌اند."},
+    contests: {title: "مسابقات کتاب‌خوانی", theme: "events", icon: "book", intro: "مسابقهٔ باز را ببین، سن شرکت‌کننده را وارد کن و ثبت‌نام را برای تأیید مرکز بفرست.", features: ["نمایش مسابقات باز، مهلت ثبت‌نام و گروه‌های سنی", "ثبت‌نام آنلاین رایگان با تأیید نهایی اپراتور", "پیگیری وضعیت ثبت‌نام در بخش رزروها و بلیت‌های من"], state: "ثبت‌نام آنلاین پس از فعال‌بودن بخش رویدادها و تأیید اپراتور قطعی می‌شود.", booking: true},
     tournaments: {title: "مسابقات بازیکده", theme: "events", icon: "game", intro: "مسابقات برنامه‌ریزی‌شدهٔ بازیکده را ببین، ثبت‌نام اولیه کن و مراحل، نتایج و گزارش تصویری را دنبال کن.", features: ["نمایش مسابقات منتشرشده و وضعیت ثبت‌نام", "ثبت‌نام اولیه تا رسیدن به حدنصاب", "نمایش مراحل برگزاری، نتایج و تصاویر مسابقه"], state: "برگزاری هر مسابقه پس از رسیدن به حدنصاب و تأیید شرایط مرکز انجام می‌شود."},
     classes: {title: "کلاس‌ها و کارگاه‌ها", theme: "classes", icon: "class", intro: "یادگیری و تجربهٔ مهارت‌های تازه در کنار هم.", features: ["معرفی دوره‌ها پس از اعلام برنامهٔ قطعی مرکز", "زمان، مربی، شهریه و ظرفیت برای هر دوره جدا اعلام می‌شود", "پیش‌ثبت‌نام آنلاین دوره‌ها: به‌زودی"], state: "در حال حاضر دورهٔ قابل ثبت‌نامی در این صفحه منتشر نشده است."},
     club: {title: "باشگاه مشتریان", theme: "club", icon: "star", intro: "قرار است همراهی تو با مرکز، تجربه‌های بهتری بسازد.", features: ["معرفی طرح‌های وفاداری و مزایای ویژهٔ هر بخش", "اطلاع‌رسانی قرعه‌کشی‌ها و شرایط شرکت در هر طرح", "نمایش امتیاز، اعتبار و مزایای شخصی: به‌زودی"], state: "هیچ امتیاز یا جایزه‌ای با بازکردن این صفحه به حساب اضافه نمی‌شود."},
@@ -51,7 +53,7 @@
   });
   const openService = (key, trigger) => {
     if(document.dispatchEvent(new CustomEvent("jahesh-before-service-change",{cancelable:true}))===false)return;
-    const kinds={cinema:"cinema",games:"gamenet",cafe:"cafe"};
+    const kinds={cinema:"cinema",games:"gamenet",venue:"venue",cafe:"cafe",space:"study",contests:"contest"};
     if(key==="tournaments"){
       showView("tournaments");
       document.documentElement.dataset.designScope="tournaments";
@@ -102,7 +104,8 @@
     tournaments:"ثبت نام مسابقه بازی نتیجه",
     classes:"آموزش کارگاه دوره",
     club:"عضویت امتیاز جایزه تخفیف",
-    space:"رزرو میز مطالعه سالن تولد"
+    space:"رزرو میز مطالعه سالن تولد",
+    contests:"مسابقه کتاب خوانی ثبت نام گروه سنی جایزه"
   };
   const searchText = value => value.toLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[‌‍\s]+/g," ").trim();
   const applyServiceFilter = () => {
@@ -205,7 +208,7 @@
   });
   if(typeof URLSearchParams!=="undefined"){
     const section=new URLSearchParams(window.location?.search||"").get("section");
-    if(["cinema","games","gamenet","cafe"].includes(section)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=section==="gamenet"?"games":section;selector.disabled=true;}setDesignScope(section==="gamenet"?"games":section);}
+    if(["cinema","games","gamenet","venue","cafe","space","contests"].includes(section)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=section==="gamenet"?"games":section;selector.disabled=true;}setDesignScope(section==="gamenet"?"games":section);}
     if(section==="library")document.addEventListener("DOMContentLoaded",()=>document.dispatchEvent(new CustomEvent("jahesh-library-open")),{once:true});
   }
 })();

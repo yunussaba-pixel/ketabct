@@ -25,6 +25,7 @@
     <h2>حساب من</h2><p id="web-account-intro">برای ادامه خدمات وارد حساب خودت شو یا ثبت‌نام کن.</p>
     <section id="web-profile-card" class="member-profile-card" aria-label="مشخصات پرونده" hidden>
     <h3>پروفایل من</h3><p id="web-profile-full-name"></p>
+    <div id="web-loyalty" class="member-loyalty" hidden aria-label="باشگاه مشتریان"></div>
     <div id="web-profile-completion" hidden><p>برای تکمیل مشخصات پرونده، با مسئول مرکز در ارتباط باش. نیازی به ثبت‌نام دوباره نیست.</p>
     <a href="https://eitaa.com/ketab6332" target="_blank" rel="noopener noreferrer">گفت‌وگو با مرکز در ایتا</a></div></section>
     <nav id="web-my-services" aria-label="خدمات حساب من" hidden><button id="web-my-reservations" type="button" class="primary">رزروها، پرداخت‌ها و بلیت‌های من</button><button type="button" data-service="cinema" class="secondary">فیلم‌ها و رزرو سینما</button><button type="button" data-service="games" class="secondary">رزرو بازیکده</button><button type="button" data-service="cafe" class="secondary">رزرو کافه</button><button type="button" data-service="library" class="secondary">عضویت و امانت‌های من</button></nav>
@@ -72,7 +73,7 @@
   const message=text=>{node("account-status").textContent=text;};
   let assistantRevision=0;
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
-  const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
+  const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
     const loggedIn=isSignedIn();
@@ -192,6 +193,42 @@
       if(revision===assistantRevision)node("assistant").disabled=false;
     }
   };
+  const loyaltyBox=()=>document.getElementById("web-loyalty");
+  const renderLoyalty=data=>{
+    const box=loyaltyBox();if(!box)return;
+    if(!data||data.available===false){box.hidden=true;box.replaceChildren();return;}
+    const number=value=>Number(value||0).toLocaleString("fa-IR");
+    const line=(label,value)=>{const row=document.createElement("div");row.className="loyalty-row";
+      const key=document.createElement("span");key.textContent=label;
+      const val=document.createElement("strong");val.textContent=value;row.append(key,val);box.append(row);};
+    box.replaceChildren();
+    const title=document.createElement("h4");title.textContent="باشگاه مشتریان";box.append(title);
+    line("سطح",data.tier_name||"—");
+    line("امتیاز",number(data.points));
+    line("مراجعه در بازه",number(data.visits_in_window));
+    line("تخفیف مراجعهٔ بعد",number(data.next_discount_percent)+"٪");
+    if(Number(data.debt)>0)line("بدهی",number(data.debt)+" تومان");
+    if(Number(data.credit)>0)line("اعتبار",number(data.credit)+" تومان");
+    if(Array.isArray(data.history)&&data.history.length){
+      const sub=document.createElement("h5");sub.textContent="آخرین مراجعه‌ها";box.append(sub);
+      const modules={gamenet:"بازیکده",cinema:"سینما",cafe:"کافه",library:"کتابخانه",mixed:"ترکیبی",other:"سایر"};
+      const list=document.createElement("ul");list.className="loyalty-history";box.append(list);
+      for(const item of data.history.slice(0,5)){
+        const row=document.createElement("li");
+        row.textContent=(modules[item.module]||"سایر")+" · "+number(item.amount)+" تومان · "
+          +new Date(item.created_at).toLocaleDateString("fa-IR");
+        list.append(row);
+      }
+    }
+    if(data.library_active)line("عضویت کتابخانه","فعال");
+    if(data.benefits_excluded)line("مزایا","مطابق پرونده محدود شده است");
+    box.hidden=false;
+  };
+  const loadLoyalty=async()=>{
+    const box=loyaltyBox();if(!box)return;
+    try{renderLoyalty(await request("/loyalty",{}));}
+    catch{box.hidden=true;box.replaceChildren();}
+  };
   const loadProfile=async()=>{
     if(!window.JaheshPublic.hasSession())return;
     const revision=++profileRevision;
@@ -205,6 +242,7 @@
         avatar:typeof data.avatar==="string"&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(data.avatar)&&data.avatar.length<100000?data.avatar:""};
       render();node("profile-status").textContent="مشخصات پرونده به‌روز است.";
       document.dispatchEvent(new CustomEvent("jahesh-profile-ready"));
+      loadLoyalty();
     }catch{
       if(revision===profileRevision){profile=null;render();node("profile-status").textContent="نام و عکس پرونده دریافت نشد؛ اتصال را بررسی و به‌روزرسانی را بزن. ورود دوباره لزوماً لازم نیست.";}
     }finally{if(revision===profileRevision)node("profile-refresh").disabled=false;}
