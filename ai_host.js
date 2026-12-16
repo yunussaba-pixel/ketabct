@@ -189,7 +189,7 @@
   panel.addEventListener("keydown",event=>{if(event.key==="Escape")toggle(false);});
   const append=(body,question=false)=>{const item=document.createElement("p");item.className="host-message"+(question?" host-question":"");item.textContent=body;messages.append(item);while(messages.children.length>20)messages.firstElementChild.remove();messages.scrollTop=messages.scrollHeight;};
   let context=null;
-  if(typeof window!=="undefined")window.JaheshHost={panel,messages,status,append,openLibrary:()=>{
+  if(typeof window!=="undefined")window.JaheshHost={panel,messages,status,append,open:()=>toggle(true),openLibrary:()=>{
     context="library";
     input.placeholder="مثلاً: چه کتاب‌های کمک‌آموزشی دارید؟";
     toggle(true);

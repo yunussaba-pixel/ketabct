@@ -60,6 +60,12 @@
       document.dispatchEvent(new CustomEvent("jahesh-tournaments-open"));
       return;
     }
+    if(key==="classes"){
+      showView("classes");
+      document.documentElement.dataset.designScope="classes";
+      document.dispatchEvent(new CustomEvent("jahesh-classes-open"));
+      return;
+    }
     if(kinds[key]){
       window.JaheshHomeDesign?.reset("booking");
       showView("booking");
@@ -208,7 +214,10 @@
   });
   if(typeof URLSearchParams!=="undefined"){
     const section=new URLSearchParams(window.location?.search||"").get("section");
-    if(["cinema","games","gamenet","venue","cafe","space","contests"].includes(section)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=section==="gamenet"?"games":section;selector.disabled=true;}setDesignScope(section==="gamenet"?"games":section);}
+    const bookingSection=section==="study"?"space":section;
+    if(["cinema","games","gamenet","venue","cafe","space","contests"].includes(bookingSection)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=bookingSection==="gamenet"?"games":bookingSection;selector.disabled=true;}setDesignScope(bookingSection==="gamenet"?"games":bookingSection);}
+    if(section==="classes"){showView("classes");document.documentElement.dataset.designScope="classes";document.dispatchEvent(new CustomEvent("jahesh-classes-open"));}
+    if(section==="tournaments"){showView("tournaments");document.documentElement.dataset.designScope="tournaments";document.dispatchEvent(new CustomEvent("jahesh-tournaments-open"));}
     if(section==="library")document.addEventListener("DOMContentLoaded",()=>document.dispatchEvent(new CustomEvent("jahesh-library-open")),{once:true});
   }
 })();

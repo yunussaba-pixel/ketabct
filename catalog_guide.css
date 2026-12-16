@@ -1,0 +1,54 @@
+/* صفحهٔ معرفی بازی‌ها و منوی کافه در وب‌اپ جهش. */
+.guide-sheet{position:relative;max-width:580px;width:min(96vw,580px);padding:22px 20px 26px;border-radius:24px}
+.guide-sheet-close{position:absolute;inset-inline-end:10px;top:8px;margin:0}
+.guide-sheet-close button{border:0;background:#f0f4f2;border-radius:50%;width:40px;height:40px;
+  font-size:24px;line-height:1;color:var(--ink,inherit);cursor:pointer}
+.guide-sheet-head{display:flex;gap:14px;align-items:flex-start;padding-inline-end:34px}
+.guide-sheet-art{flex-shrink:0;display:grid;place-items:center;width:70px;height:80px;border-radius:18px;
+  background:color-mix(in srgb,var(--guide-tone,#a5264d) 14%,#ffffff);
+  color:var(--guide-tone,#a5264d);border:1px solid color-mix(in srgb,var(--guide-tone,#a5264d) 28%,#ffffff)}
+.guide-sheet-art svg{width:38px;height:38px}
+.guide-sheet-heading{min-width:0}
+.guide-sheet-heading h2{margin:0 0 4px;font-size:calc(19px * var(--font-scale,1));line-height:1.7}
+.guide-sheet-tagline{margin:0 0 8px;font-size:calc(12px * var(--font-scale,1));color:var(--muted,#6b7280);line-height:1.9}
+.guide-sheet-badges{display:flex;flex-wrap:wrap;gap:6px}
+.guide-sheet-badge{font-size:calc(11px * var(--font-scale,1));font-weight:700;padding:3px 10px;border-radius:999px;
+  border:1px solid var(--line,#e5e7eb);background:#f4f7f6;color:var(--ink,inherit)}
+.guide-sheet-about{margin-top:14px}
+.guide-sheet-about h3,.guide-sheet-list h3{font-size:calc(13px * var(--font-scale,1));margin:0 0 6px}
+.guide-sheet-about p{font-size:calc(12.5px * var(--font-scale,1));line-height:2.1;margin:0}
+.guide-sheet-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
+  gap:8px 14px;margin:14px 0 0;padding:14px;border:1px solid var(--line,#e5e7eb);border-radius:16px;background:#fbfcfb}
+.guide-sheet-facts>div{min-width:0}
+.guide-sheet-facts dt{font-size:calc(10.5px * var(--font-scale,1));color:var(--muted,#6b7280);margin:0}
+.guide-sheet-facts dd{margin:2px 0 0;font-size:calc(12.5px * var(--font-scale,1));font-weight:700;
+  overflow-wrap:anywhere;line-height:1.9}
+.guide-sheet-list{margin-top:14px;padding:12px 14px;border:1px solid var(--line,#e5e7eb);border-radius:16px;background:#fbfcfb}
+.guide-sheet-list ul{margin:0;padding-inline-start:20px}
+.guide-sheet-list li{font-size:calc(12px * var(--font-scale,1));line-height:2;margin:0 0 4px}
+.guide-sheet-list.is-benefits li{list-style:none;position:relative;padding-inline-start:20px}
+.guide-sheet-list.is-benefits li::before{content:"✓";position:absolute;inset-inline-start:0;color:#1c6b45;font-weight:700}
+.guide-sheet-list.is-howto li{list-style:decimal}
+.guide-sheet-list.is-tips li{list-style:none;position:relative;padding-inline-start:20px}
+.guide-sheet-list.is-tips li::before{content:"•";position:absolute;inset-inline-start:4px;color:#a5264d;font-weight:700}
+.guide-sheet-status{margin:12px 0 0;font-size:calc(12px * var(--font-scale,1));line-height:1.9;color:#1c5c50;min-height:1.2em}
+.guide-sheet-actions{display:grid;gap:8px;margin-top:12px}
+.guide-sheet-actions button{min-height:48px}
+.guide-sheet-note{margin:12px 0 0;font-size:calc(10.5px * var(--font-scale,1));color:var(--muted,#6b7280);line-height:1.9}
+@media(min-width:560px){.guide-sheet-actions{grid-template-columns:1fr 1fr}}
+.tariff-card .tariff-detail{margin-top:8px;display:inline-flex;align-items:center;gap:6px;min-height:40px;
+  padding:0 14px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--kind-tone,#a5264d) 45%,#ffffff);
+  background:color-mix(in srgb,var(--kind-tone,#a5264d) 8%,#ffffff);color:var(--kind-tone,#a5264d);
+  font:inherit;font-size:calc(11.5px * var(--font-scale,1));font-weight:700;cursor:pointer}
+.tariff-card .tariff-detail:hover{border-style:solid}
+.resource-guide{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.resource-guide button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line,#e5e7eb);
+  background:#f7f9f8;font:inherit;font-size:calc(11.5px * var(--font-scale,1));font-weight:700;cursor:pointer}
+#reservation-guide-index h3{margin:14px 0 6px;font-size:calc(13px * var(--font-scale,1))}
+#reservation-guide-index h3:first-of-type{margin-top:6px}
+.guide-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.guide-chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line,#e5e7eb);
+  background:#f7f9f8;font:inherit;font-size:calc(11.5px * var(--font-scale,1));font-weight:700;cursor:pointer}
+.guide-chips button:hover{background:#eef4f1}
+.guide-chips button[data-price]::after{content:" · " attr(data-price);font-weight:400;opacity:.75}
+.guide-chips button.is-off{opacity:.55}

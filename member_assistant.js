@@ -33,7 +33,7 @@
     const library=data.library||{};
     const financial=library.financial||{};
     if(library.fresh){
-      const amount=value=>value==null?"نامشخص؛ نیازمند دریافت رسمی":number(value/10)+" تومان";
+      const amount=value=>value==null?"نامشخص؛ نیازمند دریافت رسمی":number(value)+" ریال";
       text(parent,"p",`جریمهٔ رسمی: ${amount(financial.unpaid_fines_rial)} · بدهی رسمی: ${amount(financial.total_debt_rial)}`);
       if(library.loan_status==="no_loans")text(parent,"p","طبق آخرین دریافت رسمی، کتابی در امانت شما نیست.");
     }

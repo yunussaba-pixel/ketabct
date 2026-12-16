@@ -8,6 +8,11 @@
   panel.innerHTML=`
     <h4 id="library-browse-title">فهرست کتاب‌های مرکز</h4>
     <p>گروه سنی و ردهٔ قفسه را انتخاب کن، یا در فهرست همین کتابخانه بگرد.</p>
+    <form data-barcode-form autocomplete="off">
+      <label>استعلام با بارکد نسخه<input type="search" maxlength="60" dir="ltr" placeholder="مثلاً 67BF0001020" data-barcode-input></label>
+      <button type="submit" class="secondary">استعلام بارکد</button>
+    </form>
+    <p data-barcode-status role="status" aria-live="polite"></p>
     <button type="button" class="primary" data-browse-open>مشاهدهٔ فهرست کتاب‌ها</button>
     <div data-browse-filters hidden>
       <div class="library-browse-audiences" role="group" aria-label="گروه قفسه"></div>
@@ -22,6 +27,7 @@
   const open=select("[data-browse-open]"), filters=select("[data-browse-filters]"), status=select("[data-browse-status]");
   const ageList=select(".library-browse-audiences"), shelves=select(".library-browse-shelves"), results=select("ol");
   const pages=select(".library-browse-pages"), previous=select("[data-previous]"), next=select("[data-next]");
+  const barcodeForm=select("[data-barcode-form]"), barcodeInput=select("[data-barcode-input]"), barcodeStatus=select("[data-barcode-status]");
   const ages={all:"همهٔ کتاب‌ها",child:"کودک",teen:"نوجوان",adult:"بزرگسال",study:"کمک‌آموزشی",foreign:"مجموعهٔ لاتین",general:"جامع (در انتظار تفکیک)"};
   const number=new Intl.NumberFormat("fa-IR");
   let audience="all",shelf="all",query="",offset=0,limit=24,active;
@@ -110,5 +116,33 @@
   open.onclick=()=>load(0);
   previous.onclick=()=>load(Math.max(0,offset-limit));
   next.onclick=()=>load(offset+limit);
-  select("form").onsubmit=event=>{event.preventDefault();query=select("input").value.trim();load(0);};
+  select("[data-browse-filters] form").onsubmit=event=>{event.preventDefault();query=select("[data-browse-filters] input").value.trim();load(0);};
+  barcodeForm.onsubmit=async event=>{
+    event.preventDefault();
+    const code=String(barcodeInput.value||"")
+      .replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+      .replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+      .replace(/\s+/g,"").trim().toUpperCase();
+    if(!code||code.length>60){barcodeStatus.textContent="بارکد نسخه را وارد کن؛ نمونه: 67BF0001020.";return;}
+    barcodeStatus.textContent="در حال استعلام بارکد از فهرست کتابخانه…";
+    try{
+      const data=typeof jaheshPreviewRead==="function"
+        ?await jaheshPreviewRead("library/catalog/barcode",{barcode:code})
+        :await (async()=>{
+          const endpoint=await connectionEndpoint();
+          if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))
+            throw new Error("نشانی امن مرکز در دسترس نیست.");
+          const url=new URL("/library/catalog/barcode",endpoint.slice(0,-8));
+          url.search=new URLSearchParams({barcode:code});
+          const response=await fetch(url,{credentials:"omit",cache:"no-store",redirect:"error"});
+          const payload=await response.json().catch(()=>null);
+          if(!response.ok)throw new Error(payload?.message||"استعلام بارکد ممکن نشد.");
+          return payload;
+        })();
+      barcodeStatus.textContent="بارکد "+code+" در فهرست پیدا شد؛ مشخصات کامل در پنجرهٔ کتاب باز شد.";
+      window.jaheshLibraryDetail?.open({...data,availability:data.availability||"unknown"},data);
+    }catch(error){
+      barcodeStatus.textContent=(error.message||"استعلام بارکد ممکن نشد.")+" این پیام به معنی نبود کتاب نیست.";
+    }
+  };
 })();

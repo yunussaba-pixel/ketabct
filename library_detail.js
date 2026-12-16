@@ -69,6 +69,13 @@
     text(row,"dd",value);
     node("facts").append(row);
   };
+  const shownLabels=new Set();
+  const factOnce=(label,value)=>{
+    const key=String(label||"").replace(/[\s:\u200c\u200e\u200f]/g,"").replace(/ي/g,"ی").replace(/ك/g,"ک");
+    if(!value||shownLabels.has(key))return;
+    shownLabels.add(key);
+    fact(label,value);
+  };
   const render=(book)=>{
     node("title").textContent=book.title||"بدون عنوان";
     node("author").textContent=book.author?("نویسنده: "+book.author):"نویسنده در فهرست ثبت نشده است.";
@@ -90,17 +97,21 @@
       node("badges").append(fiction);
     }
     node("facts").replaceChildren();
-    fact("ناشر",book.publisher);
-    fact("سال انتشار",book.published_year);
+    shownLabels.clear();
+    factOnce("ناشر",book.publisher);
+    factOnce("سال انتشار",book.published_year);
     const pageCount=String(book.pages||"").replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
-    fact("تعداد صفحه",pageCount?(/^\d+$/.test(pageCount)?number.format(Number(pageCount))+" صفحه":book.pages):"");
-    fact("نوبت چاپ",book.edition);
-    fact("زبان",book.language);
-    fact("شابک",book.isbn);
-    fact("رده",book.shelf_label||book.main_class||book.category);
-    fact("شمارهٔ راهنما",book.call_number);
-    fact("سررسید ثبت‌شده",book.expected_return);
-    fact("آخرین بررسی موجودی",book.availability_captured_at?new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(book.availability_captured_at)):"");
+    factOnce("تعداد صفحه",pageCount?(/^\d+$/.test(pageCount)?number.format(Number(pageCount))+" صفحه":book.pages):"");
+    factOnce("نوبت چاپ",book.edition);
+    factOnce("زبان",book.language);
+    factOnce("شابک",book.isbn);
+    factOnce("بارکد نسخه",book.barcode);
+    factOnce("کتابخانه",book.library_name);
+    factOnce("رده",book.shelf_label||book.main_class||book.category);
+    factOnce("شمارهٔ راهنما",book.call_number);
+    factOnce("سررسید ثبت‌شده",book.expected_return);
+    factOnce("آخرین بررسی موجودی",book.availability_captured_at?new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(book.availability_captured_at)):"");
+    for(const field of (book.extra_fields||[]).slice(0,60))factOnce(field.label,field.value);
     const about=node("about");
     about.replaceChildren();
     const description=book.summary||book.subject||book.category||"";
@@ -177,11 +188,11 @@
       const result=await call("/reservations/library/hold-request",
         {record_id:recordId,request_key:crypto.randomUUID(),note:"",confirm_submission:true});
       status.textContent=(result.public_reply||"درخواست ثبت شد.")+(result.request_key?" کد پیگیری: "+result.request_key:"");
-      hold.textContent="درخواست ثبت شد";
+      hold.textContent=result.repeated?"درخواست قبلی باز است":"درخواست ثبت شد";
     }));
     actions.append(hold);
   };
-  const open=async book=>{
+  const open=async(book,preloaded)=>{
     build();
     const ticket=++revision;
     current=book;
@@ -189,9 +200,26 @@
     node("status").textContent="در حال دریافت مشخصات کامل کتاب…";
     if(!dialog.open)dialog.showModal();
     try{
-      const detail=await readDetail(book.record_id);
+      const detail=preloaded&&preloaded.record_id===book.record_id?preloaded:await readDetail(book.record_id);
       if(ticket!==revision||!dialog.open)return;
       render({...book,...detail});
+      if(detail===preloaded)node("status").textContent="";
+      if(!detail.info_ready&&detail.enrichment&&detail.enrichment.queued){
+        node("status").textContent="مشخصات کامل (ناشر، سال، فروست، یادداشت، مندرجات و…) در حال خواندن از سامانهٔ کتابخانه است؛ چند لحظه بعد خودکار تکمیل می‌شود.";
+        for(const delay of [12000,18000]){
+          setTimeout(async()=>{
+            if(ticket!==revision||!dialog.open)return;
+            try{
+              const fresh=await readDetail(book.record_id);
+              if(ticket!==revision||!dialog.open)return;
+              if(fresh.info_ready){
+                render({...book,...fresh});
+                node("status").textContent="مشخصات کامل از سامانهٔ کتابخانه خوانده شد.";
+              }
+            }catch{}
+          },delay);
+        }
+      }
     }catch(error){
       if(ticket!==revision)return;
       renderActions({...book,availability:"unknown",availability_label:"نامشخص"});

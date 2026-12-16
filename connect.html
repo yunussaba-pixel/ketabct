@@ -14,7 +14,7 @@
   <script id="eitaa-web-app-sdk" src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
 <script src="./connect.js?v=6-tunnel-allow" defer></script>
   <script src="./public_web.js?v=20261214-tunnel-allow" defer></script>
-<script src="./services.js?v=20261214-venue2" defer></script>
+<script src="./services.js?v=20261215-deeplinks" defer></script>
   <script src="./feedback.js?v=1" defer></script>
 <link rel="stylesheet" href="./ai_host.css?v=20261214-tunnel-allow">
 <script src="./ai_host.js?v=20261214-tunnel-retry" defer></script>
@@ -22,17 +22,19 @@
   <script src="./requests.js?v=7-tunnel-allow" defer></script>
   <link rel="stylesheet" href="./jalali_picker.css?v=20261122-public-booking">
   <link rel="stylesheet" href="./reservations.css?v=20261213-quiz5">
-<link rel="stylesheet" href="./library_detail.css?v=20261214-book-sheet3">
+<link rel="stylesheet" href="./library_detail.css?v=20261214-book-sheet4">
+  <link rel="stylesheet" href="./catalog_guide.css?v=20261216-guide7">
   <link rel="stylesheet" href="./theme.css?v=showcase-2">
   <link rel="stylesheet" href="./branding.css?v=20261209-webapp-look">
   <link rel="stylesheet" href="./tariffs.css?v=20261210-book-cards">
   <script src="./calendar_core.js?v=20261122-public-booking" defer></script>
   <script src="./jalali_picker.js?v=20261122-public-booking" defer></script>
   <script src="./game_art.js?v=20261210-book-cards" defer></script>
-<script src="./reservations.js?v=20261214-tunnel-allow" defer></script>
-<script src="./library_detail.js?v=20261214-tunnel-allow" defer></script>
-<script src="./library_search.js?v=20261214-tunnel-allow" defer></script>
-<script src="./library_browse.js?v=20261214-tunnel-allow" defer></script>
+<script src="./catalog_guide.js?v=20261215-guide4" defer></script>
+<script src="./reservations.js?v=20261216-guide7" defer></script>
+<script src="./library_detail.js?v=20261215-barcode1" defer></script>
+<script src="./library_search.js?v=20261214-book-sheet4" defer></script>
+<script src="./library_browse.js?v=20261215-barcode1" defer></script>
   <link rel="stylesheet" href="./seating.css?v=20261214-loyalty">
 <link rel="stylesheet" href="./themes.css?v=20261210-themes2">
 <link rel="stylesheet" href="./motion.css?v=20261211-motion2">
@@ -41,6 +43,7 @@
   <script src="./home_design.js?v=20261130-public-release" defer></script>
   <script src="./builder.js?v=20261130-public-release" defer></script>
   <script src="./tournaments.js?v=20261209-cinema-tournament-cards" defer></script>
+  <script src="./classes.js?v=20261215-course-posters" defer></script>
 <script src="./theme_switch.js?v=20261210-themes2" defer></script>
 </head>
 <body>
@@ -80,6 +83,14 @@
       <button type="button" class="secondary" id="public-tournaments-refresh">به‌روزرسانی مسابقات</button>
       <p id="public-tournaments-status" role="status" aria-live="polite"></p>
       <div id="public-tournaments-list" class="service-list"></div>
+    </section>
+    <section data-view="classes" hidden aria-labelledby="classes-title">
+      <button type="button" class="secondary" data-go="home">بازگشت به خانه</button>
+      <h1 id="classes-title">کلاس‌ها و کارگاه‌ها</h1>
+      <p>دوره‌ها و کارگاه‌های ثبت‌نام‌باز مرکز؛ با پوستر، زمان آغاز، ظرفیت و شهریهٔ هر دوره</p>
+      <button type="button" class="secondary" id="public-classes-refresh">به‌روزرسانی دوره‌ها</button>
+      <p id="public-classes-status" role="status" aria-live="polite"></p>
+      <div id="public-classes-list" class="service-list"></div>
     </section>
     <section data-view="account" hidden aria-label="حساب من"><button type="button" class="secondary" data-go="home">بازگشت به خانه</button><aside id="web-account" aria-label="ورود و حساب من"></aside></section>
     <section data-view="home" aria-labelledby="home-title">

@@ -24,6 +24,12 @@
       <div id="reservation-cafe-details" class="tariff-details" hidden></div>
       <button id="reservation-cafe-refresh" type="button" class="secondary" hidden>به‌روزرسانی برنامه و منو</button>
     </section>
+    <details id="reservation-guide-index" class="reservation-panel" aria-label="راهنمای بازی‌ها و منوی کافه">
+      <summary>راهنمای بازی‌ها، دستگاه‌ها و منوی کافه</summary>
+      <p>برای دیدن معرفی، خصوصیات، مزایا و آموزش هر مورد، روی آن بزن. این راهنما همیشه در دسترس است.</p>
+      <h3>بازی‌ها و دستگاه‌ها</h3><div id="reservation-guide-games" class="guide-chips"></div>
+      <h3>منوی کافه</h3><div id="reservation-guide-menus" class="guide-chips"></div>
+    </details>
     <section class="reservation-panel booking-panel" aria-label="رزرو و پیگیری">
     <button id="reservation-back" class="secondary" type="button" hidden>← تغییر فیلم یا سانس</button>
     <button id="reservation-load" class="primary" type="button" hidden>مشاهده گزینه‌های رزرو</button>
@@ -31,10 +37,11 @@
     <form id="reservation-form" hidden><div class="booking-flow" aria-label="مسیر رزرو"><span>۱ · انتخاب</span><span>۲ · مرور هزینه</span><span>۳ · ثبت درخواست</span></div>
       <section class="booking-stage"><h2>انتخاب رزرو</h2><label>بخش<select id="reservation-kind"><option value="gamenet">بازیکده</option><option value="venue">کل بازیکده (سالن کامل)</option><option value="cafe">کافه</option><option value="cinema">سینما</option><option value="study">میز مطالعه</option><option value="contest">مسابقات کتاب‌خوانی</option></select></label>
       <label><span id="reservation-resource-caption">گزینهٔ رزرو</span><select id="reservation-resource" required></select></label>
+      <div id="reservation-guide" class="resource-guide" hidden></div>
       <div id="reservation-shows" class="show-grid" hidden></div>
       <div id="reservation-window" class="reservation-grid booking-window"><label>روز (شمسی)<input id="reservation-date" type="date" required></label><label>ساعت محلی مرکز<input id="reservation-time" type="time" required></label><div><label for="reservation-minutes">مدت (دقیقه)</label><div class="reservation-duration"><button id="reservation-duration-less" type="button" aria-label="کاهش مدت رزرو">−</button><input id="reservation-minutes" type="number" required min="60" max="240" step="30" value="60"><button id="reservation-duration-more" type="button" aria-label="افزایش مدت رزرو">＋</button></div><small id="reservation-duration-help"></small></div></div>
       <fieldset id="reservation-availability" hidden><legend>زمان‌های بدون تداخل</legend><button id="reservation-search" class="secondary" type="button">نمایش زمان‌های قابل درخواست</button><details><summary>تغییر بازهٔ جست‌وجو</summary><div class="reservation-grid"><label>جست‌وجو از ساعت<input id="reservation-search-start" type="time" value="08:00"></label><label>تا ساعت<input id="reservation-search-end" type="time" value="23:00"></label></div></details><p id="reservation-slots-status" role="status" aria-live="polite"></p><div id="reservation-slots" class="reservation-seats"></div></fieldset>
-      <label id="reservation-quantity-label">تعداد مهمان یا بلیت<input id="reservation-quantity" type="number" min="1" max="100" value="1" required></label>
+      <label id="reservation-quantity-label">تعداد مهمان یا بلیت<input id="reservation-quantity" type="number" min="1" max="100" value="1" required><small id="reservation-quantity-help"></small></label>
       <fieldset id="reservation-seating" hidden><legend>صندلی‌های آزاد را انتخاب کن</legend><div id="reservation-seats" class="reservation-seats"></div><p id="reservation-seat-summary" aria-live="polite"></p></fieldset>
       <fieldset id="reservation-contest" hidden><legend>ثبت‌نام مسابقه کتاب‌خوانی</legend>
       <label>سن شرکت‌کننده<input id="reservation-age" type="number" min="1" max="120" inputmode="numeric" placeholder="مثلاً ۱۴"></label>
@@ -91,7 +98,8 @@
       durationPolicySignature=signature;
     }
     if(reset&&(!control.value||Number(control.value)<Number(control.min)||Number(control.value)>Number(control.max))){
-      control.value=String(gamenet?(Number(settings.default_gamenet_minutes)||60):venue?Math.min(Number(control.max),120):60);
+      const preferred=venue?Math.min(Number(control.max),120):60;
+      control.value=String(gamenet?(Number(settings.default_gamenet_minutes)||60):Math.max(Number(control.min),preferred));
     }
     control.readOnly=false;
     node("duration-help").textContent=gamenet||venue?`شروع از ${number(control.min)} دقیقه؛ افزایش هر بار ${number(control.step)} دقیقه، تا ${number(control.max)} دقیقه.`:"مدت استفاده به دقیقه";
@@ -99,7 +107,96 @@
     node("duration-more").disabled=Number(control.value)>=Number(control.max);
     control.classList.toggle("gamenet-duration",gamenet);
   };
+  let guestPolicySignature="";
+  const enforceMinGuests=(reset=false)=>{
+    const control=node("quantity");
+    const row=resource();
+    const minimum=Math.max(1,Number(row?.min_guests)||1);
+    const signature=JSON.stringify([node("kind").value,row?.id,minimum]);
+    control.min=String(minimum);
+    if(reset&&signature!==guestPolicySignature){
+      if(Number(control.value||0)<minimum)control.value=String(minimum);
+      guestPolicySignature=signature;
+    }
+    paintGuide();
+  };
   const labels={gamenet:"بازیکده",venue:"کل بازیکده",cafe:"کافه",cinema:"سینما",study:"میز مطالعه",contest:"مسابقات کتاب‌خوانی"};
+  const openGuide=payload=>{if(window.jaheshGuide)window.jaheshGuide.open(payload);};
+  const paintGuide=()=>{
+    const box=node("guide");
+    if(!box)return;
+    box.replaceChildren();
+    const row=resource();
+    const known=row&&row.kind==="gamenet"&&window.jaheshGuide?.has("game",row.device_type,row.label);
+    box.hidden=!known;
+    if(!known)return;
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent="این بازی چیست؟ خصوصیات و مزایا";
+    button.onclick=()=>openGuide({kind:"game",key:row.device_type,label:row.label,
+      price:row.hourly_rate?number(row.hourly_rate)+" تومان در ساعت":""});
+    const hint=document.createElement("small");
+    hint.className="muted";
+    hint.textContent="معرفی، خصوصیات و نکات بازی پیش از رزرو.";
+    box.append(button,hint);
+  };
+  const guideLive={games:null,menu:null};
+  const guideNorm=value=>String(value||"").trim().toLowerCase()
+    .replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200e\u200f]/g,"").replace(/[-\s]+/g," ");
+  const guideNumber=new Intl.NumberFormat("fa-IR");
+  const guideToman=value=>guideNumber.format(Number(value))+" تومان";
+  const guideGamePrice=item=>{
+    const program=guideLive.games;
+    if(!program)return null;
+    const art=window.jaheshGameArt;
+    const tariffs=(program.tariffs||[]).filter(tariff=>{
+      const key=art?art.kind(tariff.device_type):String(tariff.device_type||"");
+      return key===item.key||(art&&art.guessKind(tariff.name)===item.key);
+    });
+    if(!tariffs.length)return "";
+    const amounts=tariffs.map(tariff=>{
+      const tiers=Object.values(tariff.minute_bands?.player_prices||{}).map(Number).filter(Number.isFinite);
+      if(tiers.length)return Math.min(...tiers);
+      return Number(tariff.unit_minutes===60?tariff.hourly:tariff.unit_price)||0;
+    }).filter(value=>value>0);
+    if(!amounts.length)return "";
+    return "از "+guideToman(Math.min(...amounts));
+  };
+  const guideMenuPrice=item=>{
+    const program=guideLive.menu;
+    if(!program)return null;
+    const found=(program.menu||[]).find(row=>guideNorm(row.name)===guideNorm(item.key)||
+      guideNorm(row.name)===guideNorm(item.title));
+    if(!found)return "";
+    return guideToman(found.price);
+  };
+  const paintGuideIndex=(force)=>{
+    const gamesBox=node("guide-games"),menusBox=node("guide-menus");
+    if(!gamesBox||!menusBox||!window.jaheshGuide)return;
+    if(gamesBox.dataset.painted&&!force)return;
+    const fill=(box,kind,items,priceOf)=>{
+      box.replaceChildren();
+      for(const item of items||[]){
+        const chip=document.createElement("button");
+        chip.type="button";
+        chip.textContent=item.title||item.key;
+        const price=priceOf?priceOf(item):null;
+        if(price){
+          chip.dataset.price=price;
+          chip.title="برای دیدن معرفی، خصوصیات و آموزش بزن";
+          chip.onclick=()=>openGuide({kind,key:item.key,label:item.title||item.key,price});
+        }else{
+          if(price==="")chip.classList.add("is-off");
+          if(price==="")chip.title="فعلاً در مرکز ارائه نمی‌شود";
+          chip.onclick=()=>openGuide({kind,key:item.key,label:item.title||item.key});
+        }
+        box.append(chip);
+      }
+    };
+    fill(gamesBox,"game",window.jaheshGuide.games?.(),guideGamePrice);
+    fill(menusBox,"menu",window.jaheshGuide.menus?.(),guideMenuPrice);
+    gamesBox.dataset.painted="1";
+  };
   const bookingThemes={
     gamenet:["game","دستگاه و مدت بازی را انتخاب کن؛ زمان‌های قابل درخواست را از مرکز بگیر.","دستگاه"],
     venue:["game","کل بازیکده را برای تولد، اردو یا دورهمی گروهی رزرو کن؛ نرخ بر حسب کل فضا یا هر نفر محاسبه می‌شود.","سالن کامل بازیکده"],
@@ -119,6 +216,7 @@
   };
   container.querySelectorAll("[data-booking-service]").forEach(button=>button.onclick=()=>document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:button.dataset.bookingService,trigger:button}})));
   let sectionKind=null;
+  let preferredDevice=null;
   const number=value=>new Intl.NumberFormat("fa-IR").format(value);
   const money=value=>number(value)+" تومان";
   const registration=document.createElement("form");
@@ -160,7 +258,7 @@
   document.addEventListener("visibilitychange",scheduleAuto);
   window.addEventListener?.("offline",stopAuto);
   window.addEventListener?.("online",scheduleAuto);
-  document.addEventListener("jahesh-view-changed",event=>{viewActive=event.detail?.view==="booking";scheduleAuto();});
+  document.addEventListener("jahesh-view-changed",event=>{viewActive=event.detail?.view==="booking";if(viewActive)paintGuideIndex();scheduleAuto();});
   let memberMode=false,memberChallenge="";
   const memberStep=()=>{
     for(const [name,enabled] of [["new",!memberMode],["member",memberMode&&!memberChallenge],["proof",memberMode&&Boolean(memberChallenge)]]){
@@ -204,6 +302,21 @@
     node("kind").parentElement.hidden=Boolean(sectionKind);
     if(event.detail.tracking){message("رسید و وضعیت پرداخت هر رزرو را در همان کارت ببین؛ ثبت رسید، تأیید پرداخت نیست.");node("track").onclick();return;}
     message(sectionKind==="cinema"?"فیلم و سانس دلخواه را انتخاب کن.":sectionKind==="contest"?"مسابقهٔ باز را انتخاب کن و سن شرکت‌کننده را وارد کن.":sectionKind==="study"?"میز مطالعه و زمان دلخواه را انتخاب کن.":sectionKind?"برای دیدن گزینه‌ها، رزرو جدید را شروع کن.":"یکی از بخش‌ها را انتخاب کن.");
+  });
+  document.addEventListener("jahesh-guide-book",event=>{
+    if(busy||pending)return;
+    const detail=event.detail||{};
+    preferredDevice=detail.kind==="cafe"?null:(detail.key||null);
+    document.dispatchEvent(new CustomEvent("jahesh-booking-service",
+      {detail:{key:detail.kind==="cafe"?"cafe":"games"}}));
+    if(detail.kind==="cafe")message("میز یا فضای کافه را انتخاب کن؛ منو و قیمت‌ها در بخش «برنامه و منوی کافه» همین صفحه است.");
+    else message("دستگاه دلخواه را انتخاب کن؛ زمان‌های آزاد را از دکمهٔ «نمایش زمان‌های قابل درخواست» ببین.");
+  });
+  document.addEventListener("jahesh-guide-ask",event=>{
+    const prompt=(event.detail||{}).prompt;
+    if(!prompt)return;
+    try{window.JaheshHost?.open?.();}catch{}
+    try{window.JaheshMemberAssistant?.ask?.(prompt);}catch{}
   });
   const identity=()=>{
     if(window.JaheshPublic)return window.JaheshPublic.identity();
@@ -256,6 +369,8 @@
       status.textContent=program.published?"":"برنامهٔ بازیکده فعلاً منتشر نشده است.";
       if(!program.published)return;
       gameProgramLoaded=true;
+      guideLive.games=program;
+      paintGuideIndex(true);
       const consent=node("audience-consent");
       gameConsentVisible=program.allow_female_in_male&&program.windows.some(window=>window.audience==="male");
       if(consent.parentElement)consent.parentElement.hidden=sectionKind!=="gamenet"||!gameConsentVisible;
@@ -331,12 +446,20 @@
         const priceRow=add(body,"div","","tariff-price-row");
         add(priceRow,"span",options.price,"tariff-price");
         if(options.unit)add(priceRow,"span",options.unit,"tariff-unit");
+        if(options.guide&&window.jaheshGuide?.has(options.guide.kind,options.guide.key,options.guide.label)){
+          const detail=document.createElement("button");
+          detail.type="button";detail.className="tariff-detail";
+          detail.textContent=options.guide.kind==="menu"?"این نوشیدنی چیست؟":"معرفی، خصوصیات و مزایا";
+          detail.onclick=event=>{event.stopPropagation();openGuide(options.guide);};
+          body.append(detail);
+        }
         return {card,body};
       };
       for(const item of program.menu||[]){
+        const menuPrice=item.maximum==null?price(item.price):digits.format(item.price)+" تا "+price(item.maximum);
         tariffCard({kind:"menu",label:art.label("menu"),name:item.name,badge:"بوفه",
-          price:item.maximum==null?price(item.price):digits.format(item.price)+" تا "+price(item.maximum),
-          unit:item.unit||""});
+          price:menuPrice,unit:item.unit||"",
+          guide:{kind:"menu",key:item.name,label:item.name,price:menuPrice}});
       }
       for(const tariff of program.tariffs){
         const kind=tariff.device_type;
@@ -344,10 +467,12 @@
         const tierCounts=Object.keys(tierTable).map(Number).filter(Number.isFinite).sort((first,second)=>first-second);
         const tierPrices=tierCounts.map(count=>Number(tierTable[String(count)])).filter(Number.isFinite);
         const tiered=tierPrices.length>0;
+        const tariffPrice=tiered?`${price(Math.min(...tierPrices))} تا ${price(Math.max(...tierPrices))}`:tariff.unit_minutes===60?price(tariff.hourly):price(tariff.unit_price);
         const {body}=tariffCard({kind,label:art.label(kind),name:tariff.name,
           badge:tiered?"پلکانی بر اساس تعداد نفر":tariff.player_count===null?"تعرفهٔ عمومی":digits.format(tariff.player_count)+" نفره",
-          price:tiered?`${price(Math.min(...tierPrices))} تا ${price(Math.max(...tierPrices))}`:tariff.unit_minutes===60?price(tariff.hourly):price(tariff.unit_price),
-          unit:tiered?"هر ساعت · بر اساس تعداد نفر":tariff.unit_minutes===60?"هر ساعت":`هر ${digits.format(tariff.unit_minutes)} دقیقه`});
+          price:tariffPrice,
+          unit:tiered?"هر ساعت · بر اساس تعداد نفر":tariff.unit_minutes===60?"هر ساعت":`هر ${digits.format(tariff.unit_minutes)} دقیقه`,
+          guide:{kind:"game",key:kind,label:`${tariff.name} ${art.label(kind)}`,price:tariffPrice}});
         const chips=add(body,"ul","","tariff-chips");
         add(chips,"li",art.label(kind));
         add(chips,"li","حداقل "+digits.format(tariff.minimum_minutes)+" دقیقه");
@@ -400,6 +525,8 @@
       status.textContent=program.published?"":"برنامه و منوی کافه فعلاً منتشر نشده است.";
       if(!program.published)return;
       cafeProgramLoaded=true;
+      guideLive.menu=program;
+      paintGuideIndex(true);
       const digits=new Intl.NumberFormat("fa-IR"),hours=new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false});
       const clock=value=>hours.format(Number(value.slice(0,2)))+":"+hours.format(Number(value.slice(3,5)));
       const days=["دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه","یکشنبه"];
@@ -455,6 +582,14 @@
         const priceRow=add(body,"div","","tariff-price-row");
         add(priceRow,"span",digits.format(item.price)+" تومان","tariff-price");
         add(body,"small",item.available?"موجود":"فعلاً ناموجود","tariff-chip"+(item.available?"":" is-out"));
+        if(window.jaheshGuide?.has("menu",item.name,item.name)){
+          const detail=document.createElement("button");
+          detail.type="button";detail.className="tariff-detail";
+          detail.textContent="این نوشیدنی چیست؟";
+          detail.onclick=event=>{event.stopPropagation();
+            openGuide({kind:"menu",key:item.name,label:item.name,price:digits.format(item.price)+" تومان"});};
+          body.append(detail);
+        }
       }
     }catch{status.textContent="دریافت برنامه و منوی کافه ممکن نشد؛ «به‌روزرسانی برنامه و منو» را بزن.";}
     finally{refresh.disabled=false;refresh.hidden=false;}
@@ -481,7 +616,7 @@
     if(busy||pending||!["gamenet","cafe","study"].includes(kind))return;
     if(!node("date").value||!Number.isInteger(Number(node("minutes").value))||Number(node("minutes").value)<1){node("slots-status").textContent="روز و مدت معتبر را انتخاب کن.";return;}
     const revision=++availabilityRevision;
-    const availability={kind,...(kind==="cafe"?{quantity:Number(node("quantity").value)}:{}),resource_id:resource().id,local_date:node("date").value,minutes:Number(node("minutes").value),window_start:node("search-start").value,window_end:node("search-end").value,audience_consent:kind==="gamenet"&&node("audience-consent").checked};
+    const availability={kind,...(["cafe","venue"].includes(kind)?{quantity:Number(node("quantity").value)}:{}),resource_id:resource().id,local_date:node("date").value,minutes:Number(node("minutes").value),window_start:node("search-start").value,window_end:node("search-end").value,audience_consent:kind==="gamenet"&&node("audience-consent").checked};
     node("search").disabled=true;node("slots").replaceChildren();node("slots-status").textContent="در حال بررسی زمان‌ها…";
     try{
       const result=await call("availability",{availability});
@@ -531,6 +666,7 @@
     for(const key of ["date","time","minutes"])node(key).required=timed;
     if(!row){
       node("age-group").textContent="";
+      if(node("quantity-help"))node("quantity-help").textContent="";
       node("estimate").textContent=kind==="cafe"
         ? "هنوز میز یا سالنی برای رزرو آنلاین کافه تعریف نشده است؛ برای رزرو با مرکز تماس بگیر یا بعداً دوباره سر بزن."
         : kind==="venue"
@@ -568,6 +704,17 @@
           year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     }
     node("quantity").max=kind==="cafe"||kind==="gamenet"||kind==="venue"?(row.capacity||(kind==="gamenet"?4:catalog.settings.max_cinema_quantity)):catalog.settings.max_cinema_quantity;
+    node("quantity").min=String(Math.max(1,Number(row.min_guests)||1));
+    const capacity=Number(node("quantity").max)||0;
+    const quantityHelp=node("quantity-help");
+    if(quantityHelp){
+      const floor=Number(row.min_minutes)||0;
+      const spaceHint=capacity?"ظرفیت این فضا تا "+number(capacity)+" نفر است"+(floor?" و کف رزرو "+number(floor)+" دقیقه":"")+".":"";
+      quantityHelp.textContent=contest||kind==="study"?""
+        :kind==="venue"||kind==="cafe"?spaceHint
+        :kind==="gamenet"?(capacity?"این جایگاه تا "+number(capacity)+" نفر را می‌پذیرد.":"")
+        :capacity?"تا "+number(capacity)+" بلیت در هر درخواست.":"";
+    }
     const players=Math.max(1,Number(node("quantity").value)||1);
     const tierTable=row.player_prices||{},tierCounts=Object.keys(tierTable).map(Number).filter(Number.isFinite).sort((first,second)=>first-second);
     const tierRate=kind!=="gamenet"||!tierCounts.length?row.hourly_rate:(()=>{
@@ -583,6 +730,7 @@
     const mode=row.payment_mode||catalog.settings[kind+"_payment_mode"];
     const percent=mode==="full"?100:row.deposit_percent??catalog.settings[kind+"_deposit_percent"];
     const due=mode==="none"?0:Math.ceil(total*percent/100);
+    const balance=mode==="none"?0:Math.max(0,total-due);
     const schedule=timed?[libraryDate(node("date").value),node("time").value,number(node("minutes").value)+" دقیقه"].filter(Boolean).join(" · "):date(row.starts_at)+" · "+number(row.remaining)+" ظرفیت باقی‌مانده";
     node("estimate").textContent=row.label+"\n"+schedule+"\n"+
       "برآورد کل: "+number(total)+" تومان\n"+(mode==="none"?"بدون پیش‌پرداخت":"پرداخت لازم: "+number(due)+" تومان")+
@@ -590,6 +738,10 @@
       (kind==="gamenet"?"\nتعرفه تقویمی یا شرایط مرکز ممکن است برآورد را تغییر دهد؛ مبلغ ثبت‌شده مرکز ملاک است.":"")+
       (kind==="cafe"?(perPerson?"\nنرخ برای هر نفر محاسبه شده است؛ مبلغ بالا ضربدر تعداد مهمان شده است.":"\nنرخ برای کل میز یا سالن است، نه هر نفر. تعداد مهمان فقط برای بررسی ظرفیت است."):"")+
       (kind==="venue"?(perPerson?"\nنرخ برای هر نفر محاسبه شده است؛ مبلغ بالا ضربدر تعداد نفر شده است.":"\nنرخ برای کل بازیکده است، نه هر نفر. تعداد نفر فقط برای بررسی ظرفیت است.")+"\nبیعانه هنگام رزرو و مانده هنگام حضور تسویه می‌شود.":"")+
+      (kind==="venue"&&perPerson&&Number(node("quantity").value)<Number(row.min_guests||1)?
+        `\nبرای رزرو گروهی حداقل ${number(row.min_guests)} نفر لازم است؛ برای تعداد کمتر تعرفهٔ «اجارهٔ کامل فضا» را انتخاب کن.`:"")+
+      ((kind==="venue"||kind==="cafe")&&mode==="deposit"&&percent>0&&percent<100?
+        `\nبیعانهٔ ${number(percent)}٪ هنگام رزرو: ${number(due)} تومان\nماندهٔ قابل پرداخت هنگام حضور: ${number(balance)} تومان`:"")+
       (kind==="study"?"\nتداخل این میز هنگام ثبت و تأیید بررسی می‌شود؛ تأیید نهایی با اپراتور است.":"");
   };
   const showArt=window.jaheshGameArt||{icon:()=>"",tone:()=>"#9d174d"};
@@ -698,7 +850,7 @@
       mode.textContent=row.payment_mode==="none"?"بدون پیش‌پرداخت":
         row.payment_mode==="full"?"پرداخت کامل":"بیعانه "+digits.format(row.deposit_percent||0)+"٪";
       chips.append(mode);body.append(chips);card.append(art,body);
-      card.onclick=()=>{if(busy||pending)return;node("resource").value=String(row.id);enforceGamenetDuration(true);estimate();paintShows();};
+      card.onclick=()=>{if(busy||pending)return;node("resource").value=String(row.id);enforceGamenetDuration(true);enforceMinGuests(true);estimate();paintShows();};
       return card;
     }));
   };
@@ -902,6 +1054,13 @@
     });
     node("resource").replaceChildren(...options);
     if(node("kind").value==="cinema"&&selectedShowId)node("resource").value=options.some(option=>String(option.value)===String(selectedShowId))?String(selectedShowId):"";
+    if(node("kind").value==="gamenet"&&preferredDevice){
+      const match=catalog.resources.find(row=>row.kind==="gamenet"&&row.device_type===preferredDevice);
+      if(match)node("resource").value=String(match.id);
+      preferredDevice=null;
+    }
+    enforceGamenetDuration(true);
+    enforceMinGuests(true);
     selectSeats();estimate();
     clearAvailability();
     renderShows();
@@ -1123,7 +1282,7 @@
   };
   node("retry").onclick=()=>{if(pending&&!busy)execute();};
   node("kind").onchange=()=>{enforceGamenetDuration(true);selectResources();};
-  node("resource").addEventListener("change",()=>{selectSeats();paintShows();maybeLoadQuiz();});
+  node("resource").addEventListener("change",()=>{enforceMinGuests(true);selectSeats();paintShows();maybeLoadQuiz();});
   for(const key of ["resource","date","time","minutes","quantity","age"])node(key).addEventListener("change",estimate);
   node("age").addEventListener("input",()=>{const row=resource();node("age-group").textContent=row&&row.kind==="contest"?contestAgeHint(row):"";});
   node("quantity").addEventListener("change",()=>{if(["cafe","venue"].includes(resource()?.kind))clearAvailability();estimate();});
@@ -1423,4 +1582,13 @@
   };
   if(typeof jalaliPickerScan==="function")jalaliPickerScan(container);
   if(selectedShowId)node("load").onclick();
+  paintGuideIndex();
+  const guideIndexBox=node("guide-index");
+  if(guideIndexBox){
+    guideIndexBox.addEventListener("toggle",()=>{
+      if(!guideIndexBox.open)return;
+      if(!gameProgramLoaded)void loadGameProgram();
+      if(!cafeProgramLoaded)void loadCafeProgram();
+    });
+  }
 })();

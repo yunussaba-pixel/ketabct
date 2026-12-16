@@ -156,8 +156,17 @@
 .tournament-report h4{margin:0;font-size:calc(13px * var(--font-scale,1));color:var(--public-ink)}
 .tournament-report p{margin:0;color:var(--public-muted);font-size:calc(12px * var(--font-scale,1));line-height:1.9}
 .tournament-empty{margin:0;color:var(--public-muted);font-size:calc(12px * var(--font-scale,1))}
+/* --- کارت‌های کلاس‌ها و کارگاه‌ها --- */
+#public-classes-list.tournament-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:14px;align-items:start}
+.class-card{--kind-tone:#64518d}
+.class-poster{width:100%;max-height:320px;object-fit:cover;border-radius:16px;border:1px solid var(--public-line)}
+.class-registration{display:grid;gap:8px}
+.class-registration input{border:1px solid var(--public-line);border-radius:13px;padding:11px;background:#fff;
+  color:var(--public-ink);min-height:44px}
+.class-registration-status{margin:0;color:var(--public-muted);font-size:calc(12px * var(--font-scale,1));line-height:1.9}
 @media(max-width:520px){.show-grid{grid-template-columns:1fr}
-  #public-tournaments-list.tournament-grid{grid-template-columns:1fr}}
+  #public-tournaments-list.tournament-grid,#public-classes-list.tournament-grid{grid-template-columns:1fr}}
 
 /* --- کارت‌های کتاب در فهرست کتابخانه --- */
 .library-browse-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));
