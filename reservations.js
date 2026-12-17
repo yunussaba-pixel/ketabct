@@ -1322,7 +1322,7 @@
   };
   const libraryPanel=document.createElement("section");
   libraryPanel.hidden=true;libraryPanel.className="reservation-panel";
-  libraryPanel.innerHTML='<h3>کتابخانه شهدای محمودآباد</h3><form id="reservation-library-search"><label>عنوان کتاب، نویسنده، موضوع یا شابک<input id="reservation-library-query" type="search" maxlength="200" autocomplete="off"></label><button id="reservation-library-search-button" type="submit" class="secondary">جست‌وجوی کتاب‌های این کتابخانه</button></form><p id="reservation-library-catalog-status" role="status" aria-live="polite"></p><div id="reservation-library-books"></div><button id="reservation-library-more" type="button" class="secondary" hidden>نتایج بیشتر</button><h3>عضویت و امانت‌های من</h3><button id="reservation-library-load" type="button" class="secondary">دریافت وضعیت من</button><p id="reservation-library-status" role="status" aria-live="polite"></p><div id="reservation-library-loans"></div>';
+  libraryPanel.innerHTML='<h3>کتابخانه شهدای محمودآباد</h3><form id="reservation-library-search"><label>عنوان کتاب، نویسنده، موضوع یا شابک<input id="reservation-library-query" type="search" maxlength="200" autocomplete="off"></label><button id="reservation-library-search-button" type="submit" class="secondary">جست‌وجوی کتاب‌های این کتابخانه</button></form><p id="reservation-library-catalog-status" role="status" aria-live="polite"></p><div id="reservation-library-books"></div><button id="reservation-library-more" type="button" class="secondary" hidden>نتایج بیشتر</button><h3>عضویت و امانت‌های من</h3><button id="reservation-library-load" type="button" class="secondary">دریافت وضعیت من</button><button id="reservation-library-activity" type="button" class="secondary">کارکردهای من</button><p id="reservation-library-status" role="status" aria-live="polite"></p><div id="reservation-library-activity-result" aria-live="polite"></div><div id="reservation-library-loans"></div>';
   document.getElementById("service-dialog")?.append(libraryPanel);
   let libraryRevision=0,libraryBusy=false,libraryResumeAfterLogin=false;
   const hasLibrarySession=()=>window.JaheshPublic
@@ -1420,14 +1420,14 @@
     libraryRevision++;libraryPanel.hidden=event.detail?.service!=="library";
     clearLibrarySearch();
     document.getElementById("service-dialog")?.classList.toggle("library-service-open",!libraryPanel.hidden);
-    node("library-loans").replaceChildren();node("library-status").textContent="اطلاعات فقط برای صاحب حساب معتبر و پرونده متصل کتابخانه نمایش داده می‌شود؛ ورود وب هم قابل استفاده است.";
+    node("library-loans").replaceChildren();node("library-activity-result")?.replaceChildren();node("library-status").textContent="اطلاعات فقط برای صاحب حساب معتبر و پرونده متصل کتابخانه نمایش داده می‌شود؛ ورود وب هم قابل استفاده است.";
     node("library-load").textContent=hasLibrarySession()?"تازه‌سازی عضویت و امانت‌های من":"ورود و مشاهده امانت‌های من";
     if(!libraryPanel.hidden&&hasLibrarySession())node("library-load").onclick();
   });
   document.getElementById("service-dialog")?.addEventListener("close",()=>{
     stopRenewalTracking();
     clearTicketUrls();
-    libraryRevision++;node("library-loans").replaceChildren();node("library-status").textContent="";
+    libraryRevision++;node("library-loans").replaceChildren();node("library-activity-result")?.replaceChildren();node("library-status").textContent="";
     clearLibrarySearch();
   });
   node("library-load").onclick=async(event)=>{
@@ -1513,6 +1513,7 @@
         if(!result.fresh)return;
       }
       if(!waiting)libraryRefreshAttempts=0;
+      if(result.activity)renderLibraryActivity(result.activity,++libraryActivityRevision);
       const fine=result.financial?.unpaid_fines_rial;
       node("library-status").textContent+=" · "+(Number.isSafeInteger(fine)?"جریمهٔ پرداخت‌نشده: "+number(fine)+" ریال":"مبلغ جریمه در پاسخ رسمی مشخص نشده است.");
       if(result.loan_policy){
@@ -1580,6 +1581,71 @@
     }
     finally{libraryBusy=false;node("library-load").disabled=false;}
   };
+  let libraryActivityRevision=0,libraryActivityBusy=false;
+  const activityBehaviorClass=behavior=>({
+    early:"activity-good",on_time:"activity-good",late:"activity-late",
+    active:"activity-neutral",active_overdue:"activity-late",
+    renewed:"activity-neutral",cancelled:"activity-neutral"}[behavior]||"activity-neutral");
+  const renderLibraryActivity=(result,revision)=>{
+    const box=node("library-activity-result");
+    if(!box||revision!==libraryActivityRevision)return;
+    box.replaceChildren();
+    if(!result.available){
+      text(box,"p",result.notice||result.action||"برای مشاهدهٔ کارکرد، ابتدا پروندهٔ کتابخانه را متصل کنید.");
+      return;
+    }
+    const summary=result.summary||{};
+    const head=document.createElement("article");head.className="reservation-result";
+    text(head,"h4","کارکردهای من");
+    text(head,"p","وضعیت رفتاری: "+(summary.behavior_label||"—"));
+    text(head,"p","کل امانت‌ها: "+number(summary.total_loans||0)+
+      " · در امانت: "+number(summary.currently_borrowed||0)+
+      " · بازگردانده: "+number(summary.returned||0));
+    text(head,"p","به‌موقع: "+number((summary.on_time||0)+(summary.early||0))+
+      " · زودتر: "+number(summary.early||0)+
+      " · با تأخیر: "+number(summary.late||0)+
+      " · دیرکرد جاری: "+number(summary.active_overdue||0));
+    if(summary.total_overdue_days)text(head,"p","مجموع روزهای دیرکرد: "+number(summary.total_overdue_days)+" روز");
+    if(summary.total_fine_rial)text(head,"p","مجموع جریمهٔ ثبت‌شده: "+number(summary.total_fine_rial)+" ریال");
+    if(result.captured_at&&Number.isFinite(Date.parse(result.captured_at)))
+      text(head,"p","آخرین دریافت از سامانه: "+date(result.captured_at));
+    if(result.notice)text(head,"p",result.notice);
+    box.append(head);
+    const rows=Array.isArray(result.loans)?result.loans:[];
+    if(!rows.length){text(box,"p","هنوز امانتی برای این پرونده ثبت نشده است.");return;}
+    for(const row of rows){
+      const card=document.createElement("article");card.className="reservation-result";
+      text(card,"h4",row.book||"کتاب");
+      if(row.barcode)text(card,"p","بارکد: "+row.barcode);
+      if(row.loan_date)text(card,"p","تاریخ امانت: "+libraryDate(row.loan_date));
+      if(row.due_date)text(card,"p","سررسید: "+libraryDate(row.due_date));
+      if(row.returned_at&&Number.isFinite(Date.parse(row.returned_at)))
+        text(card,"p","تاریخ بازگشت: "+date(row.returned_at));
+      const badge=text(card,"p",row.behavior_label||row.status_label||"");
+      badge.className=activityBehaviorClass(row.behavior);
+      if(row.overdue_days)text(card,"p","دیرکرد: "+number(row.overdue_days)+" روز");
+      if(row.fine_rial)text(card,"p","جریمهٔ ثبت‌شده: "+number(row.fine_rial)+" ریال");
+      box.append(card);
+    }
+  };
+  const loadLibraryActivity=async(automatic=false)=>{
+    if(libraryActivityBusy)return;
+    if(!hasLibrarySession()){
+      if(!automatic){try{identity();}catch(error){node("library-status").textContent=error.message;}}
+      return;
+    }
+    libraryActivityBusy=true;
+    const revision=++libraryActivityRevision;
+    const box=node("library-activity-result");
+    if(box&&!automatic)box.textContent="در حال دریافت کارکردهای شما…";
+    try{
+      const result=await call("library/activity");
+      renderLibraryActivity(result,revision);
+    }catch(error){
+      if(revision===libraryActivityRevision&&box)box.textContent="دریافت کارکردها ممکن نشد: "+error.message;
+    }finally{libraryActivityBusy=false;}
+  };
+  node("library-activity").onclick=()=>loadLibraryActivity(false);
   if(typeof jalaliPickerScan==="function")jalaliPickerScan(container);
   if(selectedShowId)node("load").onclick();
   paintGuideIndex();

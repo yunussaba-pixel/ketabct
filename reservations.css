@@ -84,3 +84,6 @@
 .contests-card{display:grid;gap:4px;padding:14px;border:1px solid var(--public-line);border-radius:16px;background:var(--public-surface,#fff)}
 .contests-card p{margin:0;line-height:1.9;overflow-wrap:anywhere}
 .contests-card strong{font-size:1.05rem;color:var(--public-ink)}
+.activity-good{color:#1c7a4a;font-weight:700}
+.activity-late{color:#b3261e;font-weight:700}
+.activity-neutral{color:#5a6470;font-weight:700}
