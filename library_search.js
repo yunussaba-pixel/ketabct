@@ -69,7 +69,7 @@
     try{
       const endpoint=await connectionEndpoint();
       if(current!==revision)return;
-      if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw new Error("نشانی معتبر مرکز در دسترس نیست.");
+      if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی معتبر مرکز در دسترس نیست.");
       root=endpoint.slice(0,-8);
       const job=await request("/library/search",event.detail);
       if(current!==revision)return;

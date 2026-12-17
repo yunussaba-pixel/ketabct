@@ -46,7 +46,7 @@
   const call = async (path, payload) => {
     if(payload&&window.JaheshPublic)return window.JaheshPublic.call(path,payload);
     const endpoint = await connectionEndpoint();
-    if (!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint)) {
+    if (!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint)) {
       throw new Error("نشانی معتبر مرکز در دسترس نیست؛ اطلاعات ارسال نشد.");
     }
     const response = await fetch(endpoint.slice(0, -8) + path, {

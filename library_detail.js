@@ -15,7 +15,7 @@
   const endpoint=async()=>{
     if(typeof connectionEndpoint!=="function")throw new Error("اتصال مرکز در دسترس نیست.");
     const value=await connectionEndpoint();
-    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(value))
+    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(value))
       throw new Error("نشانی امن مرکز در دسترس نیست.");
     return value.slice(0,-8);
   };

@@ -204,7 +204,7 @@
     centreCheckedAt=Date.now();
     try{
       const endpoint=await connectionEndpoint();
-      centreOnline=/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint);
+      centreOnline=/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint);
     }catch{centreOnline=false;}
     if(!centreOnline&&!status.textContent)status.textContent="دستیار آنلاین مرکز در این لحظه در دسترس نیست؛ «راهنمای سریع» محلی کار می‌کند و خدمات از بخش‌های همین صفحه باز است.";
   };
@@ -228,7 +228,7 @@
       const headers={"Content-Type":"application/json"};
       if(publicSite){
         const endpoint=await connectionEndpoint();
-        if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
+        if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
         base=endpoint.slice(0,-8);
       }else{
         headers["X-Jahesh-Request"]="1";
@@ -243,7 +243,7 @@
         if(publicSite&&[502,503,504].includes(response.status)){
           await new Promise(resolve=>setTimeout(resolve,1200));
           const endpoint=await connectionEndpoint();
-          if(/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint)){
+          if(/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint)){
             base=endpoint.slice(0,-8);
             response=await deliver();
           }
@@ -252,7 +252,7 @@
         if(!publicSite)throw error;
         await new Promise(resolve=>setTimeout(resolve,1200));
         const endpoint=await connectionEndpoint();
-        if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw error;
+        if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw error;
         base=endpoint.slice(0,-8);
         response=await deliver();
       }

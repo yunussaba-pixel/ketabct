@@ -74,7 +74,7 @@
   const readProgram=async path=>{
     if(typeof jaheshPreviewRead==="function")return jaheshPreviewRead(path);
     const endpoint=await connectionEndpoint();
-    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw new Error();
+    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error();
     const response=await fetch(endpoint.slice(0,-8)+"/"+path,{credentials:"omit",redirect:"error",cache:"no-store",
       ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(20000)}:{})});
     if(!response.ok)throw new Error();
@@ -327,7 +327,7 @@
   const call=async(path,payload={})=>{
     if(window.JaheshPublic)return window.JaheshPublic.call("/reservations/"+path,payload);
     const raw=identity(),endpoint=await connectionEndpoint();
-    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
+    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
     let response;
     try{
       response=await fetch(endpoint.slice(0,-8)+"/reservations/"+path,{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
@@ -922,9 +922,12 @@
   };
   const quizPanel=node("quiz-panel"),quizBody=node("quiz-body"),quizStatus=node("quiz-status");
   let quiz={id:null,data:null,busy:false,requestId:null};
-  const clearQuiz=()=>{quiz={id:null,data:null,busy:false,requestId:null};quizPanel.hidden=true;quizBody.replaceChildren();quizStatus.textContent="";};
+  let quizTimer=null;
+  const stopQuizTimer=()=>{if(quizTimer){clearInterval(quizTimer);quizTimer=null;}};
+  const clearQuiz=()=>{stopQuizTimer();quiz={id:null,data:null,busy:false,requestId:null};quizPanel.hidden=true;quizBody.replaceChildren();quizStatus.textContent="";};
   const quizStatusLabel=status=>status==="graded"?"تصحیح‌شده":status==="pending"?"در انتظار تصحیح تشریحی":status||"ثبت‌شده";
   const renderQuiz=()=>{
+    stopQuizTimer();
     const data=quiz.data;quizBody.replaceChildren();
     if(!data||!data.quiz){quizStatus.textContent=(data&&data.message)||"برگهٔ سؤال این مسابقه هنوز تعریف نشده است.";return;}
     if(data.awards&&data.awards.length){
@@ -947,10 +950,15 @@
       return;
     }
     if(!data.web_allowed){quizStatus.textContent="ارسال پاسخ از وب‌اپ برای این مسابقه فعال نیست؛ از مسیر اعلام‌شدهٔ مرکز پاسخ دهید.";return;}
-    const deadlineAt=data.answer_deadline?new Date(data.answer_deadline).getTime():null;
+    if(data.attempt_error&&!data.attempt){quizStatus.textContent=data.attempt_error;return;}
+    const deadlineAt=data.expires_at?new Date(data.expires_at).getTime():(data.answer_deadline?new Date(data.answer_deadline).getTime():null);
     const expired=deadlineAt!==null&&Number.isFinite(deadlineAt)&&Date.now()>deadlineAt;
     const intro=document.createElement("p");
-    intro.textContent=(data.instructions||"")+"\nمهلت پاسخ: "+date(data.answer_deadline)+(expired?" · مهلت پاسخ گذشته است.":"");
+    const countdown=document.createElement("span");countdown.id="quiz-countdown";
+    intro.textContent=(data.instructions||"")+"\nمهلت پاسخ: "+date(data.expires_at||data.answer_deadline)+(expired?" · مهلت پاسخ گذشته است.":"");
+    if(data.timer_minutes&&deadlineAt!==null&&Number.isFinite(deadlineAt)){
+      intro.append(" · زمان باقی‌مانده: ",countdown);
+    }
     quizBody.append(intro);
     const controls=[];
     (data.questions||[]).forEach((question,index)=>{
@@ -978,6 +986,21 @@
     const submit=document.createElement("button");submit.type="button";submit.className="primary";
     submit.textContent="ارسال نهایی برگهٔ پاسخ";submit.disabled=expired;
     const result=document.createElement("p");result.setAttribute("role","status");result.setAttribute("aria-live","polite");
+    const refreshCountdown=()=>{
+      if(!data.timer_minutes||deadlineAt===null||!Number.isFinite(deadlineAt))return;
+      const left=Math.max(0,Math.floor((deadlineAt-Date.now())/1000));
+      const minutes=String(Math.floor(left/60)).padStart(2,"0"),seconds=String(left%60).padStart(2,"0");
+      countdown.textContent=number(minutes)+":"+number(seconds);
+      if(left<=0&&!expired){
+        controls.forEach(control=>{control.disabled=true;});consent.disabled=true;submit.disabled=true;
+        result.textContent="زمان آزمون به پایان رسید؛ پاسخ دیرتر پذیرفته نمی‌شود.";
+        stopQuizTimer();
+      }
+    };
+    refreshCountdown();
+    if(data.timer_minutes&&deadlineAt!==null&&Number.isFinite(deadlineAt)&&Date.now()<deadlineAt){
+      quizTimer=setInterval(refreshCountdown,1000);
+    }
     submit.onclick=async()=>{
       if(quiz.busy)return;
       if(!consent.checked){result.textContent="برای ارسال، تأیید نهایی بودن پاسخ را علامت بزنید.";return;}

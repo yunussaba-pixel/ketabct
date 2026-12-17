@@ -128,7 +128,7 @@
     if(typeof navigator!=="undefined"&&navigator.onLine===false)throw Object.assign(new Error("اینترنت قطع است؛ درخواست ارسال نشد. پس از اتصال دوباره تلاش کن."),{offline:true});
     const raw=account?"":identity().init_data||"";
     const endpoint=await connectionEndpoint();
-    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز آماده نیست؛ اطلاعات ارسال نشد.");
+    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز آماده نیست؛ اطلاعات ارسال نشد.");
     const body={...payload};delete body.init_data;
     if(raw)body.init_data=raw;
     const headers={"Content-Type":"application/json"};

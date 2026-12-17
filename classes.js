@@ -15,7 +15,7 @@
     return node;
   };
   const preview = () => typeof jaheshPreviewRead === "function";
-  const secure = endpoint => /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com)\/connect$/.test(endpoint);
+  const secure = endpoint => /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint);
   const timeout = () => (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
     ? { signal: AbortSignal.timeout(20000) } : {});
   async function base() {
