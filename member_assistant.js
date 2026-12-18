@@ -81,7 +81,7 @@
       approval="";accepted.disabled=true;
       parent.querySelectorAll("button").forEach(item=>{item.onclick=null;item.disabled=true;});
       const row=result.result;
-      text(parent,"p",result.operation==="renew"?row.notice||row.message||"درخواست تمدید ثبت شد؛ سررسید رسمی را در بخش کتابخانه پیگیری کن.":`${row.reservation_confirmed?"رزرو قطعی تأیید شد":"درخواست ثبت شد؛ هنوز رزرو قطعی نیست"} · کد پیگیری: ${row.code} · ${row.status_label}`);
+      text(parent,"p",result.operation==="renew"?(row.public_reply||row.notice||row.message||"درخواست تمدید ثبت شد؛ سررسید رسمی را در بخش کتابخانه پیگیری کن.")+" · کد پیگیری: "+(row.request_key||row.code||"")+(row.renewal_confirmed&&row.due_date?" · سررسید تازه: "+moment(row.due_date):""):`${row.reservation_confirmed?"رزرو قطعی تأیید شد":"درخواست ثبت شد؛ هنوز رزرو قطعی نیست"} · کد پیگیری: ${row.code} · ${row.status_label}`);
       if(row.payment_authorized&&row.amount>0){
         text(parent,"p",`مبلغ قابل پرداخت: ${money(row.amount)} · مهلت: ${moment(row.expires_at)}`);
         if(row.card_number){

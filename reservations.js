@@ -1541,7 +1541,7 @@
       node("library-status").textContent+=" · "+(Number.isSafeInteger(fine)?"جریمهٔ پرداخت‌نشده: "+number(fine)+" ریال":"مبلغ جریمه در پاسخ رسمی مشخص نشده است.");
       if(result.loan_policy){
         const policy=result.loan_policy;
-        text(node("library-loans"),"p",`مدت معمول امانت: ${number(policy.loan_days)} روز. تمدید پیشنهادی: ${number(policy.renewal_days)} روز. امکان تمدید هر کتاب را سامانه کتابخانه مرکزی اصفهان هنگام درخواست بررسی می‌کند.`);
+        text(node("library-loans"),"p",`مدت معمول امانت: ${number(policy.loan_days)} روز. تمدید پیشنهادی: ${number(policy.renewal_days)} روز. امکان تمدید از ${number(policy.renewal_window_days_before_due||2)} روز پیش از تاریخ بازگشت کتاب (سررسید) فعال می‌شود؛ پس از آن نیز تا زمانی که جریمه از حد مجاز (${number(policy.renewal_fine_limit_toman||24000)} تومان) بیشتر نشود، تمدید ممکن است. بررسی نهایی را سامانه کتابخانه مرکزی اصفهان هنگام درخواست انجام می‌دهد.`);
       }
       if(!result.loans.length)text(node("library-loans"),"p","در آخرین اطلاعات معتبر، امانتی ثبت نشده است.");
       for(const loan of result.loans){
