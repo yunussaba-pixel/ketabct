@@ -87,13 +87,25 @@
     document.getElementById("dialog-symbol").setAttribute("href", "#" + service.icon);
     document.getElementById("dialog-art").className = service.theme;
     document.getElementById("dialog-booking").hidden = !service.booking;
+    const venueButton = document.getElementById("dialog-venue");
+    if (venueButton) {
+      venueButton.hidden = key !== "games";
+      venueButton.onclick = () => {
+        dialog.close();
+        openService("venue", document.querySelector('[data-service="games"]'));
+      };
+    }
     document.getElementById("dialog-features").replaceChildren(...service.features.map(text => {
       const item = document.createElement("li");
       item.textContent = text;
       return item;
     }));
     dialog.showModal();
-    const requests=document.getElementById("service-requests-panel");if(requests){dialog.append(requests);requests.hidden=false;}
+    const requests=document.getElementById("service-requests-panel");
+    if(requests){
+      if(service.booking){dialog.append(requests);requests.hidden=false;}
+      else{requests.hidden=true;}
+    }
     const requestSection=document.getElementById("request-section");if(requestSection){requestSection.value=key;requestSection.disabled=true;}
     document.dispatchEvent(new CustomEvent("jahesh-service-open",{detail:{service:key}}));
     setDesignScope(key);

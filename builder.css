@@ -7,3 +7,11 @@ html[data-home-design-theme] body{background:var(--home-background,#f5eef1);colo
 .managed-builder-content img{max-width:100%;height:auto}
 @font-face{font-family:Vazirmatn;src:url("./Vazirmatn-Regular.ttf") format("truetype");font-weight:100 500;font-display:swap}
 @font-face{font-family:Vazirmatn;src:url("./Vazirmatn-Bold.ttf") format("truetype");font-weight:600 900;font-display:swap}
+
+.managed-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.managed-gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;margin:0;border:1px solid rgba(0,0,0,.06)}
+.managed-faq{display:grid;gap:8px;margin:12px 0}
+.managed-faq details{background:var(--builder-surface,#fff);border:1px solid rgba(0,0,0,.08);border-radius:14px;padding:10px 14px}
+.managed-faq summary{cursor:pointer;font-weight:700}
+.managed-faq details[open] summary{margin-bottom:6px;color:var(--builder-accent,#177667)}
+.managed-video{width:100%;border-radius:18px;margin:12px 0;background:#000}
