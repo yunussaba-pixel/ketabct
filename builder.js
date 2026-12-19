@@ -20,7 +20,7 @@
       }
       const node=blockNode(block);
       node.dataset.designBlock=String(index);
-      if(["heading","text","button","section"].includes(block.type))node.dataset.designBlockEdit=block.type==="section"?"section":"text";
+      if(["heading","text","button","section"].includes(block.type))node.dataset.designBlockEdit=block.type==="section"?"section":"text";else if(block.type==="list"||block.type==="quote")node.dataset.designBlockEdit=block.type;
       node.style.textAlign=block.align||"right";
       design.styleElement(node,block.style);
       mounts.get(anchor).append(node);
