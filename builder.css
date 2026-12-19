@@ -15,3 +15,9 @@ html[data-home-design-theme] body{background:var(--home-background,#f5eef1);colo
 .managed-faq summary{cursor:pointer;font-weight:700}
 .managed-faq details[open] summary{margin-bottom:6px;color:var(--builder-accent,#177667)}
 .managed-video{width:100%;border-radius:18px;margin:12px 0;background:#000}
+.managed-list{margin:12px 0;padding-inline-start:22px;display:grid;gap:6px;color:var(--builder-text,#193d40)}
+.managed-list li{line-height:1.9}
+.managed-list li::marker{color:var(--builder-accent,#177667)}
+.managed-quote{margin:12px 0;padding:14px 18px;border-inline-start:4px solid var(--builder-accent,#177667);border-radius:14px;background:var(--builder-surface,#fff);box-shadow:0 6px 18px rgba(0,0,0,.05)}
+.managed-quote p{margin:0;font-size:1.05em;line-height:1.9}
+.managed-quote cite{display:block;margin-top:8px;font-style:normal;font-size:.88em;color:var(--builder-accent,#177667);font-weight:700}
