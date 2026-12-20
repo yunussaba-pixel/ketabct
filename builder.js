@@ -10,7 +10,7 @@
     for(const mount of root.querySelectorAll(".managed-builder-content"))mount.remove();
     const mounts=new Map();
     const anchors=design.elements(key);
-    for(const [index,block] of (pages.find(page=>page.id===key)?.blocks||[]).entries()){
+    for(const [index,block] of (pages.find(page=>page.id===key)?.blocks||[]).entries()){if(block.hidden)continue;
       const anchor=anchors.find(item=>item.group==="sections"&&item.id===block.before)?.node;
       if(!mounts.has(anchor)){
         const mount=document.createElement("div");

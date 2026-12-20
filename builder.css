@@ -5,6 +5,7 @@ html[data-home-design-theme] body{background:var(--home-background,#f5eef1);colo
 .managed-builder-content .managed-shape-triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}
 .managed-builder-content .managed-shape{min-inline-size:10px}
 .managed-builder-content img{max-width:100%;height:auto}
+.managed-builder-content p,.managed-builder-content h2,.managed-builder-content h3{white-space:pre-line}
 @font-face{font-family:Vazirmatn;src:url("./Vazirmatn-Regular.ttf") format("truetype");font-weight:100 500;font-display:swap}
 @font-face{font-family:Vazirmatn;src:url("./Vazirmatn-Bold.ttf") format("truetype");font-weight:600 900;font-display:swap}
 

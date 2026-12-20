@@ -43,7 +43,7 @@
   const liveStyles=new WeakMap();
   function styleElement(node,style={}){
     const properties={color:style.color,"background-color":style.background,"font-size":style.font_size&&style.font_size+"px",
-      "font-weight":style.weight,"font-family":style.font,"text-align":style.align,
+      "font-weight":style.weight,"font-family":style.font,"text-align":style.align,"direction":style.dir,
       "inline-size":style.width&&style.width+"%","min-block-size":style.height&&style.height+"px",
       "box-shadow":style.effect==="shadow"?"0 8px 24px #350d2840":style.effect==="none"?"none":null,
       "outline":style.effect==="outline"?"2px solid currentColor":style.effect==="none"?"none":null,
