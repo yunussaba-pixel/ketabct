@@ -64,6 +64,8 @@
   explore.weekSeen=Array.isArray(explore.weekSeen)?explore.weekSeen:[];
   explore.todayKey=typeof explore.todayKey==="string"?explore.todayKey:"";
   explore.todaySeen=Array.isArray(explore.todaySeen)?explore.todaySeen:[];
+  explore.bonusXp=Number.isFinite(explore.bonusXp)?explore.bonusXp:0;
+  explore.checkinDay=typeof explore.checkinDay==="string"?explore.checkinDay:"";
   const dayKey=(date=new Date())=>date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
   const streak=()=>{
     const days=new Set(explore.days);
@@ -317,6 +319,10 @@
     {id:"weekly",label:"چالش‌هفته",icon:"🎯",hint:"۳ بخش را در یک هفته ببین",test:state=>(state.weekSeen||[]).length>=3},
     {id:"yalda",label:"شب یلدا",icon:"🍉",hint:"شب یلدا سر بزن",seasonal:true,test:()=>{const d=new Date();return d.getMonth()===11&&(d.getDate()===20||d.getDate()===21);}},
     {id:"nowruz",label:"عید نوروز",icon:"🌱",hint:"نوروز را در جهش بگذران",seasonal:true,test:()=>{const d=new Date(),m=d.getMonth(),day=d.getDate();return (m===2&&day>=20)||(m===3&&day<=2);}},
+    {id:"allrounder",label:"همه‌فن‌حریف",icon:"🏆",hint:"همهٔ بخش‌ها را ببین",test:state=>Object.keys(SERVICES).every(key=>state.seen.includes(key))},
+    {id:"pro",label:"کاوشگر حرفه‌ای",icon:"🌟",hint:"به سطح ۳ برس",test:()=>levelInfo().level>=3},
+    {id:"streak10",label:"ده روز پیاپی",icon:"💎",hint:"۱۰ روز پیاپی سر بزن",test:()=>streak()>=10},
+    {id:"nightowl",label:"شب‌خوان",icon:"📖",hint:"شب کتابخانه را باز کن",test:state=>{const h=new Date().getHours();return state.seen.includes("library")&&(h>=22||h<5);}},
     {id:"secret",label:"کاشف راز",icon:"🗝",hint:"راز جهش را پیدا کن",secret:true,test:()=>false}
   ];
   const exploreCard=el("section","xp-explore");exploreCard.setAttribute("aria-label","سفر تو در جهش");
@@ -357,7 +363,7 @@
     for(const badge of earned)exploreBadges.append(badgeChip(badge,true));
     if(next)exploreBadges.append(badgeChip(next,false));
     exploreHint.textContent=next?"نشان بعدی: «"+next.label+"» — "+next.hint:"همهٔ نشان‌ها را گرفتی؛ تو یک کاوشگر واقعی جهشی!";
-    renderLevel();renderChallenge();renderDailyChallenge();paintHeatmap();
+    renderLevel();renderChallenge();renderDailyChallenge();renderCheckin();paintHeatmap();
   };
   const evaluateBadges=({announce=true}={})=>{
     const fresh=[];
@@ -399,7 +405,7 @@
     if(!Array.isArray(explore.weekSeen))explore.weekSeen=[];
   };
   const levelName=level=>level<=1?"تازه‌وارد":level===2?"کاوشگر":level===3?"همراه":level===4?"ستاره":"افسانه";
-  const xpTotal=()=>explore.seen.length*10+favorites.length*5+explore.badges.length*20+explore.days.length*3;
+  const xpTotal=()=>explore.seen.length*10+favorites.length*5+explore.badges.length*20+explore.days.length*3+(explore.bonusXp||0);
   const levelInfo=()=>{const xp=xpTotal(),step=50,level=Math.floor(xp/step)+1;return {xp,level,name:levelName(level),into:xp%step,need:step};};
   const levelBox=el("div","xp-level");
   const levelLabel=el("span","xp-level-label");
@@ -494,7 +500,7 @@
     const box=el("div","xp-shortcuts-box");
     box.append(el("h3",null,"میان‌برهای جهش"));
     const list=el("ul","xp-shortcuts-list");
-    for(const [keys,desc] of [["Ctrl + K","جست‌وجوی سریع"],["/","جست‌وجوی سریع"],["?","همین راهنما"],["Esc","بستن پنجره‌ها"],["↑ ↓","جابه‌جایی در فهرست"],["Enter","باز کردن گزینه"]]){const row=el("li");row.append(el("kbd",null,keys),el("span",null,desc));list.append(row);}
+    for(const [keys,desc] of [["Ctrl + K","جست‌وجوی سریع"],["/","جست‌وجوی سریع"],["?","همین راهنما"],["1 – 9","باز کردن سریع خدمات"],["Esc","بستن پنجره‌ها"],["↑ ↓","جابه‌جایی در فهرست"],["Enter","باز کردن گزینه"]]){const row=el("li");row.append(el("kbd",null,keys),el("span",null,desc));list.append(row);}
     const close=el("button","xp-shortcuts-close","بستن");close.type="button";close.addEventListener("click",closeShortcuts);
     box.append(list,close);
     shortcutsDialog.append(box);doc.body.append(shortcutsDialog);
@@ -820,6 +826,71 @@
   };
   paintOccasion();
 
+  /* ---------- ثبت حضور روزانه ---------- */
+  const checkinBtn=el("button","xp-checkin");checkinBtn.type="button";
+  if(exploreHint&&exploreHint.parentNode)exploreHint.parentNode.insertBefore(checkinBtn,levelBox);
+  const renderCheckin=()=>{
+    const done=explore.checkinDay===dayKey();
+    checkinBtn.classList?.toggle?.("is-done",done);
+    checkinBtn.textContent=done?"✓ حضور امروز ثبت شد":"ثبت حضور امروز (+۱۰ امتیاز)";
+  };
+  checkinBtn.addEventListener("click",()=>{
+    if(explore.checkinDay===dayKey()){toast("امروز ثبت کرده‌ای؛ فردا هم سر بزن ✦",{icon:"✓"});return;}
+    explore.checkinDay=dayKey();explore.bonusXp=(explore.bonusXp||0)+10;storage.write(EXPLORE_KEY,explore);
+    renderExplore();toast("حضور امروز ثبت شد! +۱۰ امتیاز ✦",{icon:"✓"});celebrate();chime();
+  });
+
+  /* ---------- آمار من ---------- */
+  let statsDialog=null;
+  const closeStats=()=>{try{if(typeof statsDialog?.close==="function")statsDialog.close();else statsDialog?.removeAttribute?.("open");}catch{}};
+  const buildStats=()=>{
+    if(statsDialog)return statsDialog;
+    statsDialog=doc.createElement("dialog");statsDialog.className="xp-stats";
+    statsDialog.setAttribute("aria-label","آمار من");
+    const box=el("div","xp-stats-box");
+    statsDialog.append(box);doc.body.append(statsDialog);
+    statsDialog.addEventListener("click",event=>{if(event.target===statsDialog)closeStats();});
+    return statsDialog;
+  };
+  const paintStats=()=>{
+    const box=statsDialog.querySelector(".xp-stats-box");
+    box.replaceChildren();
+    const info=levelInfo();
+    const earned=BADGES.filter(badge=>explore.badges.includes(badge.id));
+    const head=el("div","xp-stats-head");
+    const title=el("h3",null,"آمار من");
+    const close=el("button","xp-stats-close","×");close.type="button";close.setAttribute("aria-label","بستن");close.addEventListener("click",closeStats);
+    head.append(title,close);
+    const grid=el("div","xp-stats-grid");
+    const stat=(label,value)=>{const card=el("div","xp-stat");card.append(el("strong",null,value),el("small",null,label));return card;};
+    grid.append(
+      stat("سطح",info.level.toLocaleString("fa-IR")+" · "+info.name),
+      stat("امتیاز",info.xp.toLocaleString("fa-IR")),
+      stat("زنجیره",streak().toLocaleString("fa-IR")+" روز"),
+      stat("روزهای حضور",explore.days.length.toLocaleString("fa-IR")),
+      stat("نشان‌ها",earned.length.toLocaleString("fa-IR")+" از "+BADGES.length.toLocaleString("fa-IR")),
+      stat("بخش‌های دیده‌شده",explore.seen.length.toLocaleString("fa-IR"))
+    );
+    box.append(head,grid);
+  };
+  const openStats=()=>{buildStats();paintStats();try{if(typeof statsDialog.showModal==="function")statsDialog.showModal();else statsDialog.setAttribute("open","");}catch{}};
+  const statsOpen=el("button","xp-ach-open xp-stats-open","آمار من ←");statsOpen.type="button";
+  statsOpen.addEventListener("click",openStats);
+  if(exploreHint&&exploreHint.parentNode)exploreHint.parentNode.insertBefore(statsOpen,checkinBtn);
+
+  /* ---------- میان‌بر عددی ۱ تا ۹ ---------- */
+  doc.addEventListener("keydown",event=>{
+    if(event.ctrlKey||event.metaKey||event.altKey)return;
+    const target=event.target;
+    const typing=target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"||target.isContentEditable);
+    if(typing)return;
+    const key=String(event.key||"");
+    if(key>="1"&&key<="9"){
+      const keys=Object.keys(SERVICES),index=Number(key)-1;
+      if(index<keys.length){event.preventDefault();openService(keys[index]);}
+    }
+  });
+
   /* ---------- جست‌وجوی سریع (فرمان‌نما) ---------- */
   let palette=null,paletteInput=null,paletteList=null,paletteButtons=[],paletteItems=[],activeIndex=0,paletteQuery="";
   const share=async()=>{
@@ -843,6 +914,7 @@
     list.push({group:"ابزارها",label:"خاطره‌های من",note:"تاریخچهٔ فعالیت",icon:"calendar",run:openHistory});
     list.push({group:"ابزارها",label:"چرخ پیشنهاد",note:"یک انتخاب شانسی",icon:"game",run:openWheel});
     list.push({group:"ابزارها",label:"دستاوردهای من",note:"همهٔ نشان‌ها",icon:"star",run:openAchievements});
+    list.push({group:"ابزارها",label:"آمار من",note:"سطح، زنجیره و نشان‌ها",icon:"calendar",run:openStats});
     list.push({group:"ابزارها",label:"اشتراک‌گذاری جهش",note:"کپی یا ارسال لینک",icon:"message",run:share});
     list.push({group:"ارتباط",label:"کانال ایتای مرکز",note:"خبرها و اطلاعیه‌ها",icon:"message",run:()=>{
       const link=doc.createElement("a");link.href="https://eitaa.com/ketabct";link.target="_blank";link.rel="noopener noreferrer";
@@ -1078,7 +1150,7 @@
 
   window.JaheshExperience=Object.freeze({
     openPalette,closePalette,toast,celebrate,openTour,closeTour,normalize,toggleFavorite,
-    openShortcuts,surprise,openDecide,openHistory,openWheel,spinWheel,openAchievements,level:()=>levelInfo(),
+    openShortcuts,surprise,openDecide,openHistory,openWheel,spinWheel,openAchievements,openStats,level:()=>levelInfo(),
     history:()=>history.slice(),
     daily:()=>({pick:dailyPick,text:dailyText.textContent}),
     favorites:()=>favorites.slice(),
