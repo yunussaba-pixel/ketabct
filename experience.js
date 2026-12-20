@@ -51,7 +51,7 @@
 
   const FAV_KEY="jahesh-xp-favorites",EXPLORE_KEY="jahesh-xp-explore",LAST_KEY="jahesh-xp-last",
     TOUR_KEY="jahesh-xp-tour",WELCOME_KEY="jahesh-xp-welcome",SOUND_KEY="jahesh-xp-sound",
-    HISTORY_KEY="jahesh-xp-history",VISIT_KEY="jahesh-xp-lastvisit",TASTE_KEY="jahesh-xp-taste";
+    HISTORY_KEY="jahesh-xp-history",VISIT_KEY="jahesh-xp-lastvisit",TASTE_KEY="jahesh-xp-taste",SIMPLE_KEY="jahesh-xp-simple";
   let favorites=storage.read(FAV_KEY,[]);
   if(!Array.isArray(favorites))favorites=[];
   favorites=favorites.filter(key=>Object.hasOwn(SERVICES,key));
@@ -323,6 +323,8 @@
     {id:"pro",label:"کاوشگر حرفه‌ای",icon:"🌟",hint:"به سطح ۳ برس",test:()=>levelInfo().level>=3},
     {id:"streak10",label:"ده روز پیاپی",icon:"💎",hint:"۱۰ روز پیاپی سر بزن",test:()=>streak()>=10},
     {id:"nightowl",label:"شب‌خوان",icon:"📖",hint:"شب کتابخانه را باز کن",test:state=>{const h=new Date().getHours();return state.seen.includes("library")&&(h>=22||h<5);}},
+    {id:"taste",label:"سلیقه‌شناس",icon:"♥",hint:"سلیقه‌ات را در نظرسنجی بگو",test:()=>!!taste},
+    {id:"daily",label:"چالش‌باز",icon:"✅",hint:"چالش امروز را کامل کن",test:state=>(state.todaySeen||[]).length>=2},
     {id:"secret",label:"کاشف راز",icon:"🗝",hint:"راز جهش را پیدا کن",secret:true,test:()=>false}
   ];
   const exploreCard=el("section","xp-explore");exploreCard.setAttribute("aria-label","سفر تو در جهش");
@@ -501,7 +503,7 @@
     const box=el("div","xp-shortcuts-box");
     box.append(el("h3",null,"میان‌برهای جهش"));
     const list=el("ul","xp-shortcuts-list");
-    for(const [keys,desc] of [["Ctrl + K","جست‌وجوی سریع"],["/","جست‌وجوی سریع"],["?","همین راهنما"],["1 – 9","باز کردن سریع خدمات"],["F","تمام‌صفحه"],["Esc","بستن پنجره‌ها"],["↑ ↓","جابه‌جایی در فهرست"],["Enter","باز کردن گزینه"]]){const row=el("li");row.append(el("kbd",null,keys),el("span",null,desc));list.append(row);}
+    for(const [keys,desc] of [["Ctrl + K","جست‌وجوی سریع"],["/","جست‌وجوی سریع"],["?","همین راهنما"],["1 – 9","باز کردن سریع خدمات"],["F","تمام‌صفحه"],["S","نمای ساده"],["Esc","بستن پنجره‌ها"],["↑ ↓","جابه‌جایی در فهرست"],["Enter","باز کردن گزینه"]]){const row=el("li");row.append(el("kbd",null,keys),el("span",null,desc));list.append(row);}
     const close=el("button","xp-shortcuts-close","بستن");close.type="button";close.addEventListener("click",closeShortcuts);
     box.append(list,close);
     shortcutsDialog.append(box);doc.body.append(shortcutsDialog);
@@ -922,7 +924,7 @@
       button.append(iconBox,el("span",null,service.label));
       button.addEventListener("click",()=>{
         taste=key;storage.write(TASTE_KEY,taste);
-        closePoll();renderForyou();
+        closePoll();renderForyou();evaluateBadges();
         toast("سلیقه‌ات ثبت شد: "+service.label+" ✦ پیشنهادهای «برای تو» به‌روز شد.",{icon:"♥",timeout:5200});
         chime();
       });
@@ -947,7 +949,9 @@
     const target=event.target;
     const typing=target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"||target.isContentEditable);
     if(typing)return;
-    if(String(event.key||"").toLowerCase()==="f"){event.preventDefault();toggleFullscreen();}
+    const combo=String(event.key||"").toLowerCase();
+    if(combo==="f"){event.preventDefault();toggleFullscreen();}
+    else if(combo==="s"){event.preventDefault();toggleSimple();}
   });
 
   /* ---------- شمارهٔ میان‌بر روی کارت‌ها ---------- */
@@ -982,6 +986,40 @@
     });
   }
 
+  /* ---------- نمای ساده ---------- */
+  let simple=storage.read(SIMPLE_KEY,false)===true;
+  const applySimple=()=>{doc.documentElement.classList?.toggle?.("xp-simple",simple);};
+  const toggleSimple=()=>{
+    simple=!simple;storage.write(SIMPLE_KEY,simple);applySimple();
+    toast(simple?"نمای ساده روشن شد؛ فقط خدمات اصلی دیده می‌شوند.":"نمای کامل برگشت ✦",{icon:simple?"◻":"✦"});
+  };
+  applySimple();
+
+  /* ---------- حالت جشن فصلی ---------- */
+  const applyFestive=()=>{doc.documentElement.classList?.toggle?.("xp-festive",!!currentOccasion());};
+  applyFestive();
+
+  /* ---------- یادآور بازگشت ---------- */
+  const prevVisit=storage.read(VISIT_KEY,null);
+  let returnGap=0;
+  if(typeof prevVisit==="string"&&prevVisit&&prevVisit!==dayKey()){
+    const prevDate=new Date(prevVisit+"T00:00:00"),nowDate=new Date(dayKey()+"T00:00:00");
+    returnGap=Math.max(1,Math.round((nowDate-prevDate)/86400000));
+  }
+  const returnBanner=el("div","xp-return");returnBanner.hidden=true;
+  const returnText=el("span","xp-return-text");
+  const returnClose=el("button","xp-return-close","×");returnClose.type="button";returnClose.setAttribute("aria-label","بستن");
+  returnBanner.append(returnText,returnClose);
+  placeAfter(returnBanner,hero);
+  const paintReturn=()=>{
+    if(returnGap>=3&&storage.read("jahesh-xp-return-dismissed","")!==dayKey()){
+      returnBanner.hidden=false;
+      returnText.textContent="👋 "+returnGap.toLocaleString("fa-IR")+" روز بود سر نزده بودی؛ خوش برگشتی! یک بخش تازه را امتحان کن.";
+    }else returnBanner.hidden=true;
+  };
+  returnClose.addEventListener("click",()=>{returnBanner.hidden=true;storage.write("jahesh-xp-return-dismissed",dayKey());});
+  paintReturn();
+
   /* ---------- جست‌وجوی سریع (فرمان‌نما) ---------- */
   let palette=null,paletteInput=null,paletteList=null,paletteButtons=[],paletteItems=[],activeIndex=0,paletteQuery="";
   const share=async()=>{
@@ -1008,6 +1046,7 @@
     list.push({group:"ابزارها",label:"آمار من",note:"سطح، زنجیره و نشان‌ها",icon:"calendar",run:openStats});
     list.push({group:"ابزارها",label:"سلیقهٔ من",note:"پیشنهادها را دقیق‌تر کن",icon:"star",run:openPoll});
     list.push({group:"ابزارها",label:"تمام‌صفحه",note:"نمایش بدون حاشیه",icon:"home",run:toggleFullscreen});
+    list.push({group:"ابزارها",label:"نمای ساده",note:"فقط خدمات اصلی",icon:"home",run:toggleSimple});
     list.push({group:"ابزارها",label:"اشتراک‌گذاری جهش",note:"کپی یا ارسال لینک",icon:"message",run:share});
     list.push({group:"ارتباط",label:"کانال ایتای مرکز",note:"خبرها و اطلاعیه‌ها",icon:"message",run:()=>{
       const link=doc.createElement("a");link.href="https://eitaa.com/ketabct";link.target="_blank";link.rel="noopener noreferrer";
@@ -1244,7 +1283,7 @@
 
   window.JaheshExperience=Object.freeze({
     openPalette,closePalette,toast,celebrate,openTour,closeTour,normalize,toggleFavorite,
-    openShortcuts,surprise,openDecide,openHistory,openWheel,spinWheel,openAchievements,openStats,openPoll,toggleFullscreen,taste:()=>taste,level:()=>levelInfo(),
+    openShortcuts,surprise,openDecide,openHistory,openWheel,spinWheel,openAchievements,openStats,openPoll,toggleFullscreen,toggleSimple,taste:()=>taste,simple:()=>simple,level:()=>levelInfo(),
     history:()=>history.slice(),
     daily:()=>({pick:dailyPick,text:dailyText.textContent}),
     favorites:()=>favorites.slice(),

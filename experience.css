@@ -503,3 +503,22 @@ dialog.xp-poll::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b11) 
   min-width:22px;height:22px;padding:0 5px;border-radius:7px;font-size:calc(10px * var(--font-scale,1));font-weight:850;
   background:color-mix(in srgb,var(--theme-surface-2,#fff) 82%,transparent);color:var(--theme-muted,var(--public-muted,#765563));
   border:1px solid var(--theme-line,var(--public-line,#e2c9d2));backdrop-filter:blur(6px);pointer-events:none}
+
+/* --- نمای ساده --- */
+.xp-simple .xp-mood,.xp-simple .xp-foryou,.xp-simple .xp-daily,.xp-simple .xp-occasion,
+.xp-simple .xp-explore,.xp-simple .xp-hero-meta,.xp-simple .xp-return{display:none!important}
+
+/* --- حالت جشن فصلی --- */
+.xp-festive .showcase-hero{box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-gold,#e7b85f) 55%,transparent),
+  0 18px 40px color-mix(in srgb,var(--theme-gold,#e7b85f) 22%,transparent)}
+.xp-festive .xp-occasion{animation:xp-festive-glow 3.2s ease-in-out infinite}
+@keyframes xp-festive-glow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 22px color-mix(in srgb,var(--theme-gold,#e7b85f) 45%,transparent)}}
+
+/* --- یادآور بازگشت --- */
+.xp-return{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:11px 14px;border-radius:16px;
+  border:1px solid color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 40%,var(--theme-line,#e2c9d2));
+  background:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 8%,var(--theme-surface-2,#fff))}
+.xp-return-text{flex:1;min-width:0;font-size:calc(12.5px * var(--font-scale,1));font-weight:750;line-height:1.8;
+  color:var(--theme-ink,var(--public-ink,#27121b))}
+.xp-return-close{flex:none;display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));
+  border-radius:50%;background:transparent;color:var(--theme-muted,var(--public-muted,#765563));font-size:15px;cursor:pointer}
