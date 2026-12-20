@@ -201,3 +201,75 @@ dialog.xp-palette::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b1
   .xp-toast,.xp-tour-card{animation:none}
   .xp-confetti{display:none}
 }
+
+/* --- «برای تو»: پیشنهادهای شخصی --- */
+.xp-foryou{margin:0 0 16px;padding:14px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:20px;
+  background:linear-gradient(160deg,var(--theme-surface-2,#fff),var(--theme-surface-3,#fff7f9));
+  box-shadow:0 8px 22px color-mix(in srgb,var(--theme-deep,#160b11) 8%,transparent)}
+.xp-foryou-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.xp-foryou-head strong{font-size:calc(14px * var(--font-scale,1));font-weight:900;color:var(--theme-ink,var(--public-ink,#27121b))}
+.xp-foryou-head span{font-size:calc(11px * var(--font-scale,1));color:var(--theme-muted,var(--public-muted,#765563))}
+.xp-foryou-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.xp-foryou-card{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:9px 11px;
+  border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:15px;
+  background:var(--theme-surface-2,#fff);color:var(--theme-ink,var(--public-ink,#27121b));cursor:pointer;
+  transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.xp-foryou-card:hover{transform:translateY(-2px);background:var(--theme-soft,var(--public-soft,#fff0f4));
+  border-color:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 45%,var(--theme-line,#e2c9d2))}
+.xp-foryou-card:active{transform:scale(.98)}
+.xp-foryou-icon{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:12px;
+  background:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 13%,var(--theme-surface-2,#fff));
+  color:var(--theme-accent,var(--public-accent,#a5264d))}
+.xp-foryou-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.xp-foryou-text{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.xp-foryou-text strong{font-size:calc(12.5px * var(--font-scale,1));font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xp-foryou-text small{font-size:calc(10.5px * var(--font-scale,1));color:var(--theme-muted,var(--public-muted,#765563));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xp-foryou-go{margin-inline-start:auto;flex:none;color:var(--theme-accent,var(--public-accent,#a5264d));font-size:15px;font-weight:800}
+
+/* --- سطح کاوش --- */
+.xp-level{margin-top:11px}
+.xp-level-label{display:block;margin-bottom:5px;font-size:calc(11.5px * var(--font-scale,1));font-weight:800;color:var(--theme-muted,var(--public-muted,#765563))}
+.xp-level-bar{height:8px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--theme-line,var(--public-line,#e2c9d2)) 70%,transparent)}
+.xp-level-bar i{display:block;height:100%;width:0;border-radius:999px;transition:width .45s cubic-bezier(.2,.7,.2,1);
+  background:linear-gradient(90deg,var(--theme-accent,var(--public-accent,#a5264d)),var(--theme-gold,#e7b85f))}
+
+/* --- چالش هفته --- */
+.xp-challenge{margin-top:11px;padding:10px 12px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:14px;
+  background:var(--theme-surface-2,#fff);transition:border-color .25s ease,background .25s ease}
+.xp-challenge-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.xp-challenge-head strong{font-size:calc(12px * var(--font-scale,1));font-weight:850;color:var(--theme-ink,var(--public-ink,#27121b))}
+.xp-challenge-count{font-size:calc(11px * var(--font-scale,1));font-weight:750;color:var(--theme-muted,var(--public-muted,#765563))}
+.xp-challenge-bar{height:8px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--theme-line,var(--public-line,#e2c9d2)) 70%,transparent)}
+.xp-challenge-bar i{display:block;height:100%;width:0;border-radius:999px;transition:width .45s cubic-bezier(.2,.7,.2,1);
+  background:linear-gradient(90deg,var(--theme-accent,var(--public-accent,#a5264d)),var(--theme-gold,#e7b85f))}
+.xp-challenge.is-done{border-color:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 55%,var(--theme-line,#e2c9d2));
+  background:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 10%,var(--theme-surface-2,#fff))}
+
+/* --- تقویم حضور --- */
+.xp-heatmap-wrap{margin-top:11px}
+.xp-heatmap-title{display:block;margin-bottom:6px;font-size:calc(10.5px * var(--font-scale,1));font-weight:750;color:var(--theme-muted,var(--public-muted,#765563))}
+.xp-heatmap{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.xp-heat-cell{display:block;aspect-ratio:1;border-radius:4px;
+  background:color-mix(in srgb,var(--theme-line,var(--public-line,#e2c9d2)) 65%,transparent)}
+.xp-heat-cell.is-on{background:var(--theme-accent,var(--public-accent,#a5264d));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 35%,transparent)}
+
+/* --- سورپرایز من --- */
+.xp-surprise{border-style:dashed}
+.xp-surprise .xp-surprise-die{font-style:normal;font-size:14px;line-height:1}
+
+/* --- راهنمای میان‌برها --- */
+dialog.xp-shortcuts{position:fixed;inset:0;margin:auto;width:min(360px,calc(100vw - 24px));padding:0;border:0;border-radius:22px;
+  background:transparent;color:var(--theme-ink,var(--public-ink,#27121b));overflow:visible}
+dialog.xp-shortcuts::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b11) 62%,transparent);backdrop-filter:blur(6px)}
+.xp-shortcuts-box{padding:18px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:22px;
+  background:var(--theme-surface,#fffafb);box-shadow:0 24px 60px #0007}
+.xp-shortcuts-box h3{margin:0 0 12px;font-size:calc(15px * var(--font-scale,1));font-weight:900}
+.xp-shortcuts-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.xp-shortcuts-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:calc(12.5px * var(--font-scale,1));
+  color:var(--theme-ink,var(--public-ink,#27121b))}
+.xp-shortcuts-list kbd{font:inherit;font-size:calc(11px * var(--font-scale,1));font-weight:750;direction:ltr;
+  color:var(--theme-muted,var(--public-muted,#765563));border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:8px;padding:3px 8px;
+  background:var(--theme-surface-2,#fff)}
+.xp-shortcuts-close{width:100%;margin-top:14px;min-height:40px;border:0;border-radius:12px;cursor:pointer;font-weight:800;
+  font-size:calc(12.5px * var(--font-scale,1));color:#fff;background:var(--theme-accent,var(--public-accent,#a5264d))}

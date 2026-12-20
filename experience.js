@@ -25,6 +25,11 @@
   };
   const dispatch=(name,detail)=>{try{doc.dispatchEvent(new CustomEvent(name,detail===undefined?undefined:{detail}));}catch{}};
   const raf=typeof requestAnimationFrame==="function"?requestAnimationFrame:callback=>setTimeout(callback,16);
+  const placeAfter=(node,reference)=>{
+    if(!node||!reference)return;
+    if(typeof reference.after==="function"){reference.after(node);return;}
+    if(reference.parentNode)reference.parentNode.insertBefore(node,reference.nextSibling);
+  };
 
   const SERVICES={
     library:{label:"کتابخانه",note:"جست‌وجوی کتاب، امانت و تمدید",icon:"book"},
@@ -54,6 +59,8 @@
   explore.days=Array.isArray(explore.days)?explore.days:[];
   explore.seen=Array.isArray(explore.seen)?explore.seen:[];
   explore.badges=Array.isArray(explore.badges)?explore.badges:[];
+  explore.weekKey=typeof explore.weekKey==="string"?explore.weekKey:"";
+  explore.weekSeen=Array.isArray(explore.weekSeen)?explore.weekSeen:[];
   const dayKey=(date=new Date())=>date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
   const streak=()=>{
     const days=new Set(explore.days);
@@ -205,6 +212,19 @@
     chip.addEventListener("click",()=>openService(key));
     moodChips.append(chip);
   }
+  const surprise=()=>{
+    const keys=Object.keys(SERVICES);
+    const last=storage.read(LAST_KEY,null);
+    const pool=keys.filter(key=>!last||key!==last.key);
+    const choices=pool.length?pool:keys;
+    const pick=choices[Math.floor(Math.random()*choices.length)];
+    toast("امروز برو: "+SERVICES[pick].label+" ✦",{icon:"🎲"});
+    openService(pick);
+  };
+  const surpriseChip=el("button","xp-mood-chip xp-surprise");surpriseChip.type="button";
+  surpriseChip.append(el("i","xp-surprise-die","🎲"),el("span",null,"سورپرایز من"));
+  surpriseChip.addEventListener("click",surprise);
+  moodChips.append(surpriseChip);
   const lastButton=el("button","xp-last");lastButton.type="button";lastButton.hidden=true;
   mood.append(moodHead,moodChips,lastButton);
   const shortcuts=doc.querySelector(".showcase-shortcuts");
@@ -253,7 +273,7 @@
     if(index>=0){favorites.splice(index,1);toast("از نشان‌شده‌ها برداشته شد: "+SERVICES[key].label,{icon:"☆"});}
     else{favorites.push(key);toast("به نشان‌شده‌های تو اضافه شد: "+SERVICES[key].label,{icon:"★"});chime();}
     storage.write(FAV_KEY,favorites);
-    paintStars();renderFavorites();
+    paintStars();renderFavorites();renderForyou();renderExplore();
   };
   const renderFavorites=()=>{
     favList.replaceChildren();
@@ -289,7 +309,9 @@
     {id:"cafe",label:"کافه‌نشین",icon:"☕",hint:"کافه را باز کن",test:state=>state.seen.includes("cafe")},
     {id:"explorer",label:"کاوشگر",icon:"🧭",hint:"۵ بخش را ببین",test:state=>state.seen.length>=5},
     {id:"loyal",label:"همراه وفادار",icon:"🔥",hint:"۳ روز پیاپی سر بزن",test:()=>streak()>=3},
-    {id:"night",label:"ستارهٔ شب",icon:"🌙",hint:"شبانه سر بزن",test:()=>{const hour=new Date().getHours();return hour>=22||hour<5;}}
+    {id:"night",label:"ستارهٔ شب",icon:"🌙",hint:"شبانه سر بزن",test:()=>{const hour=new Date().getHours();return hour>=22||hour<5;}},
+    {id:"weekly",label:"چالش‌هفته",icon:"🎯",hint:"۳ بخش را در یک هفته ببین",test:state=>(state.weekSeen||[]).length>=3},
+    {id:"secret",label:"کاشف راز",icon:"🗝",hint:"راز جهش را پیدا کن",secret:true,test:()=>false}
   ];
   const exploreCard=el("section","xp-explore");exploreCard.setAttribute("aria-label","سفر تو در جهش");
   const exploreHead=el("div","xp-explore-head");
@@ -309,11 +331,13 @@
   }
   const renderExplore=()=>{
     const currentStreak=streak();
+    const visible=BADGES.filter(badge=>!badge.secret);
     const earned=BADGES.filter(badge=>explore.badges.includes(badge.id));
-    const next=BADGES.find(badge=>!explore.badges.includes(badge.id));
+    const earnedVisible=earned.filter(badge=>!badge.secret);
+    const next=visible.find(badge=>!explore.badges.includes(badge.id));
     exploreTitleSmall.textContent=currentStreak>1?currentStreak.toLocaleString("fa-IR")+" روز پیاپی همراه جهش":"امروز اولین روز تو در جهش است";
-    exploreStreak.textContent=earned.length.toLocaleString("fa-IR")+" از "+BADGES.length.toLocaleString("fa-IR")+" نشان";
-    exploreStreak.hidden=earned.length===0;
+    exploreStreak.textContent=earnedVisible.length.toLocaleString("fa-IR")+" از "+visible.length.toLocaleString("fa-IR")+" نشان";
+    exploreStreak.hidden=earnedVisible.length===0;
     exploreBadges.replaceChildren();
     const badgeChip=(badge,isEarned)=>{
       const chip=el("span","xp-badge "+(isEarned?"is-earned":"is-next"));
@@ -327,6 +351,7 @@
     for(const badge of earned)exploreBadges.append(badgeChip(badge,true));
     if(next)exploreBadges.append(badgeChip(next,false));
     exploreHint.textContent=next?"نشان بعدی: «"+next.label+"» — "+next.hint:"همهٔ نشان‌ها را گرفتی؛ تو یک کاوشگر واقعی جهشی!";
+    renderLevel();renderChallenge();paintHeatmap();
   };
   const evaluateBadges=({announce=true}={})=>{
     const fresh=[];
@@ -344,9 +369,147 @@
   const markSeen=key=>{
     if(!key)return;
     if(!explore.seen.includes(key)){explore.seen.push(key);storage.write(EXPLORE_KEY,explore);}
+    ensureWeek();
+    if(!explore.weekSeen.includes(key)){explore.weekSeen.push(key);storage.write(EXPLORE_KEY,explore);}
     evaluateBadges();
     renderExplore();
+    renderForyou();
   };
+
+  /* ---------- هفته، سطح و تجربهٔ کاوش ---------- */
+  const weekKeyOf=(date=new Date())=>{
+    const cursor=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+    const sinceSaturday=(cursor.getDay()+1)%7;
+    cursor.setDate(cursor.getDate()-sinceSaturday);
+    return dayKey(cursor);
+  };
+  const ensureWeek=()=>{
+    const key=weekKeyOf();
+    if(explore.weekKey!==key){explore.weekKey=key;explore.weekSeen=[];storage.write(EXPLORE_KEY,explore);}
+    if(!Array.isArray(explore.weekSeen))explore.weekSeen=[];
+  };
+  const levelName=level=>level<=1?"تازه‌وارد":level===2?"کاوشگر":level===3?"همراه":level===4?"ستاره":"افسانه";
+  const xpTotal=()=>explore.seen.length*10+favorites.length*5+explore.badges.length*20+explore.days.length*3;
+  const levelInfo=()=>{const xp=xpTotal(),step=50,level=Math.floor(xp/step)+1;return {xp,level,name:levelName(level),into:xp%step,need:step};};
+  const levelBox=el("div","xp-level");
+  const levelLabel=el("span","xp-level-label");
+  const levelBar=el("div","xp-level-bar");const levelFill=el("i");levelBar.append(levelFill);
+  levelBox.append(levelLabel,levelBar);
+  if(exploreHint&&exploreHint.parentNode)exploreHint.parentNode.insertBefore(levelBox,exploreHint);
+  const renderLevel=()=>{
+    const info=levelInfo();
+    levelLabel.textContent="سطح "+info.level.toLocaleString("fa-IR")+" · "+info.name+" · "+info.xp.toLocaleString("fa-IR")+" امتیاز";
+    levelFill.style.width=Math.round(info.into/info.need*100)+"%";
+  };
+
+  /* ---------- چالش هفته ---------- */
+  const CHALLENGE_TARGET=3;
+  const challengeBox=el("div","xp-challenge");
+  const challengeHead=el("div","xp-challenge-head");
+  const challengeTitle=el("strong",null,"چالش این هفته");
+  const challengeCount=el("span","xp-challenge-count");
+  challengeHead.append(challengeTitle,challengeCount);
+  const challengeBar=el("div","xp-challenge-bar");const challengeFill=el("i");challengeBar.append(challengeFill);
+  challengeBox.append(challengeHead,challengeBar);
+  if(exploreHint&&exploreHint.parentNode)exploreHint.parentNode.insertBefore(challengeBox,exploreHint);
+  const renderChallenge=()=>{
+    const count=Math.min(CHALLENGE_TARGET,(explore.weekSeen||[]).length);
+    challengeCount.textContent=count.toLocaleString("fa-IR")+" از "+CHALLENGE_TARGET.toLocaleString("fa-IR")+" بخش";
+    challengeFill.style.width=Math.round(count/CHALLENGE_TARGET*100)+"%";
+    challengeBox.classList?.toggle?.("is-done",count>=CHALLENGE_TARGET);
+    challengeTitle.textContent=count>=CHALLENGE_TARGET?"چالش این هفته کامل شد! 🎉":"چالش این هفته";
+  };
+
+  /* ---------- تقویم حضور ۱۲ هفته ---------- */
+  const heatBox=el("div","xp-heatmap-wrap");
+  const heatTitle=el("span","xp-heatmap-title","۱۲ هفتهٔ اخیر");
+  const heatmap=el("div","xp-heatmap");heatmap.setAttribute("aria-label","تقویم حضور ۱۲ هفتهٔ اخیر");
+  heatBox.append(heatTitle,heatmap);
+  if(exploreHint&&exploreHint.parentNode)exploreHint.parentNode.insertBefore(heatBox,exploreHint);
+  const paintHeatmap=()=>{
+    const visited=new Set(explore.days);
+    heatmap.replaceChildren();
+    const today=new Date();
+    for(let offset=83;offset>=0;offset--){
+      const day=new Date(today.getFullYear(),today.getMonth(),today.getDate()-offset);
+      const key=dayKey(day);
+      const cell=el("i","xp-heat-cell"+(visited.has(key)?" is-on":""));
+      cell.title=key;
+      heatmap.append(cell);
+    }
+  };
+
+  /* ---------- «برای تو»: پیشنهادهای شخصی ---------- */
+  const RELATED={library:"contests",games:"tournaments",cinema:"cafe",cafe:"library",space:"classes",classes:"tournaments",tournaments:"games",contests:"library",venue:"games",events:"cinema"};
+  const foryou=el("section","xp-foryou");foryou.setAttribute("aria-label","پیشنهادهای شخصی برای تو");
+  const foryouHead=el("div","xp-foryou-head");
+  foryouHead.append(el("strong",null,"برای تو"),el("span",null,"پیشنهادهای شخصی"));
+  const foryouList=el("div","xp-foryou-list");
+  foryou.append(foryouHead,foryouList);
+  placeAfter(foryou,mood);
+  const recommendations=()=>{
+    const out=[],picked=new Set();
+    const add=(key,reason)=>{if(!key||!Object.hasOwn(SERVICES,key)||picked.has(key))return;picked.add(key);out.push({key,reason});};
+    for(const key of favorites)add(key,"از نشان‌شده‌های تو");
+    const last=storage.read(LAST_KEY,null);
+    if(last&&Object.hasOwn(SERVICES,last.key))add(RELATED[last.key],"چون "+SERVICES[last.key].label+" را دیدی");
+    add(suggestion().key,"پیشنهاد همین ساعت");
+    add("library","همیشه خواندنی");
+    add("games","یک دست بازی");
+    add("cinema","اکران‌های تازه");
+    add("cafe","یک فنجان آرامش");
+    return out.slice(0,4);
+  };
+  const renderForyou=()=>{
+    foryouList.replaceChildren();
+    for(const item of recommendations()){
+      const service=SERVICES[item.key];
+      const card=el("button","xp-foryou-card");card.type="button";
+      const iconBox=el("span","xp-foryou-icon");iconBox.append(icon(service.icon));
+      const textBox=el("span","xp-foryou-text");
+      textBox.append(el("strong",null,service.label),el("small",null,item.reason));
+      card.append(iconBox,textBox,el("span","xp-foryou-go","←"));
+      card.addEventListener("click",()=>openService(item.key));
+      foryouList.append(card);
+    }
+  };
+
+  /* ---------- راهنمای میان‌برها ---------- */
+  let shortcutsDialog=null;
+  const closeShortcuts=()=>{try{if(typeof shortcutsDialog?.close==="function")shortcutsDialog.close();else shortcutsDialog?.removeAttribute?.("open");}catch{}};
+  const buildShortcuts=()=>{
+    if(shortcutsDialog)return shortcutsDialog;
+    shortcutsDialog=doc.createElement("dialog");shortcutsDialog.className="xp-shortcuts";
+    shortcutsDialog.setAttribute("aria-label","راهنمای میان‌برها");
+    const box=el("div","xp-shortcuts-box");
+    box.append(el("h3",null,"میان‌برهای جهش"));
+    const list=el("ul","xp-shortcuts-list");
+    for(const [keys,desc] of [["Ctrl + K","جست‌وجوی سریع"],["/","جست‌وجوی سریع"],["?","همین راهنما"],["Esc","بستن پنجره‌ها"],["↑ ↓","جابه‌جایی در فهرست"],["Enter","باز کردن گزینه"]]){const row=el("li");row.append(el("kbd",null,keys),el("span",null,desc));list.append(row);}
+    const close=el("button","xp-shortcuts-close","بستن");close.type="button";close.addEventListener("click",closeShortcuts);
+    box.append(list,close);
+    shortcutsDialog.append(box);doc.body.append(shortcutsDialog);
+    shortcutsDialog.addEventListener("click",event=>{if(event.target===shortcutsDialog)closeShortcuts();});
+    return shortcutsDialog;
+  };
+  const openShortcuts=()=>{buildShortcuts();try{if(typeof shortcutsDialog.showModal==="function")shortcutsDialog.showModal();else shortcutsDialog.setAttribute("open","");}catch{}};
+
+  /* ---------- تخم‌مرغ عید پاک: راز جهش ---------- */
+  const KONAMI=["arrowup","arrowup","arrowdown","arrowdown","arrowleft","arrowright","arrowleft","arrowright","b","a"];
+  let konamiIndex=0;
+  const awardSecret=()=>{
+    if(explore.badges.includes("secret")){toast("راز جهش را قبلاً کشف کرده‌ای ✦",{icon:"🗝"});return;}
+    explore.badges.push("secret");storage.write(EXPLORE_KEY,explore);
+    renderExplore();toast("راز جهش را کشف کردی! ✦",{icon:"🗝",timeout:6000});celebrate();chime();
+  };
+  doc.addEventListener("keydown",event=>{
+    const key=String(event.key||"").toLowerCase();
+    const target=event.target;
+    const typing=target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"||target.isContentEditable);
+    if(key==="?"&&!typing){event.preventDefault();openShortcuts();return;}
+    if(typing)return;
+    if(key===KONAMI[konamiIndex]){konamiIndex++;if(konamiIndex===KONAMI.length){konamiIndex=0;awardSecret();}}
+    else{konamiIndex=key===KONAMI[0]?1:0;}
+  });
 
   /* ---------- جست‌وجوی سریع (فرمان‌نما) ---------- */
   let palette=null,paletteInput=null,paletteList=null,paletteButtons=[],paletteItems=[],activeIndex=0,paletteQuery="";
@@ -365,6 +528,8 @@
     list.push({group:"ابزارها",label:"دستیار جهش",note:"پرسش دربارهٔ خدمات",icon:"message",run:()=>window.JaheshHost?.open?.()});
     list.push({group:"ابزارها",label:"تغییر پوسته",note:"هفت پوستهٔ آماده",icon:"star",run:()=>window.JaheshTheme?.open?.()});
     list.push({group:"ابزارها",label:"تور آشنایی جهش",note:"چهار قدم کوتاه",icon:"home",run:openTour});
+    list.push({group:"ابزارها",label:"سورپرایز من",note:"یک انتخاب تصادفی",icon:"game",run:surprise});
+    list.push({group:"ابزارها",label:"راهنمای میان‌برها",note:"کلیدهای سریع",icon:"star",run:openShortcuts});
     list.push({group:"ابزارها",label:"اشتراک‌گذاری جهش",note:"کپی یا ارسال لینک",icon:"message",run:share});
     list.push({group:"ارتباط",label:"کانال ایتای مرکز",note:"خبرها و اطلاعیه‌ها",icon:"message",run:()=>{
       const link=doc.createElement("a");link.href="https://eitaa.com/ketabct";link.target="_blank";link.rel="noopener noreferrer";
@@ -574,11 +739,13 @@
   /* ---------- راه‌اندازی ---------- */
   for(const button of doc.querySelectorAll("[data-xp-open-palette]"))button.addEventListener("click",openPalette);
   recordDay();
+  ensureWeek();
   renderLast();
   decorateStars();
   renderFavorites();
   evaluateBadges({announce:false});
   renderExplore();
+  renderForyou();
   if(storage.read(WELCOME_KEY,false)!==true){
     storage.write(WELCOME_KEY,true);
     const timer=setTimeout(()=>toast("به جهش خوش آمدی! تور سریع را ببین تا با امکانات تازه آشنا شوی.",{icon:"✦",action:{label:"شروع تور",run:openTour},timeout:9000}),900);
@@ -587,7 +754,8 @@
 
   window.JaheshExperience=Object.freeze({
     openPalette,closePalette,toast,celebrate,openTour,closeTour,normalize,toggleFavorite,
+    openShortcuts,surprise,level:()=>levelInfo(),
     favorites:()=>favorites.slice(),
-    state:()=>({favorites:favorites.slice(),seen:explore.seen.slice(),days:explore.days.slice(),badges:explore.badges.slice(),streak:streak()})
+    state:()=>({favorites:favorites.slice(),seen:explore.seen.slice(),days:explore.days.slice(),badges:explore.badges.slice(),weekSeen:explore.weekSeen.slice(),streak:streak()})
   });
 })();
