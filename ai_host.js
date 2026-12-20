@@ -174,7 +174,7 @@
       }
       const payload=JSON.stringify({message,visitor_id:visitor,...(requestContext?{context:requestContext}:{}),...(preferAI?{prefer_ai:true}:{})});
       const deliver=()=>fetch(base+"/host/chat",{method:"POST",headers,credentials:"omit",redirect:"error",cache:"no-store",
-        ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(40000)}:{}),
+        ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(90000)}:{}),
         body:payload});
       let response;
       try{
