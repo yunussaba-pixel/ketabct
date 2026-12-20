@@ -41,8 +41,16 @@
     dialog:[["art","نشان خدمت","#dialog-art","sections"],["title","عنوان","#dialog-title","sections",true],["intro","معرفی","#dialog-description","sections",true],["features","امکانات","#dialog-features","sections"],["status","وضعیت","#dialog-state","sections",true]]
   };
   const liveStyles=new WeakMap();
+  const mediaPath=/^\/api\/public-center\/media\/[0-9a-f-]{36}$/;
+  const backgroundUrl=value=>{
+    const text=typeof value==="string"?value:"";
+    if(/^https:\/\//.test(text))return text;
+    if(mediaPath.test(text))return typeof window.JaheshMediaUrl==="function"?window.JaheshMediaUrl(text):location.origin+text;
+    return "";
+  };
   function styleElement(node,style={}){
-    const bgImage=typeof style.bg_image==="string"&&/^https:\/\//.test(style.bg_image)?'url("'+style.bg_image.replace(/["\\\n\r]/g,"")+'")':null;
+    const background=backgroundUrl(style.bg_image);
+    const bgImage=background?'url("'+background.replace(/["\\\n\r]/g,"")+'")':null;
     const properties={color:style.color,"background-color":style.background,"font-size":style.font_size&&style.font_size+"px",
       "font-weight":style.weight,"font-family":style.font,"text-align":style.align,"direction":style.dir,
       "line-height":style.line_height,
