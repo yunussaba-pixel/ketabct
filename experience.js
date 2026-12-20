@@ -50,7 +50,8 @@
   };
 
   const FAV_KEY="jahesh-xp-favorites",EXPLORE_KEY="jahesh-xp-explore",LAST_KEY="jahesh-xp-last",
-    TOUR_KEY="jahesh-xp-tour",WELCOME_KEY="jahesh-xp-welcome",SOUND_KEY="jahesh-xp-sound";
+    TOUR_KEY="jahesh-xp-tour",WELCOME_KEY="jahesh-xp-welcome",SOUND_KEY="jahesh-xp-sound",
+    HISTORY_KEY="jahesh-xp-history",VISIT_KEY="jahesh-xp-lastvisit";
   let favorites=storage.read(FAV_KEY,[]);
   if(!Array.isArray(favorites))favorites=[];
   favorites=favorites.filter(key=>Object.hasOwn(SERVICES,key));
@@ -273,6 +274,7 @@
     if(index>=0){favorites.splice(index,1);toast("از نشان‌شده‌ها برداشته شد: "+SERVICES[key].label,{icon:"☆"});}
     else{favorites.push(key);toast("به نشان‌شده‌های تو اضافه شد: "+SERVICES[key].label,{icon:"★"});chime();}
     storage.write(FAV_KEY,favorites);
+    logEvent("fav",SERVICES[key].label);
     paintStars();renderFavorites();renderForyou();renderExplore();
   };
   const renderFavorites=()=>{
@@ -362,6 +364,7 @@
     }
     if(fresh.length){
       storage.write(EXPLORE_KEY,explore);renderExplore();
+      logEvent("badge",fresh[0].label);
       if(announce){toast("نشان تازه: "+fresh[0].label+" "+fresh[0].icon,{icon:"🏅",timeout:5200});celebrate();chime();}
     }
     return fresh;
@@ -371,6 +374,7 @@
     if(!explore.seen.includes(key)){explore.seen.push(key);storage.write(EXPLORE_KEY,explore);}
     ensureWeek();
     if(!explore.weekSeen.includes(key)){explore.weekSeen.push(key);storage.write(EXPLORE_KEY,explore);}
+    logEvent("visit",SERVICES[key]?.label||key);
     evaluateBadges();
     renderExplore();
     renderForyou();
@@ -511,6 +515,171 @@
     else{konamiIndex=key===KONAMI[0]?1:0;}
   });
 
+  /* ---------- «کارت امروز» ---------- */
+  const DAILY_LINES=[
+    "امروز یک صفحه کتاب، یک قدم به آرامش نزدیک‌تر است.",
+    "بهترین زمان برای شروع، همین حالاست.",
+    "یک بازی خوب، ذهن را تازه می‌کند.",
+    "قرار نیست همیشه بدوی؛ گاهی یک فنجان قهوه هم کافی است.",
+    "کنجکاوی، اولین قدمِ کشف است.",
+    "هر روز یک فرصت تازه برای یادگیری است.",
+    "سکوتِ میز مطالعه، بلندترین صدای رشد است."
+  ];
+  const dayHash=key=>{let hash=0;for(let i=0;i<key.length;i++)hash=(hash*31+key.charCodeAt(i))>>>0;return hash;};
+  const dailyCard=el("section","xp-daily");dailyCard.setAttribute("aria-label","کارت امروز");
+  const dailyHead=el("div","xp-daily-head");
+  dailyHead.append(el("strong",null,"کارت امروز"),el("span",null,"هر روز یک تازه"));
+  const dailyText=el("p","xp-daily-text");
+  const dailyCta=el("button","xp-daily-cta");dailyCta.type="button";
+  let dailyPick="library";
+  dailyCta.addEventListener("click",()=>openService(dailyPick));
+  dailyCard.append(dailyHead,dailyText,dailyCta);
+  placeAfter(dailyCard,hero);
+  const renderDaily=()=>{
+    const key=dayKey(),hash=dayHash(key);
+    dailyText.textContent=DAILY_LINES[hash%DAILY_LINES.length];
+    const keys=Object.keys(SERVICES);
+    dailyPick=keys[(hash>>3)%keys.length];
+    const service=SERVICES[dailyPick];
+    dailyCta.replaceChildren();
+    const iconBox=el("span","xp-daily-icon");iconBox.append(icon(service.icon));
+    dailyCta.append(iconBox,el("span",null,"برو به "+service.label+" ←"));
+  };
+
+  /* ---------- «چی کار کنم؟» تصمیم‌یار ---------- */
+  let decideDialog=null,decideMood=null,decideStep=1;
+  const DECIDE_MOODS=[["energy","سرحال و پرانرژی","⚡"],["calm","آرام و بی‌حوصله","🌿"],["focus","دنبال تمرکز","🎯"],["thrill","دنبال هیجان","🔥"]];
+  const DECIDE_TIMES=[["short","تا نیم ساعت","⏱"],["medium","حدود یک ساعت","🕐"],["long","بیشتر از یک ساعت","🕒"]];
+  const DECIDE_MAP={
+    "energy|short":"games","energy|medium":"games","energy|long":"tournaments",
+    "calm|short":"cafe","calm|medium":"library","calm|long":"cinema",
+    "focus|short":"space","focus|medium":"space","focus|long":"library",
+    "thrill|short":"games","thrill|medium":"cinema","thrill|long":"venue"
+  };
+  const closeDecide=()=>{try{if(typeof decideDialog?.close==="function")decideDialog.close();else decideDialog?.removeAttribute?.("open");}catch{}};
+  const buildDecide=()=>{
+    if(decideDialog)return decideDialog;
+    decideDialog=doc.createElement("dialog");decideDialog.className="xp-decide";
+    decideDialog.setAttribute("aria-label","چی کار کنم؟");
+    const box=el("div","xp-decide-box");
+    decideDialog.append(box);doc.body.append(decideDialog);
+    decideDialog.addEventListener("click",event=>{if(event.target===decideDialog)closeDecide();});
+    return decideDialog;
+  };
+  const paintDecide=()=>{
+    const box=decideDialog.querySelector(".xp-decide-box");
+    box.replaceChildren();
+    const head=el("div","xp-decide-head");
+    const title=el("h3",null,decideStep===1?"الان چه حالی داری؟":"چقدر وقت داری؟");
+    const close=el("button","xp-decide-close","×");close.type="button";close.setAttribute("aria-label","بستن");close.addEventListener("click",closeDecide);
+    head.append(title,close);
+    box.append(head);
+    const options=el("div","xp-decide-options");
+    const list=decideStep===1?DECIDE_MOODS:DECIDE_TIMES;
+    for(const [value,label,emoji] of list){
+      const button=el("button","xp-decide-option");button.type="button";
+      button.append(el("i",null,emoji),el("span",null,label));
+      button.addEventListener("click",()=>{
+        if(decideStep===1){decideMood=value;decideStep=2;paintDecide();}
+        else{showDecideResult(decideMood,value);}
+      });
+      options.append(button);
+    }
+    box.append(options);
+    if(decideStep===2){
+      const back=el("button","xp-decide-back","→ سؤال قبلی");back.type="button";
+      back.addEventListener("click",()=>{decideStep=1;paintDecide();});
+      box.append(back);
+    }
+  };
+  const showDecideResult=(moodKey,timeKey)=>{
+    const key=DECIDE_MAP[moodKey+"|"+timeKey]||"library";
+    const service=SERVICES[key];
+    const box=decideDialog.querySelector(".xp-decide-box");
+    box.replaceChildren();
+    const head=el("div","xp-decide-head");
+    const title=el("h3",null,"پیشنهاد ما برای تو");
+    const close=el("button","xp-decide-close","×");close.type="button";close.setAttribute("aria-label","بستن");close.addEventListener("click",closeDecide);
+    head.append(title,close);
+    const card=el("div","xp-decide-result");
+    const iconBox=el("span","xp-decide-result-icon");iconBox.append(icon(service.icon));
+    const textBox=el("div","xp-decide-result-text");
+    textBox.append(el("strong",null,service.label),el("small",null,service.note));
+    card.append(iconBox,textBox);
+    const actions=el("div","xp-decide-actions");
+    const go=el("button","xp-decide-go","همین را باز کن ←");go.type="button";
+    go.addEventListener("click",()=>{closeDecide();openService(key);});
+    const again=el("button","xp-decide-again","دوباره");again.type="button";
+    again.addEventListener("click",()=>{decideStep=1;decideMood=null;paintDecide();});
+    actions.append(go,again);
+    box.append(head,card,actions);
+  };
+  const openDecide=()=>{
+    buildDecide();decideStep=1;decideMood=null;paintDecide();
+    try{if(typeof decideDialog.showModal==="function")decideDialog.showModal();else decideDialog.setAttribute("open","");}catch{}
+  };
+  const decideChip=el("button","xp-mood-chip xp-decide-chip");decideChip.type="button";
+  decideChip.append(el("i",null,"🤔"),el("span",null,"نمی‌دونم چی کار کنم"));
+  decideChip.addEventListener("click",openDecide);
+  moodChips.append(decideChip);
+
+  /* ---------- خاطره‌های من (تاریخچهٔ فعالیت) ---------- */
+  let history=storage.read(HISTORY_KEY,[]);
+  if(!Array.isArray(history))history=[];
+  const logEvent=(kind,label)=>{
+    if(!label)return;
+    history.unshift({at:Date.now(),kind,label});
+    if(history.length>12)history=history.slice(0,12);
+    storage.write(HISTORY_KEY,history);
+  };
+  const relativeTime=ms=>{
+    const diff=Date.now()-ms,minute=60000,hour=3600000,day=86400000;
+    if(diff<minute)return "همین حالا";
+    if(diff<hour)return Math.floor(diff/minute).toLocaleString("fa-IR")+" دقیقه پیش";
+    if(diff<day)return Math.floor(diff/hour).toLocaleString("fa-IR")+" ساعت پیش";
+    if(diff<day*7)return Math.floor(diff/day).toLocaleString("fa-IR")+" روز پیش";
+    return "چند وقت پیش";
+  };
+  let historyDialog=null;
+  const closeHistory=()=>{try{if(typeof historyDialog?.close==="function")historyDialog.close();else historyDialog?.removeAttribute?.("open");}catch{}};
+  const buildHistory=()=>{
+    if(historyDialog)return historyDialog;
+    historyDialog=doc.createElement("dialog");historyDialog.className="xp-history";
+    historyDialog.setAttribute("aria-label","خاطره‌های من");
+    const box=el("div","xp-history-box");
+    historyDialog.append(box);doc.body.append(historyDialog);
+    historyDialog.addEventListener("click",event=>{if(event.target===historyDialog)closeHistory();});
+    return historyDialog;
+  };
+  const paintHistory=()=>{
+    const box=historyDialog.querySelector(".xp-history-box");
+    box.replaceChildren();
+    const head=el("div","xp-history-head");
+    const title=el("h3",null,"خاطره‌های من");
+    const close=el("button","xp-history-close","×");close.type="button";close.setAttribute("aria-label","بستن");close.addEventListener("click",closeHistory);
+    head.append(title,close);
+    box.append(head);
+    const list=el("ul","xp-history-list");
+    if(!history.length)list.append(el("li","xp-history-empty","هنوز چیزی ثبت نشده؛ یک بخش را باز کن تا اینجا بیاید."));
+    else for(const item of history){
+      const row=el("li","xp-history-item");
+      row.append(el("span","xp-history-dot","✦"),el("span","xp-history-label",item.label),el("small","xp-history-time",relativeTime(item.at)));
+      list.append(row);
+    }
+    box.append(list);
+  };
+  const openHistory=()=>{buildHistory();paintHistory();try{if(typeof historyDialog.showModal==="function")historyDialog.showModal();else historyDialog.setAttribute("open","");}catch{}};
+
+  /* ---------- ساعت طلایی ---------- */
+  const goldenPill=el("span","xp-golden","✨ ساعت طلایی");
+  goldenPill.title="ساعت طلایی: بهترین وقت برای یک تجربهٔ تازه";
+  goldenPill.hidden=true;
+  const heroMeta=doc.querySelector(".xp-hero-meta");
+  if(heroMeta)heroMeta.append(goldenPill);
+  const paintGolden=()=>{const hour=new Date().getHours();goldenPill.hidden=!(hour>=19&&hour<21);};
+  paintGolden();
+  const goldenTimer=setInterval(paintGolden,60000);goldenTimer?.unref?.();
+
   /* ---------- جست‌وجوی سریع (فرمان‌نما) ---------- */
   let palette=null,paletteInput=null,paletteList=null,paletteButtons=[],paletteItems=[],activeIndex=0,paletteQuery="";
   const share=async()=>{
@@ -530,6 +699,8 @@
     list.push({group:"ابزارها",label:"تور آشنایی جهش",note:"چهار قدم کوتاه",icon:"home",run:openTour});
     list.push({group:"ابزارها",label:"سورپرایز من",note:"یک انتخاب تصادفی",icon:"game",run:surprise});
     list.push({group:"ابزارها",label:"راهنمای میان‌برها",note:"کلیدهای سریع",icon:"star",run:openShortcuts});
+    list.push({group:"ابزارها",label:"چی کار کنم؟",note:"تصمیم‌یار سریع",icon:"star",run:openDecide});
+    list.push({group:"ابزارها",label:"خاطره‌های من",note:"تاریخچهٔ فعالیت",icon:"calendar",run:openHistory});
     list.push({group:"ابزارها",label:"اشتراک‌گذاری جهش",note:"کپی یا ارسال لینک",icon:"message",run:share});
     list.push({group:"ارتباط",label:"کانال ایتای مرکز",note:"خبرها و اطلاعیه‌ها",icon:"message",run:()=>{
       const link=doc.createElement("a");link.href="https://eitaa.com/ketabct";link.target="_blank";link.rel="noopener noreferrer";
@@ -730,7 +901,7 @@
   doc.addEventListener("jahesh-tournaments-open",()=>markSeen("tournaments"));
   doc.addEventListener("jahesh-classes-open",()=>markSeen("classes"));
   doc.addEventListener("jahesh-my-reservations-open",()=>markSeen("booking"));
-  doc.addEventListener("jahesh-web-session-ready",()=>{markSeen("account");toast("خوش آمدی! حسابت با موفقیت وصل شد.",{icon:"✓"});celebrate();chime();});
+  doc.addEventListener("jahesh-web-session-ready",()=>{markSeen("account");logEvent("login","ورود به حساب");toast("خوش آمدی! حسابت با موفقیت وصل شد.",{icon:"✓"});celebrate();chime();});
   if(typeof window.addEventListener==="function"){
     window.addEventListener("offline",()=>toast("اینترنت قطع شد؛ بخش‌های همین صفحه در دسترس‌اند.",{icon:"⚠",timeout:6000}));
     window.addEventListener("online",()=>{toast("اینترنت دوباره وصل شد.",{icon:"✓"});chime();});
@@ -746,6 +917,16 @@
   evaluateBadges({announce:false});
   renderExplore();
   renderForyou();
+  renderDaily();
+  const todayKey=dayKey();
+  const lastVisit=storage.read(VISIT_KEY,null);
+  if(typeof lastVisit==="string"&&lastVisit&&lastVisit!==todayKey){
+    const prev=new Date(lastVisit+"T00:00:00"),now=new Date(todayKey+"T00:00:00");
+    const gap=Math.max(1,Math.round((now-prev)/86400000));
+    const timer=setTimeout(()=>toast(gap>1?"خوش برگشتی! "+gap.toLocaleString("fa-IR")+" روز بود سر نزده بودی ✦":"خوش برگشتی! دیروز نبودی ✦",{icon:"👋",timeout:6000}),700);
+    timer?.unref?.();
+  }
+  storage.write(VISIT_KEY,todayKey);
   if(storage.read(WELCOME_KEY,false)!==true){
     storage.write(WELCOME_KEY,true);
     const timer=setTimeout(()=>toast("به جهش خوش آمدی! تور سریع را ببین تا با امکانات تازه آشنا شوی.",{icon:"✦",action:{label:"شروع تور",run:openTour},timeout:9000}),900);
@@ -754,7 +935,9 @@
 
   window.JaheshExperience=Object.freeze({
     openPalette,closePalette,toast,celebrate,openTour,closeTour,normalize,toggleFavorite,
-    openShortcuts,surprise,level:()=>levelInfo(),
+    openShortcuts,surprise,openDecide,openHistory,level:()=>levelInfo(),
+    history:()=>history.slice(),
+    daily:()=>({pick:dailyPick,text:dailyText.textContent}),
     favorites:()=>favorites.slice(),
     state:()=>({favorites:favorites.slice(),seen:explore.seen.slice(),days:explore.days.slice(),badges:explore.badges.slice(),weekSeen:explore.weekSeen.slice(),streak:streak()})
   });

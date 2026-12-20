@@ -273,3 +273,81 @@ dialog.xp-shortcuts::backdrop{background:color-mix(in srgb,var(--theme-deep,#160
   background:var(--theme-surface-2,#fff)}
 .xp-shortcuts-close{width:100%;margin-top:14px;min-height:40px;border:0;border-radius:12px;cursor:pointer;font-weight:800;
   font-size:calc(12.5px * var(--font-scale,1));color:#fff;background:var(--theme-accent,var(--public-accent,#a5264d))}
+
+/* --- کارت امروز --- */
+.xp-daily{margin:0 0 16px;padding:14px 16px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:20px;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--theme-gold,#e7b85f) 16%,var(--theme-surface-2,#fff)),var(--theme-surface-2,#fff));
+  box-shadow:0 8px 22px color-mix(in srgb,var(--theme-deep,#160b11) 8%,transparent)}
+.xp-daily-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.xp-daily-head strong{font-size:calc(13px * var(--font-scale,1));font-weight:900;color:var(--theme-ink,var(--public-ink,#27121b))}
+.xp-daily-head span{font-size:calc(10.5px * var(--font-scale,1));color:var(--theme-muted,var(--public-muted,#765563))}
+.xp-daily-text{margin:0 0 10px;font-size:calc(13px * var(--font-scale,1));line-height:1.9;color:var(--theme-ink,var(--public-ink,#27121b))}
+.xp-daily-cta{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:5px 14px;border:0;border-radius:999px;cursor:pointer;
+  font-size:calc(12.5px * var(--font-scale,1));font-weight:800;color:#fff;
+  background:linear-gradient(135deg,var(--theme-accent,var(--public-accent,#a5264d)),var(--theme-deep,#160b11));
+  box-shadow:0 8px 18px color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 28%,transparent);
+  transition:transform .18s ease,filter .18s ease}
+.xp-daily-cta:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.xp-daily-cta:active{transform:scale(.97)}
+.xp-daily-icon{display:grid;place-items:center;width:22px;height:22px}
+.xp-daily-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* --- تصمیم‌یار «چی کار کنم؟» --- */
+.xp-decide-chip{border-style:dashed}
+dialog.xp-decide{position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 24px));padding:0;border:0;border-radius:24px;
+  background:transparent;color:var(--theme-ink,var(--public-ink,#27121b));overflow:visible}
+dialog.xp-decide::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b11) 62%,transparent);backdrop-filter:blur(6px)}
+.xp-decide-box{padding:18px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:24px;
+  background:var(--theme-surface,#fffafb);box-shadow:0 24px 60px #0007}
+.xp-decide-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.xp-decide-head h3{margin:0;font-size:calc(15px * var(--font-scale,1));font-weight:900}
+.xp-decide-close{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));
+  border-radius:50%;background:transparent;color:var(--theme-muted,var(--public-muted,#765563));font-size:17px;cursor:pointer}
+.xp-decide-options{display:grid;gap:8px}
+.xp-decide-option{display:flex;align-items:center;gap:10px;width:100%;text-align:right;min-height:48px;padding:8px 13px;
+  border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:15px;background:var(--theme-surface-2,#fff);
+  color:var(--theme-ink,var(--public-ink,#27121b));font-size:calc(13px * var(--font-scale,1));font-weight:750;cursor:pointer;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.xp-decide-option:hover{transform:translateY(-2px);background:var(--theme-soft,var(--public-soft,#fff0f4));
+  border-color:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 45%,var(--theme-line,#e2c9d2))}
+.xp-decide-option i{font-style:normal;font-size:17px}
+.xp-decide-back{margin-top:10px;border:0;background:none;color:var(--theme-muted,var(--public-muted,#765563));
+  font-size:calc(11.5px * var(--font-scale,1));font-weight:700;cursor:pointer;padding:6px 4px}
+.xp-decide-result{display:flex;align-items:center;gap:12px;padding:13px;border-radius:18px;
+  border:1px solid color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 40%,var(--theme-line,#e2c9d2));
+  background:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 9%,var(--theme-surface-2,#fff))}
+.xp-decide-result-icon{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:14px;
+  background:linear-gradient(135deg,var(--theme-accent,var(--public-accent,#a5264d)),var(--theme-deep,#160b11));color:#fff}
+.xp-decide-result-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.xp-decide-result-text strong{display:block;font-size:calc(14px * var(--font-scale,1));font-weight:900}
+.xp-decide-result-text small{display:block;margin-top:2px;font-size:calc(11.5px * var(--font-scale,1));color:var(--theme-muted,var(--public-muted,#765563))}
+.xp-decide-actions{display:flex;gap:8px;margin-top:14px}
+.xp-decide-go{flex:1;min-height:44px;border:0;border-radius:13px;cursor:pointer;font-weight:850;font-size:calc(13px * var(--font-scale,1));
+  color:#fff;background:var(--theme-accent,var(--public-accent,#a5264d))}
+.xp-decide-again{min-height:44px;padding:0 16px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:13px;
+  background:transparent;color:var(--theme-ink,var(--public-ink,#27121b));font-weight:750;font-size:calc(12.5px * var(--font-scale,1));cursor:pointer}
+
+/* --- خاطره‌های من --- */
+dialog.xp-history{position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 48px);padding:0;border:0;border-radius:24px;
+  background:transparent;color:var(--theme-ink,var(--public-ink,#27121b));overflow:visible}
+dialog.xp-history::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b11) 62%,transparent);backdrop-filter:blur(6px)}
+.xp-history-box{padding:18px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:24px;
+  background:var(--theme-surface,#fffafb);box-shadow:0 24px 60px #0007}
+.xp-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.xp-history-head h3{margin:0;font-size:calc(15px * var(--font-scale,1));font-weight:900}
+.xp-history-close{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));
+  border-radius:50%;background:transparent;color:var(--theme-muted,var(--public-muted,#765563));font-size:17px;cursor:pointer}
+.xp-history-list{list-style:none;margin:0;padding:0;display:grid;gap:7px;max-height:min(360px,60dvh);overflow:auto}
+.xp-history-item{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:13px;
+  border:1px solid var(--theme-line,var(--public-line,#e2c9d2));background:var(--theme-surface-2,#fff)}
+.xp-history-dot{color:var(--theme-gold,#e7b85f);font-size:12px}
+.xp-history-label{flex:1;min-width:0;font-size:calc(12.5px * var(--font-scale,1));font-weight:750;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xp-history-time{flex:none;font-size:calc(10.5px * var(--font-scale,1));color:var(--theme-muted,var(--public-muted,#765563))}
+.xp-history-empty{margin:0;padding:10px 4px;font-size:calc(12px * var(--font-scale,1));color:var(--theme-muted,var(--public-muted,#765563));line-height:1.9}
+
+/* --- ساعت طلایی --- */
+.xp-golden{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  background:linear-gradient(135deg,var(--theme-gold,#e7b85f),#ffd98a);color:#3a2a05;
+  font-size:calc(11.5px * var(--font-scale,1));font-weight:850;
+  box-shadow:0 6px 16px color-mix(in srgb,var(--theme-gold,#e7b85f) 40%,transparent)}
