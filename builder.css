@@ -20,6 +20,10 @@ html[data-home-design-theme] body{background:var(--home-background,#f5eef1);colo
 .managed-video{width:100%;border-radius:18px;margin:12px 0;background:#000}
 .managed-list{margin:12px 0;padding-inline-start:22px;display:grid;gap:6px;color:var(--builder-text,#193d40)}
 .managed-spacer{display:block;min-height:24px;width:100%}
+.managed-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0}
+.managed-column{background:var(--builder-surface,#fff);border:1px solid rgba(0,0,0,.08);border-radius:16px;padding:14px}
+.managed-column h3{margin:0 0 6px;color:var(--builder-accent,#177667)}
+.managed-column p{margin:0}
 .managed-list li{line-height:1.9}
 .managed-list li::marker{color:var(--builder-accent,#177667)}
 .managed-quote{margin:12px 0;padding:14px 18px;border-inline-start:4px solid var(--builder-accent,#177667);border-radius:14px;background:var(--builder-surface,#fff);box-shadow:0 6px 18px rgba(0,0,0,.05)}
