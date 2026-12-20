@@ -1,0 +1,593 @@
+"use strict";
+/* لایهٔ تجربهٔ وب‌اپ جهش: میان‌برهای حال‌ومحور، نشان‌شده‌ها، نشان‌های کاوش،
+   جست‌وجوی سریع، تور آشنایی، پیام‌های زنده و جزئیات امروز. بدون وابستگی بیرونی. */
+(() => {
+  if(document.querySelector('script[src*="design_preview"]'))return;
+  if(document.documentElement?.dataset?.designPreview==="true")return;
+  if(document.getElementById("xp-root"))return;
+
+  const doc=document;
+  const reduceMotion=()=>{try{return typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;}catch{return false;}};
+  const storage={
+    read(key,fallback){try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}catch{return fallback;}},
+    write(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
+  };
+  const normalize=value=>String(value||"").toLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[‌‍\s]+/g," ").trim();
+  const el=(tag,className,text)=>{const node=doc.createElement(tag);if(className)node.className=className;if(text!=null)node.textContent=text;return node;};
+  const svgNS="http://www.w3.org/2000/svg";
+  const icon=name=>{
+    const svg=typeof doc.createElementNS==="function"?doc.createElementNS(svgNS,"svg"):doc.createElement("svg");
+    svg.setAttribute("aria-hidden","true");
+    const use=typeof doc.createElementNS==="function"?doc.createElementNS(svgNS,"use"):doc.createElement("use");
+    use.setAttribute("href","#"+name);
+    svg.append(use);
+    return svg;
+  };
+  const dispatch=(name,detail)=>{try{doc.dispatchEvent(new CustomEvent(name,detail===undefined?undefined:{detail}));}catch{}};
+  const raf=typeof requestAnimationFrame==="function"?requestAnimationFrame:callback=>setTimeout(callback,16);
+
+  const SERVICES={
+    library:{label:"کتابخانه",note:"جست‌وجوی کتاب، امانت و تمدید",icon:"book"},
+    games:{label:"بازیکده جهش",note:"بازی، کنسول و هیجان",icon:"game"},
+    cinema:{label:"سینما جهش",note:"اکران‌ها و بلیت",icon:"film"},
+    cafe:{label:"کافه و دورهمی",note:"منو و رزرو دورهمی",icon:"cafe"},
+    space:{label:"میز مطالعه",note:"ساعت آرام درس و کار",icon:"space"},
+    classes:{label:"کلاس‌ها و کارگاه‌ها",note:"دوره‌های ثبت‌نام‌باز",icon:"class"},
+    tournaments:{label:"مسابقات بازیکده",note:"ثبت‌نام، جدول و نتایج",icon:"game"},
+    contests:{label:"مسابقات کتاب‌خوانی",note:"ثبت‌نام و گروه سنی",icon:"book"},
+    venue:{label:"رزرو کل بازیکده",note:"تولد، اردو و دورهمی",icon:"game"},
+    events:{label:"رویدادها",note:"برنامه‌ها و مناسبت‌ها",icon:"calendar"}
+  };
+  const openService=key=>{
+    if(!SERVICES[key])return;
+    if(key==="library"){dispatch("jahesh-library-open");return;}
+    dispatch("jahesh-booking-service",{key,trigger:null});
+  };
+
+  const FAV_KEY="jahesh-xp-favorites",EXPLORE_KEY="jahesh-xp-explore",LAST_KEY="jahesh-xp-last",
+    TOUR_KEY="jahesh-xp-tour",WELCOME_KEY="jahesh-xp-welcome",SOUND_KEY="jahesh-xp-sound";
+  let favorites=storage.read(FAV_KEY,[]);
+  if(!Array.isArray(favorites))favorites=[];
+  favorites=favorites.filter(key=>Object.hasOwn(SERVICES,key));
+  let explore=storage.read(EXPLORE_KEY,{days:[],seen:[],badges:[]});
+  if(!explore||typeof explore!=="object")explore={days:[],seen:[],badges:[]};
+  explore.days=Array.isArray(explore.days)?explore.days:[];
+  explore.seen=Array.isArray(explore.seen)?explore.seen:[];
+  explore.badges=Array.isArray(explore.badges)?explore.badges:[];
+  const dayKey=(date=new Date())=>date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+  const streak=()=>{
+    const days=new Set(explore.days);
+    let count=0;const cursor=new Date();
+    if(!days.has(dayKey(cursor)))cursor.setDate(cursor.getDate()-1);
+    while(days.has(dayKey(cursor))){count++;cursor.setDate(cursor.getDate()-1);}
+    return count;
+  };
+  const recordDay=()=>{
+    const key=dayKey();
+    if(!explore.days.includes(key)){
+      explore.days.push(key);explore.days.sort();
+      if(explore.days.length>90)explore.days=explore.days.slice(-90);
+      storage.write(EXPLORE_KEY,explore);
+    }
+  };
+
+  /* ---------- صدا، پیام و جشن ---------- */
+  let audioContext=null;
+  const soundEnabled=()=>storage.read(SOUND_KEY,false)===true;
+  const chime=()=>{
+    if(!soundEnabled())return;
+    try{
+      const Ctx=window.AudioContext||window.webkitAudioContext;
+      if(!Ctx)return;
+      audioContext=audioContext||new Ctx();
+      const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+      osc.type="sine";osc.frequency.value=880;
+      gain.gain.value=.0001;
+      osc.connect(gain);gain.connect(audioContext.destination);
+      const now=audioContext.currentTime;
+      gain.gain.exponentialRampToValueAtTime(.06,now+.02);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+.35);
+      osc.start(now);osc.stop(now+.4);
+    }catch{}
+  };
+  const toastHost=el("div","xp-toasts");
+  toastHost.setAttribute("aria-live","polite");
+  doc.body.append(toastHost);
+  const toast=(text,{icon:iconText="✦",action=null,timeout=4200}={})=>{
+    const node=el("div","xp-toast");
+    const mark=el("span","xp-toast-icon",iconText);mark.setAttribute("aria-hidden","true");
+    const label=el("span","xp-toast-text",text);
+    node.append(mark,label);
+    const remove=()=>{try{if(typeof node.remove==="function")node.remove();else node.parentNode?.removeChild?.(node);}catch{}};
+    if(action&&action.label){
+      const button=el("button","xp-toast-action",action.label);button.type="button";
+      button.addEventListener("click",()=>{remove();try{action.run?.();}catch{}});
+      node.append(button);
+    }
+    const close=el("button","xp-toast-close","×");close.type="button";close.setAttribute("aria-label","بستن پیام");
+    close.addEventListener("click",remove);
+    node.append(close);
+    toastHost.append(node);
+    while(toastHost.children.length>3){const first=toastHost.firstElementChild;if(first&&typeof first.remove==="function")first.remove();else break;}
+    let timer=null;
+    if(timeout>0){timer=setTimeout(remove,timeout);timer?.unref?.();}
+    return {node,remove,clear:()=>{if(timer)clearTimeout(timer);}};
+  };
+  const celebrate=()=>{
+    if(reduceMotion())return;
+    const layer=el("div","xp-confetti");layer.setAttribute("aria-hidden","true");
+    const colors=["var(--theme-accent,#a5264d)","var(--theme-gold,#e7b85f)","#ff7fb0","#35e0c8","#ffd166"];
+    for(let index=0;index<26;index++){
+      const bit=el("i");
+      bit.style.setProperty("--x",(Math.random()*100).toFixed(1)+"%");
+      bit.style.setProperty("--d",(Math.random()*.5).toFixed(2)+"s");
+      bit.style.setProperty("--r",Math.round(Math.random()*360)+"deg");
+      bit.style.background=colors[index%colors.length];
+      layer.append(bit);
+    }
+    doc.body.append(layer);
+    const timer=setTimeout(()=>{try{if(typeof layer.remove==="function")layer.remove();else layer.parentNode?.removeChild?.(layer);}catch{}},1700);
+    timer?.unref?.();
+  };
+
+  /* ---------- جزئیات امروز در هیرو ---------- */
+  const hero=doc.querySelector(".showcase-hero");
+  if(hero){
+    const glow=el("div","xp-hero-glow");glow.setAttribute("aria-hidden","true");hero.append(glow);
+    const meta=el("div","xp-hero-meta");
+    const greet=el("span","xp-greeting");
+    const spark=el("i","xp-spark","✦");spark.setAttribute("aria-hidden","true");
+    const greetText=el("b");
+    const greetName=el("span","xp-greet-name");
+    greet.append(spark,greetText,greetName);
+    const date=el("span","xp-date");
+    const clock=el("span","xp-clock");
+    meta.append(greet,date,clock);
+    hero.append(meta);
+    const paint=()=>{
+      const hour=new Date().getHours();
+      greetText.textContent=hour<5?"شب‌زنده‌دار":hour<12?"صبح بخیر":hour<17?"وقت بخیر":hour<20?"عصر بخیر":"شب بخیر";
+      try{date.textContent=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{weekday:"long",day:"numeric",month:"long"}).format(new Date());}
+      catch{try{date.textContent=new Date().toLocaleDateString("fa-IR");}catch{date.textContent="";}}
+      try{clock.textContent=new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit"}).format(new Date());}catch{clock.textContent="";}
+      const nameNode=doc.getElementById("member-greeting-name");
+      const menu=doc.getElementById("member-greeting");
+      const name=nameNode&&nameNode.textContent?nameNode.textContent.trim():"";
+      const signed=menu&&!menu.hidden&&name&&name!=="حساب من";
+      greetName.textContent=signed?"، "+name:"";
+    };
+    paint();
+    const clockTimer=setInterval(paint,30000);clockTimer?.unref?.();
+    for(const name of ["jahesh-profile-ready","jahesh-web-session-ready","jahesh-web-session-ended","jahesh-member-session-reset"])doc.addEventListener(name,paint);
+    if(typeof MutationObserver==="function"){
+      const nameNode=doc.getElementById("member-greeting-name");
+      if(nameNode)new MutationObserver(paint).observe(nameNode,{childList:true,characterData:true,subtree:true});
+    }
+    if(!reduceMotion()){
+      let pending=false,pointerX=0,pointerY=0;
+      hero.addEventListener("pointermove",event=>{
+        if(event.pointerType==="touch")return;
+        pointerX=event.clientX;pointerY=event.clientY;
+        if(pending)return;pending=true;
+        raf(()=>{
+          pending=false;
+          const rect=hero.getBoundingClientRect();
+          if(!rect.width||!rect.height)return;
+          hero.style.setProperty("--xp-x",((pointerX-rect.left)/rect.width*100).toFixed(1)+"%");
+          hero.style.setProperty("--xp-y",((pointerY-rect.top)/rect.height*100).toFixed(1)+"%");
+        });
+      });
+    }
+  }
+
+  /* ---------- «امروز چه حالی داری؟» ---------- */
+  const mood=el("section","xp-mood");
+  mood.setAttribute("aria-label","امروز چه حالی داری؟");
+  const moodHead=el("div","xp-mood-head");
+  moodHead.append(el("strong",null,"امروز چه حالی داری؟"),el("span",null,"یک انتخاب سریع"));
+  const moodChips=el("div","xp-mood-chips");
+  const suggestion=()=>{
+    const hour=new Date().getHours();
+    if(hour>=5&&hour<11)return {key:"library",label:"صبح‌ها با کتاب"};
+    if(hour>=11&&hour<16)return {key:"cafe",label:"عصرانه در کافه"};
+    if(hour>=16&&hour<20)return {key:"games",label:"یک دست بازی"};
+    if(hour>=20)return {key:"cinema",label:"شب سینما"};
+    return {key:"space",label:"مطالعهٔ شبانه"};
+  };
+  const suggested=suggestion();
+  const suggestedChip=el("button","xp-mood-chip is-suggested");suggestedChip.type="button";
+  suggestedChip.append(el("i","xp-spark","✦"),el("span",null,"پیشنهاد همین حالا: "+suggested.label));
+  suggestedChip.addEventListener("click",()=>openService(suggested.key));
+  moodChips.append(suggestedChip);
+  for(const [key,label,iconName] of [["games","حوصله‌ام سر رفته","game"],["library","می‌خوام بخونم","book"],["cinema","فیلم می‌بینم","film"],["cafe","یه قهوه می‌خوام","cafe"],["space","باید تمرکز کنم","space"]]){
+    const chip=el("button","xp-mood-chip");chip.type="button";
+    chip.append(icon(iconName),el("span",null,label));
+    chip.addEventListener("click",()=>openService(key));
+    moodChips.append(chip);
+  }
+  const lastButton=el("button","xp-last");lastButton.type="button";lastButton.hidden=true;
+  mood.append(moodHead,moodChips,lastButton);
+  const shortcuts=doc.querySelector(".showcase-shortcuts");
+  if(shortcuts&&shortcuts.parentNode)shortcuts.parentNode.insertBefore(mood,shortcuts);
+  else if(hero&&typeof hero.after==="function")hero.after(mood);
+  const renderLast=()=>{
+    const saved=storage.read(LAST_KEY,null);
+    if(saved&&Object.hasOwn(SERVICES,saved.key)){
+      lastButton.hidden=false;
+      lastButton.textContent="ادامهٔ آخرین مسیر: "+SERVICES[saved.key].label+" ←";
+      lastButton.onclick=()=>openService(saved.key);
+    }else{
+      lastButton.hidden=true;lastButton.textContent="";lastButton.onclick=null;
+    }
+  };
+  const recordLast=key=>{if(!Object.hasOwn(SERVICES,key))return;storage.write(LAST_KEY,{key,at:Date.now()});renderLast();};
+
+  /* ---------- نشان‌شده‌ها ---------- */
+  const favSection=el("section","xp-favorites");favSection.hidden=true;
+  const favHead=el("div","xp-fav-head");
+  const favTitle=el("strong",null,"نشان‌شده‌های من");
+  const favClear=el("button","xp-fav-clear","پاک‌کردن همه");favClear.type="button";
+  favClear.addEventListener("click",()=>{favorites=[];storage.write(FAV_KEY,favorites);paintStars();renderFavorites();toast("فهرست نشان‌شده‌ها خالی شد.",{icon:"☆"});});
+  favHead.append(favTitle,favClear);
+  const favList=el("div","xp-fav-list");
+  favSection.append(favHead,favList);
+  const serviceGrid=doc.querySelector(".service-grid");
+  if(serviceGrid&&serviceGrid.parentNode)serviceGrid.parentNode.insertBefore(favSection,serviceGrid);
+  const starFor=key=>{
+    const button=el("button","xp-star");button.type="button";button.dataset.xpStar=key;
+    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17.3 6.5 20.2l1.1-6.2L3 9.6l6.3-.9Z"/></svg>';
+    button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();toggleFavorite(key);});
+    return button;
+  };
+  const paintStars=()=>{
+    for(const button of doc.querySelectorAll(".xp-star")){
+      const key=button.dataset.xpStar,on=favorites.includes(key),label=SERVICES[key]?.label||"";
+      button.setAttribute("aria-pressed",String(on));
+      button.setAttribute("aria-label",(on?"برداشتن نشان ":"نشان‌کردن ")+label);
+      button.title=on?"برداشتن از نشان‌شده‌ها":"نشان‌کردن در علاقه‌مندی‌ها";
+    }
+  };
+  const toggleFavorite=key=>{
+    if(!Object.hasOwn(SERVICES,key))return;
+    const index=favorites.indexOf(key);
+    if(index>=0){favorites.splice(index,1);toast("از نشان‌شده‌ها برداشته شد: "+SERVICES[key].label,{icon:"☆"});}
+    else{favorites.push(key);toast("به نشان‌شده‌های تو اضافه شد: "+SERVICES[key].label,{icon:"★"});chime();}
+    storage.write(FAV_KEY,favorites);
+    paintStars();renderFavorites();
+  };
+  const renderFavorites=()=>{
+    favList.replaceChildren();
+    favSection.hidden=favorites.length===0;
+    for(const key of favorites){
+      const item=SERVICES[key];if(!item)continue;
+      const chip=el("div","xp-fav-chip");
+      const open=el("button","xp-fav-open");open.type="button";
+      open.append(icon(item.icon),el("span",null,item.label));
+      open.addEventListener("click",()=>openService(key));
+      const remove=el("button","xp-fav-remove","×");remove.type="button";
+      remove.setAttribute("aria-label","حذف "+item.label+" از نشان‌شده‌ها");
+      remove.addEventListener("click",()=>toggleFavorite(key));
+      chip.append(open,remove);favList.append(chip);
+    }
+  };
+  const decorateStars=()=>{
+    for(const node of doc.querySelectorAll(".tile[data-service],.service-row[data-service],.feature[data-service]")){
+      const key=node.dataset.service;
+      if(!Object.hasOwn(SERVICES,key)||node.querySelector(".xp-star"))continue;
+      node.classList.add("xp-star-host");
+      node.append(starFor(key));
+    }
+    paintStars();
+  };
+
+  /* ---------- نشان‌های کاوش ---------- */
+  const BADGES=[
+    {id:"first",label:"اولین قدم",icon:"✦",hint:"وارد جهش شدی",test:()=>true},
+    {id:"reader",label:"کتاب‌دوست",icon:"📚",hint:"کتابخانه را باز کن",test:state=>state.seen.includes("library")},
+    {id:"gamer",label:"بازی‌باز",icon:"🎮",hint:"بازیکده را باز کن",test:state=>state.seen.includes("games")||state.seen.includes("venue")},
+    {id:"cinema",label:"سینمادوست",icon:"🎬",hint:"سینما را باز کن",test:state=>state.seen.includes("cinema")},
+    {id:"cafe",label:"کافه‌نشین",icon:"☕",hint:"کافه را باز کن",test:state=>state.seen.includes("cafe")},
+    {id:"explorer",label:"کاوشگر",icon:"🧭",hint:"۵ بخش را ببین",test:state=>state.seen.length>=5},
+    {id:"loyal",label:"همراه وفادار",icon:"🔥",hint:"۳ روز پیاپی سر بزن",test:()=>streak()>=3},
+    {id:"night",label:"ستارهٔ شب",icon:"🌙",hint:"شبانه سر بزن",test:()=>{const hour=new Date().getHours();return hour>=22||hour<5;}}
+  ];
+  const exploreCard=el("section","xp-explore");exploreCard.setAttribute("aria-label","سفر تو در جهش");
+  const exploreHead=el("div","xp-explore-head");
+  const exploreMark=el("span","xp-explore-mark","✦");exploreMark.setAttribute("aria-hidden","true");
+  const exploreTitle=el("div","xp-explore-title");
+  const exploreTitleStrong=el("strong",null,"سفر تو در جهش");
+  const exploreTitleSmall=el("small");
+  exploreTitle.append(exploreTitleStrong,exploreTitleSmall);
+  const exploreStreak=el("span","xp-streak");
+  exploreHead.append(exploreMark,exploreTitle,exploreStreak);
+  const exploreBadges=el("div","xp-badges");
+  const exploreHint=el("p","xp-explore-hint");
+  exploreCard.append(exploreHead,exploreBadges,exploreHint);
+  if(serviceGrid){
+    if(typeof serviceGrid.after==="function")serviceGrid.after(exploreCard);
+    else if(serviceGrid.parentNode)serviceGrid.parentNode.insertBefore(exploreCard,serviceGrid.nextSibling);
+  }
+  const renderExplore=()=>{
+    const currentStreak=streak();
+    const earned=BADGES.filter(badge=>explore.badges.includes(badge.id));
+    const next=BADGES.find(badge=>!explore.badges.includes(badge.id));
+    exploreTitleSmall.textContent=currentStreak>1?currentStreak.toLocaleString("fa-IR")+" روز پیاپی همراه جهش":"امروز اولین روز تو در جهش است";
+    exploreStreak.textContent=earned.length.toLocaleString("fa-IR")+" از "+BADGES.length.toLocaleString("fa-IR")+" نشان";
+    exploreStreak.hidden=earned.length===0;
+    exploreBadges.replaceChildren();
+    const badgeChip=(badge,isEarned)=>{
+      const chip=el("span","xp-badge "+(isEarned?"is-earned":"is-next"));
+      chip.setAttribute("role","button");chip.tabIndex=0;
+      chip.append(el("i",null,badge.icon),el("span",null,badge.label));
+      const announce=()=>toast(isEarned?"نشان «"+badge.label+"» را گرفتی ✦":"برای گرفتن نشان «"+badge.label+"»: "+badge.hint,{icon:badge.icon,timeout:3600});
+      chip.addEventListener("click",announce);
+      chip.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();announce();}});
+      return chip;
+    };
+    for(const badge of earned)exploreBadges.append(badgeChip(badge,true));
+    if(next)exploreBadges.append(badgeChip(next,false));
+    exploreHint.textContent=next?"نشان بعدی: «"+next.label+"» — "+next.hint:"همهٔ نشان‌ها را گرفتی؛ تو یک کاوشگر واقعی جهشی!";
+  };
+  const evaluateBadges=({announce=true}={})=>{
+    const fresh=[];
+    for(const badge of BADGES){
+      if(explore.badges.includes(badge.id))continue;
+      let passed=false;try{passed=badge.test(explore);}catch{}
+      if(passed){explore.badges.push(badge.id);fresh.push(badge);}
+    }
+    if(fresh.length){
+      storage.write(EXPLORE_KEY,explore);renderExplore();
+      if(announce){toast("نشان تازه: "+fresh[0].label+" "+fresh[0].icon,{icon:"🏅",timeout:5200});celebrate();chime();}
+    }
+    return fresh;
+  };
+  const markSeen=key=>{
+    if(!key)return;
+    if(!explore.seen.includes(key)){explore.seen.push(key);storage.write(EXPLORE_KEY,explore);}
+    evaluateBadges();
+    renderExplore();
+  };
+
+  /* ---------- جست‌وجوی سریع (فرمان‌نما) ---------- */
+  let palette=null,paletteInput=null,paletteList=null,paletteButtons=[],paletteItems=[],activeIndex=0,paletteQuery="";
+  const share=async()=>{
+    const url=location.href;
+    try{
+      if(navigator.share){await navigator.share({title:"جهش — از کتاب تا بازی و سینما",text:"پیشخوان خدمات مرکز جهش",url});toast("لینک جهش به اشتراک گذاشته شد.",{icon:"↗"});return;}
+      await navigator.clipboard.writeText(url);toast("لینک جهش کپی شد.",{icon:"✓"});
+    }catch{toast("اشتراک‌گذاری در این دستگاه ممکن نشد؛ نشانی صفحه را دستی کپی کن.",{icon:"⚠"});}
+  };
+  const paletteActions=()=>{
+    const list=[];
+    for(const [key,item] of Object.entries(SERVICES))list.push({group:"خدمات",label:item.label,note:item.note,icon:item.icon,run:()=>openService(key)});
+    list.push({group:"حساب من",label:"رزروها، پرداخت‌ها و بلیت‌های من",note:"پیگیری و وضعیت",icon:"calendar",run:()=>dispatch("jahesh-my-reservations-open")});
+    list.push({group:"حساب من",label:"ورود / حساب من",note:"پروفایل و باشگاه مشتریان",icon:"star",run:()=>dispatch("jahesh-account-open")});
+    list.push({group:"ابزارها",label:"دستیار جهش",note:"پرسش دربارهٔ خدمات",icon:"message",run:()=>window.JaheshHost?.open?.()});
+    list.push({group:"ابزارها",label:"تغییر پوسته",note:"هفت پوستهٔ آماده",icon:"star",run:()=>window.JaheshTheme?.open?.()});
+    list.push({group:"ابزارها",label:"تور آشنایی جهش",note:"چهار قدم کوتاه",icon:"home",run:openTour});
+    list.push({group:"ابزارها",label:"اشتراک‌گذاری جهش",note:"کپی یا ارسال لینک",icon:"message",run:share});
+    list.push({group:"ارتباط",label:"کانال ایتای مرکز",note:"خبرها و اطلاعیه‌ها",icon:"message",run:()=>{
+      const link=doc.createElement("a");link.href="https://eitaa.com/ketabct";link.target="_blank";link.rel="noopener noreferrer";
+      if(typeof link.click==="function")link.click();else if(typeof window.open==="function")window.open(link.href,"_blank","noopener");
+    }});
+    return list;
+  };
+  const paintActive=()=>{
+    paletteButtons.forEach((button,index)=>{
+      const on=index===activeIndex;
+      button.classList?.toggle?.("is-active",on);
+      button.setAttribute("aria-selected",String(on));
+    });
+    const active=paletteButtons[activeIndex];
+    if(active&&typeof active.scrollIntoView==="function"){try{active.scrollIntoView({block:"nearest"});}catch{}}
+  };
+  const moveActive=delta=>{
+    if(!paletteButtons.length)return;
+    activeIndex=(activeIndex+delta+paletteButtons.length)%paletteButtons.length;
+    paintActive();
+  };
+  const renderPalette=()=>{
+    if(!paletteList)return;
+    const words=normalize(paletteQuery).split(" ").filter(Boolean);
+    const filtered=paletteActions().filter(item=>{
+      const hay=normalize(item.group+" "+item.label+" "+item.note);
+      return words.every(word=>hay.includes(word));
+    });
+    paletteList.replaceChildren();
+    paletteButtons=[];paletteItems=[];
+    let lastGroup="";
+    for(const item of filtered){
+      if(item.group!==lastGroup){lastGroup=item.group;paletteList.append(el("div","xp-palette-group",item.group));}
+      const button=el("button","xp-palette-item");button.type="button";
+      button.setAttribute("role","option");button.setAttribute("aria-selected","false");
+      const iconBox=el("span","xp-palette-icon");iconBox.append(icon(item.icon));
+      const textBox=el("span","xp-palette-text");
+      textBox.append(el("strong",null,item.label),el("small",null,item.note));
+      button.append(iconBox,textBox,el("span","xp-palette-enter","↵"));
+      button.addEventListener("click",()=>{closePalette();item.run();});
+      button.addEventListener("pointermove",()=>{const index=paletteItems.indexOf(item);if(index>=0&&index!==activeIndex){activeIndex=index;paintActive();}});
+      paletteItems.push(item);paletteButtons.push(button);
+      paletteList.append(button);
+    }
+    if(!filtered.length)paletteList.append(el("p","xp-palette-empty","چیزی پیدا نشد؛ عبارت کوتاه‌تری امتحان کن."));
+    activeIndex=0;paintActive();
+  };
+  const buildPalette=()=>{
+    if(palette)return palette;
+    palette=doc.createElement("dialog");palette.className="xp-palette";
+    palette.setAttribute("aria-label","جست‌وجوی سریع جهش");
+    const box=el("div","xp-palette-box");
+    const search=el("div","xp-palette-search");
+    const searchIcon=el("span","xp-palette-search-icon");
+    searchIcon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>';
+    paletteInput=el("input");paletteInput.type="search";
+    paletteInput.placeholder="چه کاری انجام دهیم؟ مثلاً سینما، کتاب، رزرو…";
+    paletteInput.setAttribute("aria-label","جست‌وجوی سریع");
+    paletteInput.setAttribute("autocomplete","off");
+    search.append(searchIcon,paletteInput,el("kbd",null,"Esc"));
+    paletteList=el("div","xp-palette-list");paletteList.setAttribute("role","listbox");paletteList.setAttribute("aria-label","کارهای سریع");
+    const foot=el("div","xp-palette-foot");
+    foot.append(el("span",null,"با ↑ ↓ انتخاب و با Enter باز کن"));
+    const soundLabel=el("label","xp-sound");
+    const soundInput=el("input");soundInput.type="checkbox";soundInput.checked=soundEnabled();
+    soundInput.addEventListener("change",()=>{storage.write(SOUND_KEY,soundInput.checked);if(soundInput.checked)chime();});
+    soundLabel.append(soundInput,el("span",null,"افکت صوتی"));
+    foot.append(soundLabel);
+    box.append(search,paletteList,foot);
+    palette.append(box);
+    doc.body.append(palette);
+    palette.addEventListener("click",event=>{if(event.target===palette)closePalette();});
+    paletteInput.addEventListener("input",()=>{paletteQuery=paletteInput.value;renderPalette();});
+    paletteInput.addEventListener("keydown",event=>{
+      if(event.key==="ArrowDown"){event.preventDefault();moveActive(1);}
+      else if(event.key==="ArrowUp"){event.preventDefault();moveActive(-1);}
+      else if(event.key==="Enter"){event.preventDefault();const item=paletteItems[activeIndex];if(item){closePalette();item.run();}}
+    });
+    return palette;
+  };
+  const openPalette=()=>{
+    buildPalette();
+    paletteQuery="";paletteInput.value="";
+    renderPalette();
+    try{if(typeof palette.showModal==="function")palette.showModal();else palette.setAttribute("open","");}catch{}
+    const timer=setTimeout(()=>{try{paletteInput.focus();}catch{}},30);timer?.unref?.();
+  };
+  const closePalette=()=>{try{if(typeof palette?.close==="function")palette.close();else palette?.removeAttribute?.("open");}catch{}};
+
+  /* ---------- تور آشنایی ---------- */
+  let tour=null,tourIndex=0,tourSteps=[],tourCard=null,tourSpot=null,tourTarget=null;
+  const tourStepList=()=>[
+    {selector:".showcase-hero",title:"خانهٔ جهش",text:"اینجا خلاصهٔ امروز، ساعت و میان‌برهای سریع را می‌بینی."},
+    {selector:".service-grid",title:"همهٔ خدمات",text:"روی ستارهٔ هر کارت بزن تا جزو نشان‌شده‌هایت شود و همیشه دم دست باشد."},
+    {selector:".jahesh-host-launch",title:"دستیار جهش",text:"هر سؤال دربارهٔ خدمات، امانت کتاب یا رزرو را از دستیار بپرس."},
+    {selector:".bottom-nav",title:"همیشه در دسترس",text:"با نوار پایین سریع بین خانه، خدمات، رزرو، خبرها و نظرت جابه‌جا شو."}
+  ];
+  const buildTour=()=>{
+    if(tour)return tour;
+    tour=el("div","xp-tour");
+    tour.setAttribute("role","dialog");tour.setAttribute("aria-modal","true");tour.setAttribute("aria-label","تور آشنایی جهش");
+    tourSpot=el("div","xp-tour-spot");tourSpot.setAttribute("aria-hidden","true");
+    tourCard=el("div","xp-tour-card");
+    tour.append(tourSpot,tourCard);
+    doc.body.append(tour);
+    return tour;
+  };
+  const closeTour=()=>{
+    if(!tour)return;
+    if(tourTarget)tourTarget.classList.remove("xp-tour-target");
+    tourTarget=null;
+    try{if(typeof tour.remove==="function")tour.remove();else tour.parentNode?.removeChild?.(tour);}catch{}
+    tour=null;tourCard=null;tourSpot=null;
+    storage.write(TOUR_KEY,true);
+  };
+  const paintTour=()=>{
+    const step=tourSteps[tourIndex];
+    if(!step||!tourCard)return;
+    const target=doc.querySelector(step.selector);
+    if(!target){tourIndex++;if(tourIndex>=tourSteps.length){closeTour();return;}paintTour();return;}
+    if(tourTarget&&tourTarget!==target)tourTarget.classList.remove("xp-tour-target");
+    tourTarget=target;target.classList.add("xp-tour-target");
+    const rect=target.getBoundingClientRect(),pad=8;
+    tourSpot.style.left=Math.max(6,rect.left-pad)+"px";
+    tourSpot.style.top=Math.max(6,rect.top-pad)+"px";
+    tourSpot.style.width=Math.min(innerWidth-12,rect.width+pad*2)+"px";
+    tourSpot.style.height=Math.min(innerHeight-12,rect.height+pad*2)+"px";
+    tourCard.replaceChildren();
+    const title=el("h3",null,step.title),text=el("p",null,step.text);
+    const foot=el("div","xp-tour-foot");
+    foot.append(el("span","xp-tour-step",(tourIndex+1).toLocaleString("fa-IR")+" از "+tourSteps.length.toLocaleString("fa-IR")));
+    const skip=el("button","xp-tour-skip","رد کردن");skip.type="button";skip.addEventListener("click",closeTour);
+    const previous=el("button","xp-tour-btn","قبلی");previous.type="button";previous.disabled=tourIndex===0;
+    previous.addEventListener("click",()=>{tourIndex=Math.max(0,tourIndex-1);paintTour();});
+    const next=el("button","xp-tour-btn is-primary",tourIndex===tourSteps.length-1?"پایان":"بعدی");next.type="button";
+    next.addEventListener("click",()=>{tourIndex++;if(tourIndex>=tourSteps.length)closeTour();else paintTour();});
+    foot.append(skip,previous,next);
+    tourCard.append(title,text,foot);
+    const cardWidth=Math.min(330,innerWidth-24);
+    const cardHeight=tourCard.offsetHeight||170;
+    const left=Math.min(Math.max(12,rect.left+rect.width/2-cardWidth/2),innerWidth-cardWidth-12);
+    let top=rect.bottom+14;
+    if(top+cardHeight>innerHeight-12)top=Math.max(12,rect.top-cardHeight-14);
+    tourCard.style.left=left+"px";tourCard.style.top=top+"px";tourCard.style.width=cardWidth+"px";
+  };
+  const openTour=()=>{
+    tourSteps=tourStepList().filter(step=>doc.querySelector(step.selector));
+    if(!tourSteps.length)return;
+    buildTour();tourIndex=0;paintTour();
+  };
+
+  /* ---------- نوار پیشرفت، دکمه‌های شناور ---------- */
+  const progress=el("div","xp-progress");progress.setAttribute("aria-hidden","true");doc.body.append(progress);
+  const paletteFab=el("button","xp-fab xp-fab-palette");paletteFab.type="button";
+  paletteFab.setAttribute("aria-label","جست‌وجوی سریع");paletteFab.title="جست‌وجوی سریع (Ctrl+K)";
+  paletteFab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>';
+  paletteFab.addEventListener("click",openPalette);
+  const topFab=el("button","xp-fab xp-fab-top");topFab.type="button";
+  topFab.setAttribute("aria-label","بازگشت به بالا");topFab.title="بازگشت به بالا";
+  topFab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>';
+  topFab.addEventListener("click",()=>{try{window.scrollTo({top:0,behavior:reduceMotion()?"auto":"smooth"});}catch{try{window.scrollTo(0,0);}catch{}}});
+  doc.body.append(paletteFab,topFab);
+  const updateScroll=()=>{
+    const docEl=doc.documentElement;
+    const scrollTop=window.scrollY||docEl.scrollTop||0;
+    const max=(docEl.scrollHeight||0)-(innerHeight||0);
+    const ratio=max>0?Math.min(1,Math.max(0,scrollTop/max)):0;
+    progress.style.transform="scaleX("+ratio.toFixed(3)+")";
+    topFab.classList?.toggle?.("is-visible",scrollTop>420);
+  };
+  if(typeof window.addEventListener==="function"){
+    let pending=false;
+    window.addEventListener("scroll",()=>{if(pending)return;pending=true;raf(()=>{pending=false;updateScroll();});},{passive:true});
+    window.addEventListener("resize",()=>{updateScroll();if(tour)paintTour();});
+  }
+  updateScroll();
+  doc.addEventListener("keydown",event=>{
+    const key=String(event.key||"").toLowerCase();
+    if((event.ctrlKey||event.metaKey)&&key==="k"){
+      event.preventDefault();
+      if(palette&&palette.open)closePalette();else openPalette();
+    }else if(key==="/"&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
+      const target=event.target;
+      const typing=target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"||target.isContentEditable);
+      if(!typing){event.preventDefault();openPalette();}
+    }
+  });
+
+  /* ---------- اتصال به رویدادهای مرکز ---------- */
+  doc.addEventListener("jahesh-service-open",event=>{const key=event.detail?.service;if(key){markSeen(key);recordLast(key);}});
+  doc.addEventListener("jahesh-booking-section",event=>{
+    const map={gamenet:"games",cinema:"cinema",cafe:"cafe",venue:"venue",study:"space",contest:"contests"};
+    const key=map[event.detail?.kind];
+    if(key){markSeen(key);recordLast(key);}
+  });
+  doc.addEventListener("jahesh-view-changed",event=>{const view=event.detail?.view;if(view&&view!=="home"&&view!=="booking")markSeen(view);});
+  doc.addEventListener("jahesh-library-open",()=>{markSeen("library");recordLast("library");});
+  doc.addEventListener("jahesh-tournaments-open",()=>markSeen("tournaments"));
+  doc.addEventListener("jahesh-classes-open",()=>markSeen("classes"));
+  doc.addEventListener("jahesh-my-reservations-open",()=>markSeen("booking"));
+  doc.addEventListener("jahesh-web-session-ready",()=>{markSeen("account");toast("خوش آمدی! حسابت با موفقیت وصل شد.",{icon:"✓"});celebrate();chime();});
+  if(typeof window.addEventListener==="function"){
+    window.addEventListener("offline",()=>toast("اینترنت قطع شد؛ بخش‌های همین صفحه در دسترس‌اند.",{icon:"⚠",timeout:6000}));
+    window.addEventListener("online",()=>{toast("اینترنت دوباره وصل شد.",{icon:"✓"});chime();});
+  }
+
+  /* ---------- راه‌اندازی ---------- */
+  for(const button of doc.querySelectorAll("[data-xp-open-palette]"))button.addEventListener("click",openPalette);
+  recordDay();
+  renderLast();
+  decorateStars();
+  renderFavorites();
+  evaluateBadges({announce:false});
+  renderExplore();
+  if(storage.read(WELCOME_KEY,false)!==true){
+    storage.write(WELCOME_KEY,true);
+    const timer=setTimeout(()=>toast("به جهش خوش آمدی! تور سریع را ببین تا با امکانات تازه آشنا شوی.",{icon:"✦",action:{label:"شروع تور",run:openTour},timeout:9000}),900);
+    timer?.unref?.();
+  }
+
+  window.JaheshExperience=Object.freeze({
+    openPalette,closePalette,toast,celebrate,openTour,closeTour,normalize,toggleFavorite,
+    favorites:()=>favorites.slice(),
+    state:()=>({favorites:favorites.slice(),seen:explore.seen.slice(),days:explore.days.slice(),badges:explore.badges.slice(),streak:streak()})
+  });
+})();
