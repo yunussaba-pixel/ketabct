@@ -51,7 +51,7 @@
 
   const FAV_KEY="jahesh-xp-favorites",EXPLORE_KEY="jahesh-xp-explore",LAST_KEY="jahesh-xp-last",
     TOUR_KEY="jahesh-xp-tour",WELCOME_KEY="jahesh-xp-welcome",SOUND_KEY="jahesh-xp-sound",
-    HISTORY_KEY="jahesh-xp-history",VISIT_KEY="jahesh-xp-lastvisit";
+    HISTORY_KEY="jahesh-xp-history",VISIT_KEY="jahesh-xp-lastvisit",TASTE_KEY="jahesh-xp-taste";
   let favorites=storage.read(FAV_KEY,[]);
   if(!Array.isArray(favorites))favorites=[];
   favorites=favorites.filter(key=>Object.hasOwn(SERVICES,key));
@@ -467,6 +467,7 @@
     const out=[],picked=new Set();
     const add=(key,reason)=>{if(!key||!Object.hasOwn(SERVICES,key)||picked.has(key))return;picked.add(key);out.push({key,reason});};
     for(const key of favorites)add(key,"از نشان‌شده‌های تو");
+    if(taste)add(taste,"چون سلیقه‌ات را گفتی");
     const last=storage.read(LAST_KEY,null);
     if(last&&Object.hasOwn(SERVICES,last.key))add(RELATED[last.key],"چون "+SERVICES[last.key].label+" را دیدی");
     add(suggestion().key,"پیشنهاد همین ساعت");
@@ -500,7 +501,7 @@
     const box=el("div","xp-shortcuts-box");
     box.append(el("h3",null,"میان‌برهای جهش"));
     const list=el("ul","xp-shortcuts-list");
-    for(const [keys,desc] of [["Ctrl + K","جست‌وجوی سریع"],["/","جست‌وجوی سریع"],["?","همین راهنما"],["1 – 9","باز کردن سریع خدمات"],["Esc","بستن پنجره‌ها"],["↑ ↓","جابه‌جایی در فهرست"],["Enter","باز کردن گزینه"]]){const row=el("li");row.append(el("kbd",null,keys),el("span",null,desc));list.append(row);}
+    for(const [keys,desc] of [["Ctrl + K","جست‌وجوی سریع"],["/","جست‌وجوی سریع"],["?","همین راهنما"],["1 – 9","باز کردن سریع خدمات"],["F","تمام‌صفحه"],["Esc","بستن پنجره‌ها"],["↑ ↓","جابه‌جایی در فهرست"],["Enter","باز کردن گزینه"]]){const row=el("li");row.append(el("kbd",null,keys),el("span",null,desc));list.append(row);}
     const close=el("button","xp-shortcuts-close","بستن");close.type="button";close.addEventListener("click",closeShortcuts);
     box.append(list,close);
     shortcutsDialog.append(box);doc.body.append(shortcutsDialog);
@@ -871,7 +872,8 @@
       stat("نشان‌ها",earned.length.toLocaleString("fa-IR")+" از "+BADGES.length.toLocaleString("fa-IR")),
       stat("بخش‌های دیده‌شده",explore.seen.length.toLocaleString("fa-IR"))
     );
-    box.append(head,grid);
+    const tasteLine=el("p","xp-stats-taste","سلیقهٔ تو: "+(taste&&SERVICES[taste]?SERVICES[taste].label:"هنوز ثبت نشده"));
+    box.append(head,grid,tasteLine);
   };
   const openStats=()=>{buildStats();paintStats();try{if(typeof statsDialog.showModal==="function")statsDialog.showModal();else statsDialog.setAttribute("open","");}catch{}};
   const statsOpen=el("button","xp-ach-open xp-stats-open","آمار من ←");statsOpen.type="button";
@@ -890,6 +892,95 @@
       if(index<keys.length){event.preventDefault();openService(keys[index]);}
     }
   });
+
+  /* ---------- نظرسنجی سلیقه ---------- */
+  let taste=storage.read(TASTE_KEY,"");
+  if(!Object.hasOwn(SERVICES,taste))taste="";
+  let pollDialog=null;
+  const closePoll=()=>{try{if(typeof pollDialog?.close==="function")pollDialog.close();else pollDialog?.removeAttribute?.("open");}catch{}};
+  const buildPoll=()=>{
+    if(pollDialog)return pollDialog;
+    pollDialog=doc.createElement("dialog");pollDialog.className="xp-poll";
+    pollDialog.setAttribute("aria-label","سلیقهٔ من");
+    const box=el("div","xp-poll-box");
+    pollDialog.append(box);doc.body.append(pollDialog);
+    pollDialog.addEventListener("click",event=>{if(event.target===pollDialog)closePoll();});
+    return pollDialog;
+  };
+  const paintPoll=()=>{
+    const box=pollDialog.querySelector(".xp-poll-box");
+    box.replaceChildren();
+    const head=el("div","xp-poll-head");
+    const title=el("h3",null,"کدام بخش را بیشتر دوست داری؟");
+    const close=el("button","xp-poll-close","×");close.type="button";close.setAttribute("aria-label","بستن");close.addEventListener("click",closePoll);
+    head.append(title,close);
+    const options=el("div","xp-poll-options");
+    for(const key of ["library","games","cinema","cafe","space"]){
+      const service=SERVICES[key];
+      const button=el("button","xp-poll-option"+(taste===key?" is-active":""));button.type="button";
+      const iconBox=el("span","xp-poll-icon");iconBox.append(icon(service.icon));
+      button.append(iconBox,el("span",null,service.label));
+      button.addEventListener("click",()=>{
+        taste=key;storage.write(TASTE_KEY,taste);
+        closePoll();renderForyou();
+        toast("سلیقه‌ات ثبت شد: "+service.label+" ✦ پیشنهادهای «برای تو» به‌روز شد.",{icon:"♥",timeout:5200});
+        chime();
+      });
+      options.append(button);
+    }
+    box.append(head,options);
+  };
+  const openPoll=()=>{buildPoll();paintPoll();try{if(typeof pollDialog.showModal==="function")pollDialog.showModal();else pollDialog.setAttribute("open","");}catch{}};
+  const tasteBtn=el("button","xp-taste-open","سلیقه‌ات را بگو تا پیشنهادها دقیق‌تر شود ←");tasteBtn.type="button";
+  tasteBtn.addEventListener("click",openPoll);
+  foryou.append(tasteBtn);
+
+  /* ---------- تمام‌صفحه ---------- */
+  const toggleFullscreen=()=>{
+    try{
+      if(doc.fullscreenElement){doc.exitFullscreen?.();}
+      else{doc.documentElement?.requestFullscreen?.();}
+    }catch{}
+  };
+  doc.addEventListener("keydown",event=>{
+    if(event.ctrlKey||event.metaKey||event.altKey)return;
+    const target=event.target;
+    const typing=target&&(target.tagName==="INPUT"||target.tagName==="TEXTAREA"||target.tagName==="SELECT"||target.isContentEditable);
+    if(typing)return;
+    if(String(event.key||"").toLowerCase()==="f"){event.preventDefault();toggleFullscreen();}
+  });
+
+  /* ---------- شمارهٔ میان‌بر روی کارت‌ها ---------- */
+  const decorateKeyHints=()=>{
+    const keys=Object.keys(SERVICES);
+    for(const node of doc.querySelectorAll(".tile[data-service],.service-row[data-service],.feature[data-service]")){
+      const key=node.dataset.service;
+      if(!Object.hasOwn(SERVICES,key)||node.querySelector(".xp-keyhint"))continue;
+      const index=keys.indexOf(key);
+      if(index<0||index>8)continue;
+      const hint=el("span","xp-keyhint",(index+1).toLocaleString("fa-IR"));
+      hint.setAttribute("aria-hidden","true");
+      node.append(hint);
+    }
+  };
+
+  /* ---------- راز پنهان دوم: جرقهٔ کنجکاوی ---------- */
+  let sparkClicks=0;
+  const greeting=doc.querySelector(".xp-greeting");
+  const sparkNode=greeting?greeting.querySelector(".xp-spark"):null;
+  if(sparkNode){
+    sparkNode.style.cursor="pointer";
+    sparkNode.addEventListener("click",()=>{
+      sparkClicks++;
+      if(sparkClicks>=5){
+        sparkClicks=0;
+        toast("چه جرقه‌ای! ✦ راز کوچک جهش را پیدا کردی.",{icon:"✨",timeout:5000});
+        celebrate();
+      }else{
+        toast("جرقهٔ جهش ✦",{icon:"✨",timeout:1400});
+      }
+    });
+  }
 
   /* ---------- جست‌وجوی سریع (فرمان‌نما) ---------- */
   let palette=null,paletteInput=null,paletteList=null,paletteButtons=[],paletteItems=[],activeIndex=0,paletteQuery="";
@@ -915,6 +1006,8 @@
     list.push({group:"ابزارها",label:"چرخ پیشنهاد",note:"یک انتخاب شانسی",icon:"game",run:openWheel});
     list.push({group:"ابزارها",label:"دستاوردهای من",note:"همهٔ نشان‌ها",icon:"star",run:openAchievements});
     list.push({group:"ابزارها",label:"آمار من",note:"سطح، زنجیره و نشان‌ها",icon:"calendar",run:openStats});
+    list.push({group:"ابزارها",label:"سلیقهٔ من",note:"پیشنهادها را دقیق‌تر کن",icon:"star",run:openPoll});
+    list.push({group:"ابزارها",label:"تمام‌صفحه",note:"نمایش بدون حاشیه",icon:"home",run:toggleFullscreen});
     list.push({group:"ابزارها",label:"اشتراک‌گذاری جهش",note:"کپی یا ارسال لینک",icon:"message",run:share});
     list.push({group:"ارتباط",label:"کانال ایتای مرکز",note:"خبرها و اطلاعیه‌ها",icon:"message",run:()=>{
       const link=doc.createElement("a");link.href="https://eitaa.com/ketabct";link.target="_blank";link.rel="noopener noreferrer";
@@ -1128,6 +1221,7 @@
   ensureToday();
   renderLast();
   decorateStars();
+  decorateKeyHints();
   renderFavorites();
   evaluateBadges({announce:false});
   renderExplore();
@@ -1150,7 +1244,7 @@
 
   window.JaheshExperience=Object.freeze({
     openPalette,closePalette,toast,celebrate,openTour,closeTour,normalize,toggleFavorite,
-    openShortcuts,surprise,openDecide,openHistory,openWheel,spinWheel,openAchievements,openStats,level:()=>levelInfo(),
+    openShortcuts,surprise,openDecide,openHistory,openWheel,spinWheel,openAchievements,openStats,openPoll,toggleFullscreen,taste:()=>taste,level:()=>levelInfo(),
     history:()=>history.slice(),
     daily:()=>({pick:dailyPick,text:dailyText.textContent}),
     favorites:()=>favorites.slice(),

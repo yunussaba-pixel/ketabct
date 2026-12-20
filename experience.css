@@ -467,3 +467,39 @@ dialog.xp-stats::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b11)
   border:1px solid var(--theme-line,var(--public-line,#e2c9d2));background:var(--theme-surface-2,#fff)}
 .xp-stat strong{font-size:calc(14px * var(--font-scale,1));font-weight:900;color:var(--theme-ink,var(--public-ink,#27121b))}
 .xp-stat small{font-size:calc(10.5px * var(--font-scale,1));color:var(--theme-muted,var(--public-muted,#765563))}
+
+/* --- نظرسنجی سلیقه --- */
+.xp-taste-open{display:inline-flex;align-items:center;gap:6px;margin-top:10px;min-height:36px;padding:4px 12px;
+  border:1px dashed color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 55%,var(--theme-line,#e2c9d2));
+  border-radius:999px;background:transparent;color:var(--theme-accent,var(--public-accent,#a5264d));
+  font-size:calc(11.5px * var(--font-scale,1));font-weight:800;cursor:pointer}
+.xp-taste-open:hover{background:var(--theme-soft,var(--public-soft,#fff0f4))}
+dialog.xp-poll{position:fixed;inset:0;margin:auto;width:min(400px,calc(100vw - 24px));padding:0;border:0;border-radius:24px;
+  background:transparent;color:var(--theme-ink,var(--public-ink,#27121b));overflow:visible}
+dialog.xp-poll::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b11) 62%,transparent);backdrop-filter:blur(6px)}
+.xp-poll-box{padding:18px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:24px;
+  background:var(--theme-surface,#fffafb);box-shadow:0 24px 60px #0007}
+.xp-poll-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.xp-poll-head h3{margin:0;font-size:calc(14.5px * var(--font-scale,1));font-weight:900}
+.xp-poll-close{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));
+  border-radius:50%;background:transparent;color:var(--theme-muted,var(--public-muted,#765563));font-size:17px;cursor:pointer}
+.xp-poll-options{display:grid;gap:8px}
+.xp-poll-option{display:flex;align-items:center;gap:10px;width:100%;text-align:right;min-height:46px;padding:7px 12px;
+  border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:15px;background:var(--theme-surface-2,#fff);
+  color:var(--theme-ink,var(--public-ink,#27121b));font-size:calc(13px * var(--font-scale,1));font-weight:750;cursor:pointer;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.xp-poll-option:hover{transform:translateY(-2px);background:var(--theme-soft,var(--public-soft,#fff0f4));
+  border-color:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 45%,var(--theme-line,#e2c9d2))}
+.xp-poll-option.is-active{border-color:var(--theme-accent,var(--public-accent,#a5264d));
+  background:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 12%,var(--theme-surface-2,#fff))}
+.xp-poll-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:10px;
+  background:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 12%,var(--theme-surface-2,#fff));
+  color:var(--theme-accent,var(--public-accent,#a5264d))}
+.xp-poll-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.xp-stats-taste{margin:10px 0 0;font-size:calc(11.5px * var(--font-scale,1));color:var(--theme-muted,var(--public-muted,#765563));text-align:center}
+
+/* --- شمارهٔ میان‌بر روی کارت‌ها --- */
+.xp-keyhint{position:absolute;inset-inline-start:9px;bottom:9px;z-index:2;display:grid;place-items:center;
+  min-width:22px;height:22px;padding:0 5px;border-radius:7px;font-size:calc(10px * var(--font-scale,1));font-weight:850;
+  background:color-mix(in srgb,var(--theme-surface-2,#fff) 82%,transparent);color:var(--theme-muted,var(--public-muted,#765563));
+  border:1px solid var(--theme-line,var(--public-line,#e2c9d2));backdrop-filter:blur(6px);pointer-events:none}
