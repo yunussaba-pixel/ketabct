@@ -24,6 +24,10 @@ html[data-home-design-theme] body{background:var(--home-background,#f5eef1);colo
 .managed-column{background:var(--builder-surface,#fff);border:1px solid rgba(0,0,0,.08);border-radius:16px;padding:14px}
 .managed-column h3{margin:0 0 6px;color:var(--builder-accent,#177667)}
 .managed-column p{margin:0}
+.managed-table{width:100%;border-collapse:collapse;margin:12px 0;border-radius:14px;overflow:hidden}
+.managed-table th,.managed-table td{padding:10px 12px;border:1px solid rgba(0,0,0,.08);text-align:inherit}
+.managed-table th{background:var(--builder-accent,#177667);color:#fff;font-weight:700}
+.managed-table tbody tr:nth-child(even){background:rgba(0,0,0,.03)}
 .managed-list li{line-height:1.9}
 .managed-list li::marker{color:var(--builder-accent,#177667)}
 .managed-quote{margin:12px 0;padding:14px 18px;border-inline-start:4px solid var(--builder-accent,#177667);border-radius:14px;background:var(--builder-surface,#fff);box-shadow:0 6px 18px rgba(0,0,0,.05)}
