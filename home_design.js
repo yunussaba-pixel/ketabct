@@ -42,13 +42,17 @@
   };
   const liveStyles=new WeakMap();
   function styleElement(node,style={}){
+    const bgImage=typeof style.bg_image==="string"&&/^https:\/\//.test(style.bg_image)?'url("'+style.bg_image.replace(/["\\\n\r]/g,"")+'")':null;
     const properties={color:style.color,"background-color":style.background,"font-size":style.font_size&&style.font_size+"px",
       "font-weight":style.weight,"font-family":style.font,"text-align":style.align,"direction":style.dir,
+      "line-height":style.line_height,
       "inline-size":style.width&&style.width+"%","min-block-size":style.height&&style.height+"px",
+      "border-radius":style.radius!=null?style.radius+"px":null,"padding":style.padding!=null?style.padding+"px":null,
+      "background-image":bgImage||(style.effect==="none"||style.background?"none":null),
+      "background-size":bgImage?"cover":null,"background-position":bgImage?"center":null,
       "box-shadow":style.effect==="shadow"?"0 8px 24px #350d2840":style.effect==="none"?"none":null,
       "outline":style.effect==="outline"?"2px solid currentColor":style.effect==="none"?"none":null,
       display:style.hidden?"none":null};
-    if(style.effect==="none"||style.background)properties["background-image"]="none";
     if(!liveStyles.has(node))liveStyles.set(node,new Map());
     const originals=liveStyles.get(node);
     for(const [property,value] of Object.entries(properties)){

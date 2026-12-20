@@ -1,4 +1,6 @@
 body{background:var(--builder-background,#e7efed)}.app-shell{background:var(--builder-surface,#f5f8f7)}.managed-builder-page{margin:22px 0;padding:18px;border-radius:22px;background:var(--builder-surface,#fff);color:var(--builder-text,#193d40);font-family:var(--builder-font,Estedad),Tahoma,sans-serif}.managed-builder-page h1,.managed-builder-page h2,.managed-builder-page h3{font-weight:var(--builder-heading-weight,800)}.managed-builder-page h2{color:var(--builder-accent,#177667)}.managed-builder-page p{color:var(--builder-text,#193d40)}.managed-builder-page a.primary{background:var(--builder-accent,#177667)}.managed-builder-page img{display:block;max-width:100%;height:auto;border-radius:18px;margin:12px auto}.managed-section{padding:18px;border-radius:18px;margin:12px 0}.managed-shape{width:72px;height:72px;margin:16px auto}.managed-shape-circle{border-radius:50%}.managed-shape-square{border-radius:12px}.managed-shape-pill{width:150px;height:50px;border-radius:30px}.managed-builder-page hr{margin:20px 0;border:0;border-top:2px solid #d8e7e0}
+.managed-builder-content .link-button.secondary{background:transparent;color:var(--builder-accent,#177667);border:2px solid var(--builder-accent,#177667)}
+.managed-builder-content .link-button.managed-button-outline{background:transparent;color:inherit;border:2px solid currentColor}
 html[data-home-design-theme] body{background:var(--home-background,#f5eef1);color:var(--home-text,#27121b);font-family:var(--home-font-family,Estedad),Tahoma,sans-serif}html[data-home-design-theme] .app-shell{background:var(--home-surface,#fffafb)}html[data-home-design-theme] .welcome h1{font-weight:var(--home-heading-weight,800)}html[data-home-design-theme] .welcome>span,html[data-home-design-theme] .text-button{color:var(--home-accent,#a5264d)}
 .managed-builder-content{display:grid;gap:12px;margin-block:18px}.managed-builder-content[hidden]{display:none}
 .managed-builder-content .managed-shape-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
@@ -17,6 +19,7 @@ html[data-home-design-theme] body{background:var(--home-background,#f5eef1);colo
 .managed-faq details[open] summary{margin-bottom:6px;color:var(--builder-accent,#177667)}
 .managed-video{width:100%;border-radius:18px;margin:12px 0;background:#000}
 .managed-list{margin:12px 0;padding-inline-start:22px;display:grid;gap:6px;color:var(--builder-text,#193d40)}
+.managed-spacer{display:block;min-height:24px;width:100%}
 .managed-list li{line-height:1.9}
 .managed-list li::marker{color:var(--builder-accent,#177667)}
 .managed-quote{margin:12px 0;padding:14px 18px;border-inline-start:4px solid var(--builder-accent,#177667);border-radius:14px;background:var(--builder-surface,#fff);box-shadow:0 6px 18px rgba(0,0,0,.05)}
