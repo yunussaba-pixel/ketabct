@@ -522,3 +522,86 @@ dialog.xp-poll::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b11) 
   color:var(--theme-ink,var(--public-ink,#27121b))}
 .xp-return-close{flex:none;display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--theme-line,var(--public-line,#e2c9d2));
   border-radius:50%;background:transparent;color:var(--theme-muted,var(--public-muted,#765563));font-size:15px;cursor:pointer}
+
+/* ============================================================
+   مرحلهٔ هشتم: درخشش، عمق سه‌بعدی و جرقه‌های لمسی
+   همهٔ حرکت‌ها فقط با transform/opacity/filter و سازگار با RTL
+   ============================================================ */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(42vmax 42vmax at 84% 6%,color-mix(in srgb,var(--theme-gold,#e7b85f) 30%,transparent),transparent 70%),
+    radial-gradient(46vmax 46vmax at 6% 40%,color-mix(in srgb,var(--theme-accent,#a5264d) 24%,transparent),transparent 72%),
+    radial-gradient(40vmax 40vmax at 58% 96%,color-mix(in srgb,#35e0c8 22%,transparent),transparent 70%);
+  animation:xp-aurora-breathe 18s ease-in-out infinite alternate}
+@keyframes xp-aurora-breathe{0%{transform:scale(1);filter:hue-rotate(0deg) saturate(1)}
+  100%{transform:scale(1.06);filter:hue-rotate(16deg) saturate(1.14)}}
+.app-shell{background:color-mix(in srgb,var(--theme-surface,var(--paper,#f5f8f7)) 90%,transparent)!important}
+.xp-simple body::before{display:none}
+
+/* تیتر گرادیانی متحرک هیرو */
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+  .welcome.showcase-hero h1{background:linear-gradient(100deg,#fff8f2 0%,#ffe4a8 26%,#fff8f2 50%,#ffd0e0 74%,#fff8f2 100%);
+    background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;
+    animation:riseIn .55s cubic-bezier(.2,.7,.2,1) backwards,xp-headline 9s ease-in-out infinite}
+  @keyframes xp-headline{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+}
+.showcase-art svg{animation:xp-float 7s ease-in-out infinite}
+.showcase-art svg:nth-child(2){animation-delay:-2.3s}
+.showcase-art svg:nth-child(3){animation-delay:-4.6s}
+@keyframes xp-float{0%,100%{translate:0 0}50%{translate:0 -9px}}
+
+/* عمق سه‌بعدی و نور دنبال‌کنندهٔ نشانگر */
+.tile,.feature,.service-row,.channel-card,.tariff-card,.show-card,.tournament-card,.book-card{
+  transform-style:preserve-3d;
+  transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s ease,border-color .28s ease,background-color .28s ease}
+.tile.is-tilting,.feature.is-tilting,.service-row.is-tilting,.channel-card.is-tilting,
+.tariff-card.is-tilting,.show-card.is-tilting,.tournament-card.is-tilting,.book-card.is-tilting{
+  transform:perspective(760px) rotateX(var(--xp-rx,0deg)) rotateY(var(--xp-ry,0deg)) translateY(-3px);
+  box-shadow:0 18px 38px color-mix(in srgb,var(--theme-deep,#160b11) 20%,transparent)}
+.tile.is-tilting,.service-row.is-tilting,.channel-card.is-tilting{
+  background-image:radial-gradient(180px circle at var(--xp-mx,50%) var(--xp-my,50%),#ffffff66,transparent 62%)}
+.feature.is-tilting,.tariff-card.is-tilting,.show-card.is-tilting,.tournament-card.is-tilting,.book-card.is-tilting{
+  background-image:radial-gradient(200px circle at var(--xp-mx,50%) var(--xp-my,50%),#ffffff38,transparent 62%)}
+
+/* موج لمسی و جرقه */
+.xp-ripple-host{position:relative;overflow:hidden}
+.xp-ripple{position:absolute;left:var(--xp-rx,50%);top:var(--xp-ry,50%);width:10px;height:10px;margin:-5px 0 0 -5px;
+  border-radius:50%;background:currentColor;opacity:.28;pointer-events:none;transform:scale(0);
+  animation:xp-ripple .62s ease-out forwards}
+@keyframes xp-ripple{0%{transform:scale(0);opacity:.32}100%{transform:scale(24);opacity:0}}
+.xp-sparkles{position:fixed;left:var(--xp-sx,50vw);top:var(--xp-sy,50vh);z-index:375;pointer-events:none}
+.xp-sparkle-dot{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--theme-gold,#e7b85f);
+  box-shadow:0 0 10px color-mix(in srgb,var(--theme-gold,#e7b85f) 70%,transparent);
+  animation:xp-sparkle .62s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes xp-sparkle{0%{transform:translate(0,0) scale(1);opacity:1}
+  100%{transform:translate(var(--xp-dx,0),var(--xp-dy,0)) scale(.2);opacity:0}}
+
+/* ظاهر شدن نرم هنگام اسکرول */
+.xp-reveal{opacity:0}
+.xp-reveal.is-in{opacity:1;animation:xp-reveal-in .55s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes xp-reveal-in{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+
+/* درخشش دکمه‌های اصلی */
+.primary,.xp-daily-cta,.xp-checkin{position:relative;overflow:hidden}
+.primary::after,.xp-daily-cta::after,.xp-checkin::after{content:"";position:absolute;top:0;bottom:0;width:45%;
+  inset-inline-start:-60%;pointer-events:none;transform:skewX(-18deg);
+  background:linear-gradient(90deg,transparent,#ffffff59,transparent);animation:xp-shine 4.6s ease-in-out infinite}
+@keyframes xp-shine{0%,62%{inset-inline-start:-60%}100%{inset-inline-start:130%}}
+
+/* نشانگر زندهٔ نوار پایین */
+.bottom-nav button{position:relative;transition:transform .2s ease,color .2s ease,background .2s ease}
+.bottom-nav [aria-current=page]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme-accent,#a5264d) 30%,transparent)}
+.bottom-nav [aria-current=page]::before{content:"";position:absolute;top:2px;inset-inline:26%;height:3px;border-radius:999px;
+  background:linear-gradient(90deg,transparent,var(--theme-accent,#a5264d),transparent);animation:xp-nav-pulse 2.4s ease-in-out infinite}
+@keyframes xp-nav-pulse{0%,100%{opacity:.55;transform:scaleX(.7)}50%{opacity:1;transform:scaleX(1)}}
+
+/* انتقال نرم میان نماها */
+main.xp-view-in > section:not([hidden]){animation:xp-view-in .5s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes xp-view-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+@media(prefers-reduced-motion:reduce){
+  body::before,.showcase-art svg,.showcase-hero h1,.primary::after,.xp-daily-cta::after,.xp-checkin::after,
+  .bottom-nav [aria-current=page]::before,main.xp-view-in > section:not([hidden]){animation:none!important}
+  .xp-reveal{opacity:1!important}
+  .xp-ripple,.xp-sparkles{display:none!important}
+}
