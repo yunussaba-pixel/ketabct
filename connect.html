@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="./builder.css?v=20261220-builder-enhance10">
   <script id="eitaa-web-app-sdk" src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
   <script src="./connect.js?v=7-tunnel-cache" defer></script>
-<script src="./public_web.js?v=20261221-reminders" defer></script>
+<script src="./public_web.js?v=20261221-pwa2" defer></script>
 <script src="./services.js?v=20261215-deeplinks" defer></script>
   <script src="./feedback.js?v=1" defer></script>
   <link rel="stylesheet" href="./ai_host.css?v=20261221-host6">
@@ -53,7 +53,7 @@
   <script src="./tournaments.js?v=20261209-cinema-tournament-cards" defer></script>
   <script src="./classes.js?v=20261215-course-posters" defer></script>
   <script src="./theme_switch.js?v=20261221-themes3" defer></script>
-  <script src="./experience.js?v=20261221-experience9" defer></script>
+  <script src="./experience.js?v=20261221-experience10" defer></script>
 <script src="./live.js?v=20261221-live2" defer></script>
 </head>
 <body>
@@ -86,6 +86,7 @@
     </div>
   </header>
   <main id="main" tabindex="-1">
+    <p id="web-connectivity" class="notice" role="status" aria-live="polite" hidden>اینترنت قطع است؛ بخش‌های ذخیره‌شدهٔ همین صفحه در دسترس‌اند و درخواست‌ها ارسال نمی‌شوند.</p>
     <section data-view="tournaments" hidden aria-labelledby="tournaments-title">
       <button type="button" class="secondary" data-go="home">بازگشت به خانه</button>
       <h1 id="tournaments-title">مسابقات بازیکده</h1>
@@ -109,7 +110,7 @@
         <h1 id="home-title">قرار بعدی‌ات<br>در جهش</h1>
         <p>یک کتاب تازه، یک بازی با دوستان یا یک شب سینما؛ برنامه‌ات را همین‌جا بچین.</p>
         <div class="showcase-art" aria-hidden="true"><svg><use href="#book"/></svg><svg><use href="#game"/></svg><svg><use href="#film"/></svg></div>
-        <div class="showcase-actions"><button type="button" data-go="booking">رزرو خدمات</button><button type="button" data-go="services">دیدن همهٔ خدمات</button><button type="button" class="xp-hero-search" data-xp-open-palette>جست‌وجوی سریع <kbd>Ctrl K</kbd></button></div>
+        <div class="showcase-actions"><button type="button" data-go="booking">رزرو خدمات</button><button type="button" data-go="services">دیدن همهٔ خدمات</button><button type="button" class="xp-hero-search" data-xp-open-palette>جست‌وجوی سریع <kbd>Ctrl K</kbd></button><button type="button" class="secondary" id="web-install-app" hidden>نصب اپلیکیشن جهش</button><button type="button" class="secondary" id="web-update-app" hidden>نسخهٔ جدید آماده است؛ بازخوانی</button></div>
       </div>
       <nav class="showcase-shortcuts" aria-label="دسترسی سریع">
         <button type="button" data-service="library"><svg aria-hidden="true"><use href="#book"/></svg><span>جست‌وجوی کتاب</span></button>

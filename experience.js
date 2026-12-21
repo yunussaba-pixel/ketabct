@@ -1149,6 +1149,11 @@
   };
   const paletteActions=()=>{
     const list=[];
+    list.push({group:"جست‌وجو",label:"جست‌وجو در برنامه‌ها، رویدادها و کتاب‌ها",note:"در صفحهٔ خانه؛ فیلم، کلاس و کتاب",icon:"book",run:()=>{
+      const home=doc.querySelector('[data-go="home"]');if(home)home.click();
+      const input=doc.getElementById?.("web-global-search-input");
+      if(input){input.scrollIntoView?.({block:"center"});input.focus?.();}
+    }});
     for(const [key,item] of Object.entries(SERVICES))list.push({group:"خدمات",label:item.label,note:item.note,icon:item.icon,run:()=>openService(key)});
     list.push({group:"حساب من",label:"رزروها، پرداخت‌ها و بلیت‌های من",note:"پیگیری و وضعیت",icon:"calendar",run:()=>dispatch("jahesh-my-reservations-open")});
     list.push({group:"حساب من",label:"ورود / حساب من",note:"پروفایل و باشگاه مشتریان",icon:"star",run:()=>dispatch("jahesh-account-open")});

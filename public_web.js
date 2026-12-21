@@ -633,8 +633,57 @@
   };
   const globalSearchForm=node("global-search-form");
   if(globalSearchForm)globalSearchForm.onsubmit=event=>{event.preventDefault();runGlobalSearch();};
+  const installButton=node("install-app"),updateButton=node("update-app");
+  let installPrompt=null;
+  const standalone=()=>{try{return Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches||navigator.standalone===true);}catch{return false;}};
+  window.addEventListener?.("beforeinstallprompt",event=>{
+    event.preventDefault?.();installPrompt=event;
+    if(installButton&&!standalone())installButton.hidden=false;
+  });
+  window.addEventListener?.("appinstalled",()=>{installPrompt=null;if(installButton)installButton.hidden=true;});
+  if(installButton){
+    if(standalone())installButton.hidden=true;
+    installButton.onclick=async()=>{
+      if(!installPrompt){installButton.textContent="از منوی مرورگر «افزودن به صفحهٔ اصلی» را بزن";return;}
+      installButton.disabled=true;
+      try{
+        await installPrompt.prompt();
+        const choice=await installPrompt.userChoice;
+        if(choice?.outcome==="accepted")installButton.hidden=true;
+      }catch{installButton.textContent="نصب از منوی مرورگر ممکن است";}
+      finally{installButton.disabled=false;installPrompt=null;}
+    };
+  }
+  const connectivity=node("connectivity");
+  const paintConnectivity=()=>{
+    if(!connectivity)return;
+    const offline=typeof navigator!=="undefined"&&navigator.onLine===false;
+    connectivity.hidden=!offline;
+    if(offline)connectivity.textContent="اینترنت قطع است؛ بخش‌های ذخیره‌شدهٔ همین صفحه در دسترس‌اند و درخواست‌ها ارسال نمی‌شوند.";
+  };
+  window.addEventListener?.("offline",paintConnectivity);
+  window.addEventListener?.("online",paintConnectivity);
+  paintConnectivity();
   if(typeof navigator!=="undefined"&&"serviceWorker" in navigator){
-    window.addEventListener("load",()=>{try{navigator.serviceWorker.register("./sw.js").catch(()=>{});}catch{}});
+    window.addEventListener("load",()=>{
+      try{
+        navigator.serviceWorker.register("./sw.js").then(registration=>{
+          const offerUpdate=worker=>{
+            if(!worker||!updateButton)return;
+            updateButton.hidden=false;
+            updateButton.onclick=()=>{try{worker.postMessage({type:"SKIP_WAITING"});}catch{}};
+          };
+          if(registration.waiting)offerUpdate(registration.waiting);
+          registration.addEventListener?.("updatefound",()=>{
+            const installing=registration.installing;
+            installing?.addEventListener?.("statechange",()=>{
+              if(installing.state==="installed"&&navigator.serviceWorker.controller)offerUpdate(installing);
+            });
+          });
+          navigator.serviceWorker.addEventListener?.("controllerchange",()=>{try{window.location.reload();}catch{}});
+        }).catch(()=>{});
+      }catch{}
+    });
   }
   render();
   resumeProfile();
