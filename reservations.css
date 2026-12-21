@@ -100,3 +100,9 @@
 .activity-good{color:#1c7a4a;font-weight:700}
 .activity-late{color:#b3261e;font-weight:700}
 .activity-neutral{color:#5a6470;font-weight:700}
+
+/* --- جست‌وجوی سراسری صفحهٔ خانه --- */
+#web-global-search{display:grid;gap:8px;margin:18px 0}
+#web-global-search form{display:grid;gap:8px}
+#web-global-search input{width:100%}
+#web-global-search h3{margin:14px 0 0;font-size:calc(14px * var(--font-scale,1));color:var(--booking-ink)}

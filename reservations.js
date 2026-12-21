@@ -357,6 +357,21 @@
     return data;
   };
   const date=value=>new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:catalog?.timezone||"Asia/Tehran"}).format(new Date(value));
+  const reminderCall=async(payload={})=>{
+    if(window.JaheshPublic)return window.JaheshPublic.call("/reminders",payload);
+    const raw=identity(),endpoint=await connectionEndpoint();
+    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
+    let response;
+    try{
+      response=await fetch(endpoint.slice(0,-8)+"/reminders",{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({init_data:raw,...payload}),
+        ...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(20000)}:{})});
+    }catch{throw Object.assign(new Error("ارتباط قطع شد؛ ثبت یادآوری را دوباره بررسی کن."),{unknown:true});}
+    let data;
+    try{data=await response.json();}catch{throw Object.assign(new Error("پاسخ مرکز قابل بررسی نیست؛ دوباره تلاش کن."),{unknown:true});}
+    if(!response.ok)throw Object.assign(new Error(data.message||"ثبت یادآوری پذیرفته نشد."),{unknown:response.status>=500,status:response.status});
+    return data;
+  };
   const libraryDate=value=>{
     const raw=String(value||"");
     const normalized=raw.replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
@@ -1724,6 +1739,19 @@
               watchRenewal({...response,status:response.status||"pending"},notice,revision);
             }catch(error){if(revision===libraryRevision){notice.textContent=error.message;button.textContent="تکرار امن همان درخواست";button.disabled=false;}}
             finally{libraryBusy=false;}
+          };
+        }
+        if(loan.barcode&&loan.due_date){
+          const reminder=document.createElement("button");reminder.type="button";reminder.className="secondary";reminder.textContent="یادآوری سررسید در اعلان‌های من";card.append(reminder);
+          const reminderNotice=text(card,"p","");reminderNotice.setAttribute("role","status");
+          reminder.onclick=async()=>{
+            if(reminder.disabled)return;
+            reminder.disabled=true;reminderNotice.textContent="در حال ثبت یادآوری…";
+            try{
+              const response=await reminderCall({kind:"library",barcode:loan.barcode,due_date:loan.due_date});
+              reminderNotice.textContent=response?.message||"یادآوری ثبت شد.";
+              reminder.textContent="یادآوری ثبت شد";
+            }catch(error){reminderNotice.textContent=error?.message||"ثبت یادآوری ممکن نشد.";reminder.disabled=false;}
           };
         }
         node("library-loans").append(card);

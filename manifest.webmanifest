@@ -1,0 +1,17 @@
+{
+  "name": "جهش — از کتاب تا بازی و سینما",
+  "short_name": "جهش",
+  "description": "ویترین مرکز جهش؛ برنامه و قیمت بازیکده، سانس‌های سینما، منوی کافه و جست‌وجوی کتابخانه شهدای محمودآباد.",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./connect.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#301522",
+  "theme_color": "#301522",
+  "icons": [
+    {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

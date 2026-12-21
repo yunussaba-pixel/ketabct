@@ -327,6 +327,17 @@
         const shareStatus=document.createElement("p");shareStatus.className="my-program-share-status";shareStatus.setAttribute("role","status");
         shareButton.onclick=()=>shareProgram(shareText,shareStatus);
         card.append(shareButton,shareStatus);
+        const reminderButton=document.createElement("button");reminderButton.type="button";reminderButton.className="secondary";reminderButton.textContent="یادآوری در اعلان‌های من";
+        const reminderStatus=document.createElement("p");reminderStatus.className="my-program-share-status";reminderStatus.setAttribute("role","status");
+        reminderButton.onclick=async()=>{
+          reminderButton.disabled=true;reminderStatus.textContent="در حال ثبت یادآوری…";
+          try{
+            const result=await request("/reminders",{kind:"program",reservation_id:item.id});
+            reminderStatus.textContent=result?.message||"یادآوری ثبت شد.";
+            reminderButton.textContent="یادآوری ثبت شد";
+          }catch(error){reminderStatus.textContent=error?.message||"ثبت یادآوری ممکن نشد.";reminderButton.disabled=false;}
+        };
+        card.append(reminderButton,reminderStatus);
         list.append(card);
       }
     }catch(error){
@@ -539,6 +550,92 @@
     finally{busy=false;node("logout").disabled=false;}
   };
   document.addEventListener?.("jahesh-view-changed",event=>{accountVisible=event.detail.view==="account";render();if(accountVisible)node("account-panel").hidden=false;});
+  const searchNormalize=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).toLowerCase();
+  const searchTerms=value=>searchNormalize(value).split(/\s+/).filter(Boolean);
+  const searchMatch=(terms,...values)=>{const hay=searchNormalize(values.filter(Boolean).join(" "));return terms.every(term=>hay.includes(term));};
+  const searchKindLabels={cinema:"سینما",event:"رویداد",class:"کلاس",tournament:"مسابقه",offer:"پیشنهاد",info:"اطلاعیه"};
+  let globalSearchRevision=0;
+  const openSearchResult=kind=>{
+    if(kind==="book"){document.dispatchEvent(new CustomEvent("jahesh-library-open"));return;}
+    if(kind==="cinema"){document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:"cinema"}}));return;}
+    if(kind==="tournament"){document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:"tournaments"}}));return;}
+    if(kind==="class"){document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:"classes"}}));return;}
+    const news=document.querySelector('[data-go="news"]');if(news)news.click();
+  };
+  const renderGlobalSearch=groups=>{
+    const results=node("global-search-results");
+    results.replaceChildren();
+    for(const group of groups){
+      const heading=document.createElement("h3");heading.textContent=group.title;results.append(heading);
+      const list=document.createElement("div");list.className="my-program-list";
+      for(const row of group.items){
+        const card=document.createElement("article");card.className="my-program-item";
+        const title=document.createElement("strong");title.textContent=row.title;card.append(title);
+        if(row.meta){const meta=document.createElement("p");meta.textContent=row.meta;card.append(meta);}
+        if(row.hint){const hint=document.createElement("p");hint.textContent=row.hint;card.append(hint);}
+        if(row.open){
+          const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=row.open.label;
+          button.onclick=()=>row.open.run();card.append(button);
+        }
+        list.append(card);
+      }
+      results.append(list);
+    }
+  };
+  const runGlobalSearch=async()=>{
+    const input=node("global-search-input"),status=node("global-search-status"),button=node("global-search-button");
+    const query=String(input?.value||"").trim();
+    const terms=searchTerms(query);
+    if(!terms.length){status.textContent="عبارتی برای جست‌وجو بنویس.";node("global-search-results").replaceChildren();return;}
+    if(button.disabled)return;
+    const revision=++globalSearchRevision;
+    button.disabled=true;status.textContent="در حال جست‌وجو در برنامه‌ها و کتابخانه…";node("global-search-results").replaceChildren();
+    try{
+      const endpoint=await connectionEndpoint();
+      const libraryUrl=endpoint.slice(0,-8)+"/library/catalog?query="+encodeURIComponent(query);
+      const [live,books]=await Promise.allSettled([
+        request("/live",{}),
+        fetch(libraryUrl,{credentials:"omit",cache:"no-store",redirect:"error"}).then(response=>response.ok?response.json():Promise.reject(new Error("library")))
+      ]);
+      if(revision!==globalSearchRevision)return;
+      const groups=[];
+      if(live.status==="fulfilled"){
+        const data=live.value||{};
+        const calendar=(Array.isArray(data.calendar)?data.calendar:[]).filter(item=>searchMatch(terms,item.title,item.place,item.description,item.date_shamsi,item.time));
+        if(calendar.length)groups.push({title:"برنامه‌ها و رویدادها",items:calendar.slice(0,8).map(item=>({
+          title:item.title||"برنامه",
+          meta:[searchKindLabels[item.kind]||"برنامه",[item.date_shamsi,item.time].filter(Boolean).join(" "),item.place].filter(Boolean).join(" · "),
+          hint:item.hint||"",
+          open:item.kind==="cinema"&&item.show_id
+            ?{label:"دیدن سانس و رزرو",run:()=>document.dispatchEvent(new CustomEvent("jahesh-cinema-selected",{detail:{show_id:item.show_id,title:item.title}}))}
+            :{label:"باز کردن بخش",run:()=>openSearchResult(item.kind)}
+        }))});
+        const announcements=(Array.isArray(data.announcements)?data.announcements:[]).filter(item=>searchMatch(terms,item.title,item.text));
+        if(announcements.length)groups.push({title:"اطلاعیه‌ها",items:announcements.slice(0,6).map(item=>({
+          title:item.title||"اطلاعیه",meta:item.text||"",open:{label:"دیدن خبرها",run:()=>openSearchResult("announcement")}
+        }))});
+      }
+      if(books.status==="fulfilled"){
+        const data=books.value||{};
+        const items=(Array.isArray(data.items)?data.items:[]).slice(0,6);
+        if(items.length)groups.push({title:"کتاب‌های کتابخانه شهدای محمودآباد",items:items.map(book=>({
+          title:book.title||"بدون عنوان",
+          meta:[book.author,book.call_number?"رده: "+book.call_number:"",book.availability==="available"?"موجود":book.availability==="borrowed"?"در امانت":""].filter(Boolean).join(" · "),
+          open:{label:"جست‌وجو و امانت کتابخانه",run:()=>openSearchResult("book")}
+        }))});
+      }
+      renderGlobalSearch(groups);
+      status.textContent=groups.length?"نتایج جست‌وجو آماده است.":"چیزی با این عبارت پیدا نشد؛ عبارت کوتاه‌تری امتحان کن.";
+    }catch(error){
+      if(revision!==globalSearchRevision)return;
+      status.textContent=error?.message||"جست‌وجو ممکن نشد؛ دوباره تلاش کن.";
+    }finally{if(revision===globalSearchRevision)button.disabled=false;}
+  };
+  const globalSearchForm=node("global-search-form");
+  if(globalSearchForm)globalSearchForm.onsubmit=event=>{event.preventDefault();runGlobalSearch();};
+  if(typeof navigator!=="undefined"&&"serviceWorker" in navigator){
+    window.addEventListener("load",()=>{try{navigator.serviceWorker.register("./sw.js").catch(()=>{});}catch{}});
+  }
   render();
   resumeProfile();
 })();
