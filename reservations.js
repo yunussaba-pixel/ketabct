@@ -69,7 +69,11 @@
       <section class="booking-tracking" aria-label="پیگیری رزرو"><button id="reservation-track" class="secondary" type="button">رزروها و بلیت‌های من</button>
       <button id="reservation-contests-open" class="secondary" type="button">کارنامهٔ مسابقات من</button>
       <label><input id="reservation-auto-track" type="checkbox"> پیگیری خودکار هر ۳۰ ثانیه تا وقتی این بخش باز است</label>
-      <p id="reservation-tracking-status" role="status" aria-live="polite"></p><div id="reservation-list"></div></section></section>`;
+      <p id="reservation-tracking-status" role="status" aria-live="polite"></p>
+      <div id="reservation-filters" hidden><label>جست‌وجو در رزروها<input id="reservation-filter-query" type="search" placeholder="کد پیگیری، فیلم، دستگاه یا کد بلیت" autocomplete="off"></label>
+      <label>صافی وضعیت<select id="reservation-filter-status"><option value="all">همه</option><option value="awaiting">در انتظار پرداخت یا بررسی</option><option value="confirmed">قطعی</option><option value="closed">لغوشده، منقضی یا ردشده</option></select></label>
+      <p id="reservation-filter-count" role="status" aria-live="polite"></p></div>
+      <div id="reservation-list"></div></section></section>`;
   const node=id=>document.getElementById("reservation-"+id);
   const readProgram=async path=>{
     if(typeof jaheshPreviewRead==="function")return jaheshPreviewRead(path);
@@ -266,7 +270,7 @@
       await node("track").onclick({automatic:true});
     },autoDelay);
   };
-  const invalidateList=()=>{listRevision++;hasList=false;autoDelay=30000;stopAuto();receiptForms.clear();clearTicketUrls();node("list").replaceChildren();node("tracking-status").textContent="";};
+  const invalidateList=()=>{listRevision++;hasList=false;autoDelay=30000;stopAuto();receiptForms.clear();clearTicketUrls();node("list").replaceChildren();node("tracking-status").textContent="";node("filters").hidden=true;node("filter-count").textContent="";node("filter-query").value="";node("filter-status").value="all";};
   node("auto-track").addEventListener("change",()=>{autoDelay=30000;scheduleAuto();});
   document.addEventListener("visibilitychange",scheduleAuto);
   window.addEventListener?.("offline",stopAuto);
@@ -1193,8 +1197,30 @@
     }
     card.append(panel);
   };
+  let lastItems=null;
+  const filterText=value=>String(value||"").replace(/[ي]/g,"ی").replace(/[ك]/g,"ک").replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).toLowerCase();
+  const statusGroup=item=>{
+    if(item.status==="cancelled"||item.ticket?.status==="cancelled")return "cancelled";
+    if(["expired","rejected"].includes(item.status))return "closed";
+    if(["awaiting_payment","awaiting_operator"].includes(item.status))return "awaiting";
+    if(item.status==="confirmed"||item.reservation_confirmed===true)return "confirmed";
+    return "other";
+  };
+  const matchesFilter=(item,query,status)=>{
+    if(status!=="all"){
+      const group=statusGroup(item);
+      if(status==="closed"?!["cancelled","closed"].includes(group):group!==status)return false;
+    }
+    if(!query)return true;
+    const detail=item.details||{};
+    const hay=filterText([item.code,item.status_label,labels[item.kind],detail.film_title,detail.device_name,
+      detail.desk_name,detail.resource_name,detail.competition_title,item.ticket?.tracking_code,
+      item.ticket?.film_title].filter(Boolean).join(" "));
+    return query.split(/\s+/).filter(Boolean).every(word=>hay.includes(word));
+  };
   const render=items=>{
     if(!Array.isArray(items))throw new Error("فهرست رزرو معتبر نیست.");
+    lastItems=items;
     const drafts=new Map(Array.from(receiptForms,([requestId,previous])=>[requestId,{
       amountDue:previous.amountDue,
       values:Object.fromEntries(["amount","payment_date","payment_time","reference"].map(name=>[name,previous.form.elements.namedItem(name).value])),
@@ -1202,7 +1228,12 @@
     }]));
     receiptForms=new Map();
     clearTicketUrls();
-    const visible=items.filter(item=>!sectionKind||item.kind===sectionKind);
+    const base=items.filter(item=>!sectionKind||item.kind===sectionKind);
+    const query=filterText(node("filter-query").value||"").trim();
+    const status=node("filter-status").value||"all";
+    const visible=base.filter(item=>matchesFilter(item,query,status));
+    node("filters").hidden=!base.length;
+    node("filter-count").textContent=query||status!=="all"?number(visible.length)+" از "+number(base.length)+" مورد نمایش داده شد.":"";
     node("list").replaceChildren(...visible.map(item=>{
       const card=document.createElement("article");card.className="reservation-result";
       if(item.reservation_confirmed===true&&Number.isSafeInteger(item.reservation_reference))card.classList.add("reservation-confirmed");
@@ -1260,9 +1291,12 @@
       if(item.kind==="cinema"&&item.ticket)renderTicket(card,item.ticket);
       return card;
     }));
-    if(!visible.length)text(node("list"),"p",sectionKind?"در بخش "+labels[sectionKind]+" رزروی برای این حساب ثبت نشده است.":"رزروی برای این حساب ثبت نشده است.");
+    if(!visible.length)text(node("list"),"p",base.length&&(query||status!=="all")?"رزروی با این جست‌وجو یا صافی پیدا نشد؛ عبارت یا وضعیت دیگری را امتحان کن.":sectionKind?"در بخش "+labels[sectionKind]+" رزروی برای این حساب ثبت نشده است.":"رزروی برای این حساب ثبت نشده است.");
     sync();
   };
+  const applyListFilters=()=>{if(Array.isArray(lastItems))render(lastItems);};
+  node("filter-query").addEventListener("input",applyListFilters);
+  node("filter-status").addEventListener("change",applyListFilters);
   const refresh=async(automatic=false)=>{
     const revision=++listRevision,result=await call("list");
     if(revision!==listRevision)return false;
