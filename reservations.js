@@ -87,19 +87,30 @@
     const kind=node("kind").value;
     const gamenet=kind==="gamenet";
     const venue=kind==="venue";
-    const chosen=venue?resource():null;
+    const chosen=gamenet||venue?resource():null;
     const settings=catalog?.settings||{};
-    control.min=venue?String(Number(chosen?.min_minutes)||60):gamenet?String(Math.max(60,Number(settings.min_gamenet_minutes)||60)):"1";
-    control.max=venue?String(Number(chosen?.max_minutes)||240):gamenet?String(Number(settings.max_gamenet_minutes)||240):"1440";
-    control.step=venue?"30":gamenet?String(Number(settings.gamenet_duration_step)||30):"1";
-    const signature=JSON.stringify([kind,control.min,control.max,control.step,settings.default_gamenet_minutes]);
+    if(venue){
+      control.min=String(Number(chosen?.min_minutes)||60);
+      control.max=String(Number(chosen?.max_minutes)||240);
+      control.step="30";
+    }else if(gamenet){
+      control.min=String(Number(chosen?.min_minutes??chosen?.minimum_minutes)||Math.max(60,Number(settings.min_gamenet_minutes)||60));
+      control.max=String(Number(chosen?.max_minutes)||Number(settings.max_gamenet_minutes)||240);
+      control.step=String(Number(chosen?.duration_step||chosen?.package_minutes)||Number(settings.gamenet_duration_step)||30);
+    }else{
+      control.min="1";control.max="1440";control.step="1";
+    }
+    const preferred=venue?Math.min(Number(control.max),120)
+      :gamenet?(Number(chosen?.default_minutes)||Number(settings.default_gamenet_minutes)||Number(control.min)):60;
+    const snap=value=>{const step=Number(control.step)||1,low=Number(control.min),high=Number(control.max);
+      return Math.max(low,Math.min(high,low+Math.round(((Number(value)||low)-low)/step)*step));};
+    const signature=JSON.stringify([kind,chosen?.id,control.min,control.max,control.step,preferred]);
     if(reset&&signature!==durationPolicySignature){
-      if(gamenet)control.value=String(Number(settings.default_gamenet_minutes)||60);
+      if(gamenet||venue)control.value=String(snap(preferred));
       durationPolicySignature=signature;
     }
     if(reset&&(!control.value||Number(control.value)<Number(control.min)||Number(control.value)>Number(control.max))){
-      const preferred=venue?Math.min(Number(control.max),120):60;
-      control.value=String(gamenet?(Number(settings.default_gamenet_minutes)||60):Math.max(Number(control.min),preferred));
+      control.value=String((gamenet||venue)?snap(preferred):Math.max(Number(control.min),Math.min(Number(control.max),preferred)));
     }
     control.readOnly=false;
     node("duration-help").textContent=gamenet||venue?`شروع از ${number(control.min)} دقیقه؛ افزایش هر بار ${number(control.step)} دقیقه، تا ${number(control.max)} دقیقه.`:"مدت استفاده به دقیقه";
@@ -134,7 +145,9 @@
     button.type="button";
     button.textContent="این بازی چیست؟ خصوصیات و مزایا";
     button.onclick=()=>openGuide({kind:"game",key:row.device_type,label:row.label,
-      price:row.hourly_rate?number(row.hourly_rate)+" تومان در ساعت":""});
+      price:row.kind==="gamenet"&&row.unit_price!=null
+        ?number(row.unit_price)+" تومان "+((Number(row.unit_minutes)||60)===60?"در ساعت":`هر ${number(row.unit_minutes)} دقیقه`)
+        :row.hourly_rate?number(row.hourly_rate)+" تومان در ساعت":""});
     const hint=document.createElement("small");
     hint.className="muted";
     hint.textContent="معرفی، خصوصیات و نکات بازی پیش از رزرو.";
@@ -468,10 +481,11 @@
         const tierPrices=tierCounts.map(count=>Number(tierTable[String(count)])).filter(Number.isFinite);
         const tiered=tierPrices.length>0;
         const tariffPrice=tiered?`${price(Math.min(...tierPrices))} تا ${price(Math.max(...tierPrices))}`:tariff.unit_minutes===60?price(tariff.hourly):price(tariff.unit_price);
+        const unitText=tariff.unit_minutes===60?"هر ساعت":`هر ${digits.format(tariff.unit_minutes)} دقیقه`;
         const {body}=tariffCard({kind,label:art.label(kind),name:tariff.name,
           badge:tiered?"پلکانی بر اساس تعداد نفر":tariff.player_count===null?"تعرفهٔ عمومی":digits.format(tariff.player_count)+" نفره",
           price:tariffPrice,
-          unit:tiered?"هر ساعت · بر اساس تعداد نفر":tariff.unit_minutes===60?"هر ساعت":`هر ${digits.format(tariff.unit_minutes)} دقیقه`,
+          unit:unitText+(tiered?" · بر اساس تعداد نفر":""),
           guide:{kind:"game",key:kind,label:`${tariff.name} ${art.label(kind)}`,price:tariffPrice}});
         const chips=add(body,"ul","","tariff-chips");
         add(chips,"li",art.label(kind));
@@ -482,9 +496,9 @@
           add(tierMore,"summary","قیمت هر تعداد نفر");
           const tierList=add(tierMore,"ul","","tariff-band-list");
           for(const count of tierCounts)
-            add(tierList,"li",`${digits.format(count)} نفر: ${price(tierTable[String(count)])} در ساعت`);
+            add(tierList,"li",`${digits.format(count)} نفر: ${price(tierTable[String(count)])} ${tariff.unit_minutes===60?"در ساعت":`هر ${digits.format(tariff.unit_minutes)} دقیقه`}`);
           const extra=Number(tariff.minute_bands?.extra_player_price||0);
-          if(extra)add(tierList,"li",`هر نفر اضافه: ${price(extra)} در ساعت`);
+          if(extra)add(tierList,"li",`هر نفر اضافه: ${price(extra)} ${tariff.unit_minutes===60?"در ساعت":`هر ${digits.format(tariff.unit_minutes)} دقیقه`}`);
         }
         const bands=[];
         for(const [scope,label] of Object.entries({hourly:"ساعتی",package:"بسته",paused:"توقف"}))
@@ -622,7 +636,7 @@
       const result=await call("availability",{availability});
       if(revision!==availabilityRevision)return;
       if(!Array.isArray(result.items))throw new Error("پاسخ زمان‌های قابل درخواست معتبر نیست.");
-      node("slots-status").textContent=(result.items.length?"یک ساعت را انتخاب کن. ":"زمان مجازی پیدا نشد؛ برنامه سانس‌ها، بازه جست‌وجو یا مدت را بررسی کن. ")+(result.live_session_notice||"")+" "+(result.notice||"");
+      node("slots-status").textContent=(result.items.length?"زمان را انتخاب کن. ":"زمان مجازی پیدا نشد؛ برنامه سانس‌ها، بازه جست‌وجو یا مدت را بررسی کن. ")+(result.live_session_notice||"")+" "+(result.notice||"");
       node("slots").replaceChildren(...result.items.map(slot=>{
         const button=document.createElement("button");button.type="button";button.className="secondary";
         button.textContent=new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false}).format(Number(slot.local_time.slice(0,2)))+":"+new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false}).format(Number(slot.local_time.slice(3)));
@@ -717,14 +731,16 @@
     }
     const players=Math.max(1,Number(node("quantity").value)||1);
     const tierTable=row.player_prices||{},tierCounts=Object.keys(tierTable).map(Number).filter(Number.isFinite).sort((first,second)=>first-second);
-    const tierRate=kind!=="gamenet"||!tierCounts.length?row.hourly_rate:(()=>{
+    const unitMinutes=kind==="gamenet"?(Number(row.unit_minutes)||60):60;
+    const unitLabel=unitMinutes===60?"در ساعت":"هر "+number(unitMinutes)+" دقیقه";
+    const tierRate=kind!=="gamenet"||!tierCounts.length?(kind==="gamenet"?Number(row.unit_price??row.hourly_rate):row.hourly_rate):(()=>{
       const exact=tierTable[String(players)];
       if(exact!==undefined)return Number(exact);
       const lower=tierCounts.filter(count=>count<players).pop();
       return lower!==undefined?Number(tierTable[String(lower)])+Number(row.extra_player_price||0)*(players-lower):Number(tierTable[String(tierCounts[0])]);
     })();
     const perPerson=(kind==="venue"||kind==="cafe")&&row.pricing_mode==="per_person";
-    const total=kind==="gamenet"?Math.round(tierRate*Number(node("minutes").value)/60)
+    const total=kind==="gamenet"?Math.round(tierRate*Number(node("minutes").value)/unitMinutes)
       :timed?Math.ceil(row.hourly_rate*Number(node("minutes").value)/60)*(perPerson?players:1)
       :row.price*Number(node("quantity").value);
     const mode=row.payment_mode||catalog.settings[kind+"_payment_mode"];
@@ -734,7 +750,7 @@
     const schedule=timed?[libraryDate(node("date").value),node("time").value,number(node("minutes").value)+" دقیقه"].filter(Boolean).join(" · "):date(row.starts_at)+" · "+number(row.remaining)+" ظرفیت باقی‌مانده";
     node("estimate").textContent=row.label+"\n"+schedule+"\n"+
       "برآورد کل: "+number(total)+" تومان\n"+(mode==="none"?"بدون پیش‌پرداخت":"پرداخت لازم: "+number(due)+" تومان")+
-      (kind==="gamenet"?"\nنرخ برای "+number(players)+" نفر: "+number(tierRate)+" تومان در ساعت":"")+
+      (kind==="gamenet"?"\nنرخ برای "+number(players)+" نفر: "+number(tierRate)+" تومان "+unitLabel:"")+
       (kind==="gamenet"?"\nتعرفه تقویمی یا شرایط مرکز ممکن است برآورد را تغییر دهد؛ مبلغ ثبت‌شده مرکز ملاک است.":"")+
       (kind==="cafe"?(perPerson?"\nنرخ برای هر نفر محاسبه شده است؛ مبلغ بالا ضربدر تعداد مهمان شده است.":"\nنرخ برای کل میز یا سالن است، نه هر نفر. تعداد مهمان فقط برای بررسی ظرفیت است."):"")+
       (kind==="venue"?(perPerson?"\nنرخ برای هر نفر محاسبه شده است؛ مبلغ بالا ضربدر تعداد نفر شده است.":"\nنرخ برای کل بازیکده است، نه هر نفر. تعداد نفر فقط برای بررسی ظرفیت است.")+"\nبیعانه هنگام رزرو و مانده هنگام حضور تسویه می‌شود.":"")+
@@ -747,7 +763,13 @@
   const showArt=window.jaheshGameArt||{icon:()=>"",tone:()=>"#9d174d"};
   const paintShows=()=>{
     const grid=node("shows");if(!grid)return;
-    for(const card of grid.children||[])card.classList.toggle("is-selected",card.dataset?.showId===node("resource").value);
+    for(const card of grid.querySelectorAll(".show-card"))card.classList.toggle("is-selected",card.dataset?.showId===node("resource").value);
+  };
+  const showTrailer=value=>{
+    try{const address=new URL(String(value||""));if(address.protocol!=="http:"&&address.protocol!=="https:")return null;
+      const link=document.createElement("a");link.href=address.href;link.target="_blank";link.rel="noopener noreferrer";
+      link.referrerPolicy="no-referrer";link.className="show-trailer";link.textContent="تماشای تیزر فیلم ↗";
+      link.addEventListener("click",event=>event.stopPropagation());return link;}catch{return null;}
   };
   const renderShows=()=>{
     const grid=node("shows");if(!grid)return;
@@ -775,9 +797,16 @@
       const price=document.createElement("span");price.className="show-chip";price.textContent=digits.format(row.price||0)+" تومان";chips.append(price);
       const seats=document.createElement("span");seats.className="show-chip";seats.textContent=row.seat_mode==="numbered"?"صندلی شماره‌دار":"ظرفیت آزاد";chips.append(seats);
       const left=document.createElement("span");left.className="show-chip"+(Number(row.remaining)>0?"":" is-out");left.textContent=Number(row.remaining)>0?digits.format(row.remaining)+" جای خالی":"تکمیل شده";chips.append(left);
-      body.append(chips);card.append(art,body);
+      body.append(chips);
+      if(typeof row.description==="string"&&row.description.trim()){
+        const summary=document.createElement("span");summary.className="show-desc";summary.textContent=row.description.trim().slice(0,200);body.append(summary);
+      }
+      card.append(art,body);
       card.onclick=()=>{if(busy||pending)return;node("resource").value=String(row.id);selectSeats();estimate();paintShows();};
-      return card;
+      const trailer=showTrailer(row.trailer_url);
+      if(!trailer)return card;
+      const item=document.createElement("div");item.className="show-item";item.append(card,trailer);
+      return item;
     }));
   };
   const renderCafeTables=()=>{
@@ -1073,7 +1102,17 @@
   const selectResources=()=>{
     enforceGamenetDuration(true);
     const options=catalog.resources.filter(row=>row.kind===node("kind").value).map(row=>{
-      const option=document.createElement("option");option.value=row.id;option.textContent=row.label+(row.starts_at?" · "+date(row.starts_at):"");return option;
+      const option=document.createElement("option");option.value=row.id;
+      let text=row.label;
+      if(row.kind==="gamenet"){
+        const unitMinutes=Number(row.unit_minutes)||60;
+        const unit=unitMinutes===60?"ساعتی":"هر "+number(unitMinutes)+" دقیقه";
+        const tiers=Object.values(row.player_prices||{}).map(Number).filter(Number.isFinite);
+        if(tiers.length)text+=" · "+unit+" از "+number(Math.min(...tiers))+" تا "+number(Math.max(...tiers))+" تومان";
+        else if(row.unit_price!=null)text+=" · "+unit+" "+number(row.unit_price)+" تومان";
+      }
+      if(row.starts_at)text+=" · "+date(row.starts_at);
+      option.textContent=text;return option;
     });
     node("resource").replaceChildren(...options);
     if(node("kind").value==="cinema"&&selectedShowId)node("resource").value=options.some(option=>String(option.value)===String(selectedShowId))?String(selectedShowId):"";
@@ -1305,11 +1344,20 @@
   };
   node("retry").onclick=()=>{if(pending&&!busy)execute();};
   node("kind").onchange=()=>{enforceGamenetDuration(true);selectResources();};
-  node("resource").addEventListener("change",()=>{enforceMinGuests(true);selectSeats();paintShows();maybeLoadQuiz();});
+  node("resource").addEventListener("change",()=>{enforceGamenetDuration(true);enforceMinGuests(true);selectSeats();paintShows();maybeLoadQuiz();estimate();});
   for(const key of ["resource","date","time","minutes","quantity","age"])node(key).addEventListener("change",estimate);
   node("age").addEventListener("input",()=>{const row=resource();node("age-group").textContent=row&&row.kind==="contest"?contestAgeHint(row):"";});
   node("quantity").addEventListener("change",()=>{if(["cafe","venue"].includes(resource()?.kind))clearAvailability();estimate();});
   node("minutes").addEventListener("input",()=>{clearAvailability();estimate();});
+  node("minutes").addEventListener("change",()=>{
+    const control=node("minutes"),kind=node("kind").value;
+    if(kind==="gamenet"||kind==="venue"){
+      const step=Number(control.step)||1,low=Number(control.min),high=Number(control.max);
+      const value=Math.max(low,Math.min(high,low+Math.round(((Number(control.value)||low)-low)/step)*step));
+      control.value=String(value);
+    }
+    clearAvailability();estimate();
+  });
   for(const [name,direction] of [["duration-less",-1],["duration-more",1]])node(name).onclick=()=>{
     const control=node("minutes"),step=Number(control.step)||1;
     control.value=String(Math.max(Number(control.min),Math.min(Number(control.max),(Number(control.value)||Number(control.min))+direction*step)));

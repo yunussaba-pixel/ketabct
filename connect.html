@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./builder.css?v=20261220-builder-enhance10">
   <script id="eitaa-web-app-sdk" src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
 <script src="./connect.js?v=6-tunnel-allow" defer></script>
-  <script src="./public_web.js?v=20261214-tunnel-allow" defer></script>
+<script src="./public_web.js?v=20261221-benefit" defer></script>
 <script src="./services.js?v=20261215-deeplinks" defer></script>
   <script src="./feedback.js?v=1" defer></script>
   <link rel="stylesheet" href="./ai_host.css?v=20261221-host4">
@@ -32,7 +32,7 @@
   <script src="./jalali_picker.js?v=20261122-public-booking" defer></script>
   <script src="./game_art.js?v=20261210-book-cards" defer></script>
 <script src="./catalog_guide.js?v=20261215-guide4" defer></script>
-<script src="./reservations.js?v=20261217-quiz-timer" defer></script>
+<script src="./reservations.js?v=20261221-trailer" defer></script>
 <script src="./library_detail.js?v=20261215-barcode1" defer></script>
 <script src="./library_search.js?v=20261214-book-sheet4" defer></script>
 <script src="./library_browse.js?v=20261215-barcode1" defer></script>
@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="./themes.css?v=20261221-themes3">
 <link rel="stylesheet" href="./motion.css?v=20261211-motion2">
   <link rel="stylesheet" href="./experience.css?v=20261221-experience9">
+<link rel="stylesheet" href="./live.css?v=20261221-live1">
   <script src="./content.js?v=public-read-compat" defer></script>
   <script src="./feedback_motion.js?v=motion-1" defer></script>
   <script src="./profile_center.js?v=profile-1" defer></script>
@@ -50,6 +51,7 @@
   <script src="./classes.js?v=20261215-course-posters" defer></script>
   <script src="./theme_switch.js?v=20261221-themes3" defer></script>
   <script src="./experience.js?v=20261221-experience9" defer></script>
+<script src="./live.js?v=20261221-live1" defer></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -111,6 +113,7 @@
         <button type="button" data-service="cafe"><svg aria-hidden="true"><use href="#cafe"/></svg><span>منوی کافه</span></button>
         <button type="button" data-showcase-tracking><svg aria-hidden="true"><use href="#calendar"/></svg><span>پیگیری رزرو</span></button>
       </nav>
+      <div id="home-live" class="live-home" hidden></div>
       <button class="feature" type="button" data-service="games"><span><small>بازیکده جهش</small><strong>بازی، رفاقت، یک تجربهٔ تازه</strong><span class="feature-link">بازی‌ها را ببین ←</span></span><svg aria-hidden="true"><use href="#game"/></svg></button>
       <div class="section-heading"><h2>جهش، به سلیقهٔ تو</h2><button type="button" class="text-button" data-go="services">همهٔ خدمات ←</button></div>
       <div class="service-grid">
@@ -128,7 +131,7 @@
     </section>
     <section data-view="services" hidden aria-labelledby="services-title"><div class="page-heading"><span>دنیای جهش</span><h1 id="services-title">خدمات مرکز</h1><p>خدمت دلخواهت را پیدا کن و برنامه، هزینه یا شرایط استفاده را ببین.</p></div><div class="showcase-search"><label for="service-filter">جست‌وجوی خدمات</label><input type="search" id="service-filter" placeholder="مثلاً امانت، فیلم یا پلی‌استیشن" aria-controls="all-services"><p id="service-filter-empty" role="status" hidden>خدمتی با این عبارت پیدا نشد. یک عبارت کوتاه‌تر امتحان کن.</p></div><div id="all-services" class="service-list"></div></section>
     <section data-view="booking" hidden aria-labelledby="booking-title"><div class="page-heading"><span>قدم بعدی جهش</span><h1 id="booking-title">رزرو، بدون رفت‌وآمد اضافه</h1><p>رزرو آنلاین در حال آماده‌سازی است. در این پیش‌نمایش هیچ سانس، صندلی یا وجهی ثبت نمی‌شود.</p></div><div class="service-list"><button class="service-row cinema" data-service="cinema"><svg aria-hidden="true"><use href="#film"/></svg><span><strong>سانس سینما</strong><small>انتخاب اکران و رزرو صندلی</small></span><b>به‌زودی</b></button><button class="service-row games" data-service="games"><svg aria-hidden="true"><use href="#game"/></svg><span><strong>بازی و دستگاه</strong><small>انتخاب بازی، زمان و همراهان</small></span><b>به‌زودی</b></button><button class="service-row cafe" data-service="space"><svg aria-hidden="true"><use href="#space"/></svg><span><strong>سالن و دورهمی</strong><small>تولد، اردو و برنامه‌های گروهی</small></span><b>به‌زودی</b></button></div><a class="primary link-button" href="https://eitaa.com/ketab6332" target="_blank" rel="noopener noreferrer">گفت‌وگو با مرکز</a><p class="notice">هماهنگی در گفت‌وگو، به‌تنهایی تأیید رزرو نیست؛ تأیید مسئول مرکز لازم است.</p></section>
-    <section data-view="news" hidden aria-labelledby="news-title"><div class="page-heading"><span>قرارهای خوب بعدی</span><h1 id="news-title">خبرها و برنامه‌های مرکز</h1><p>برای زمان، هزینه و شرایط هر برنامه، اطلاعیهٔ رسمی همان برنامه را ببین.</p></div><article class="news-card"><svg aria-hidden="true"><use href="#calendar"/></svg><h2>تقویم زندهٔ برنامه‌ها</h2><p>فیلم‌ها، مسابقات کتابخوانی، رویدادها و طرح‌های ویژه از کانال مرکز اعلام می‌شوند. جدول برنامه‌ها هنوز به این پیش‌نمایش متصل نشده است.</p><a class="primary link-button" href="https://eitaa.com/ketabct" target="_blank" rel="noopener noreferrer">دیدن اطلاعیه‌های رسمی ←</a></article></section>
+    <section data-view="news" hidden aria-labelledby="news-title"><div class="page-heading"><span>قرارهای خوب بعدی</span><h1 id="news-title">خبرها و برنامه‌های مرکز</h1><p>برنامه‌های زندهٔ مرکز: اکران‌ها، رویدادها، کلاس‌ها و مسابقات؛ برای زمان و شرایط هر برنامه، اطلاعیهٔ همان برنامه را ببین.</p></div><div id="live-announcements" class="live-announcements" hidden></div><div class="live-toolbar"><p id="live-status" class="live-status" role="status" aria-live="polite"></p><button id="live-refresh" type="button" class="secondary live-refresh">به‌روزرسانی</button></div><div id="live-filters" class="live-filters" hidden></div><div id="live-calendar" class="live-calendar"></div><article class="news-card"><svg aria-hidden="true"><use href="#calendar"/></svg><h2>اطلاعیه‌های رسمی کانال</h2><p>برنامه‌ها و طرح‌های ویژه در کانال مرکز هم منتشر می‌شوند.</p><a class="primary link-button" href="https://eitaa.com/ketabct" target="_blank" rel="noopener noreferrer">دیدن اطلاعیه‌های رسمی ←</a></article></section>
     <section data-view="feedback" hidden aria-labelledby="feedback-title">
       <div class="page-heading"><span>با هم بهترش می‌کنیم</span><h1 id="feedback-title">جهشِ دلخواه تو چطوریه؟</h1><p>نظرت را برای مسئول مرکز ثبت کن و پاسخ را همین‌جا ببین.</p></div>
       <form id="feedback-form">

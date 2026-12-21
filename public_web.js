@@ -29,6 +29,11 @@
     <div id="web-profile-completion" hidden><p>برای تکمیل مشخصات پرونده، با مسئول مرکز در ارتباط باش. نیازی به ثبت‌نام دوباره نیست.</p>
     <a href="https://eitaa.com/ketab6332" target="_blank" rel="noopener noreferrer">گفت‌وگو با مرکز در ایتا</a></div></section>
     <nav id="web-my-services" aria-label="خدمات حساب من" hidden><button id="web-my-reservations" type="button" class="primary">رزروها، پرداخت‌ها و بلیت‌های من</button><button type="button" data-service="cinema" class="secondary">فیلم‌ها و رزرو سینما</button><button type="button" data-service="games" class="secondary">رزرو بازیکده</button><button type="button" data-service="cafe" class="secondary">رزرو کافه</button><button type="button" data-service="library" class="secondary">عضویت و امانت‌های من</button></nav>
+    <section id="web-benefit" class="reservation-panel" hidden aria-label="کارت هدیه و کد">
+    <h3>کارت هدیهٔ مرکز</h3><p>کد کارت هدیه را وارد کن تا به اعتبار حساب اضافه شود. کدهای تخفیف هنگام پرداخت فاکتور اعمال می‌شوند و اینجا شارژ نمی‌شوند.</p>
+    <form id="web-benefit-form"><label>کد کارت هدیه<input id="web-benefit-code" name="code" autocomplete="off" maxlength="64" minlength="4" dir="ltr" required></label>
+    <button type="submit" class="primary">افزودن به اعتبار حساب</button></form>
+    <p id="web-benefit-status" role="status" aria-live="polite"></p></section>
     <button id="web-profile-refresh" type="button" class="secondary" hidden>به‌روزرسانی نام و عکس پرونده</button><p id="web-profile-status" role="status" aria-live="polite"></p>
     <button id="web-assistant" type="button" class="secondary" hidden>دستیار شخصی · فعالیت‌ها و مزایای من</button>
     <section id="web-assistant-result" class="reservation-panel" hidden aria-live="polite"></section>
@@ -90,6 +95,7 @@
     node("account-toggle").hidden=loggedIn||accountVisible;
     node("remember-choice").hidden=loggedIn||(entryMode==="member"?!memberChallenge:phoneStage==="start");
     node("my-services").hidden=!loggedIn;
+    node("benefit").hidden=!loggedIn;
     node("assistant").hidden=!token&&!embedded;
     node("profile-refresh").hidden=!token&&!signed();
     node("account-toggle").textContent="ورود / ثبت‌نام";
@@ -229,6 +235,29 @@
     try{renderLoyalty(await request("/loyalty",{}));}
     catch{box.hidden=true;box.replaceChildren();}
   };
+  const benefitStatus=text=>{node("benefit-status").textContent=text;};
+  const benefitForm=node("benefit-form");
+  if(benefitForm)benefitForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(busy)return;
+    const field=node("benefit-code");
+    const code=(field.value||"").trim();
+    if(code.length<4){benefitStatus("کد کارت هدیه را کامل وارد کن.");return;}
+    busy=true;node("benefit-form").querySelector("button[type=submit]").disabled=true;
+    benefitStatus("در حال بررسی کد…");
+    try{
+      const result=await request("/benefits/redeem",{code});
+      field.value="";
+      const amount=Number(result?.amount||0).toLocaleString("fa-IR");
+      benefitStatus((result?.repeated?"این کارت قبلاً هم تسویه شده بود؛ ":"")
+        +(result?.name?"«"+result.name+"» ":"")+"مبلغ "+amount+" تومان به اعتبار حساب اضافه شد.");
+      loadLoyalty();
+    }catch(error){
+      benefitStatus(error?.message||"تسویهٔ کد ممکن نشد.");
+    }finally{
+      busy=false;node("benefit-form").querySelector("button[type=submit]").disabled=false;
+    }
+  });
   const loadProfile=async()=>{
     if(!window.JaheshPublic.hasSession())return;
     const revision=++profileRevision;
