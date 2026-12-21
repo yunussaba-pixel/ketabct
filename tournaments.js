@@ -9,6 +9,7 @@
   const number=value=>new Intl.NumberFormat("fa-IR").format(Number(value||0));
   const audiences={mixed:"مختلط",male:"پسران / آقایان",female:"دختران / بانوان"};
   const ages={open:"آزاد",kids:"کودکان (تا ۹ سال)",teens:"نوجوانان (۱۰ تا ۱۷ سال)",youth:"جوانان (۱۸ تا ۲۹ سال)",adults:"بزرگسالان (۳۰ تا ۴۹ سال)",seniors:"پیشکسوتان (۵۰ سال به بالا)",custom:"بازهٔ سنی سفارشی"};
+  const formats={roundrobin:"دوره‌ای (لیگ)",groups:"مرحله گروهی",gko:"گروهی + حذفی",worldcup:"جام جهانی ۲۰۲۶",swiss:"سوئیسی",single:"تک‌حذفی",double:"دوحذفی",ladder:"سفارشی / نردبانی"};
   const ageLabel=(key,low,high)=>{
     if(key==="custom"){
       const hasLow=low!==null&&low!==undefined&&low!=="";
@@ -26,7 +27,14 @@
     return node;
   };
   const when=value=>new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(value));
-  const account=()=>window.JaheshPublic&&window.JaheshPublic.hasSession();
+  const account=()=>typeof window!=="undefined"&&Boolean(window.JaheshPublic&&window.JaheshPublic.hasSession());
+  async function myRegistrations(){
+    if(!account())return new Set();
+    try{
+      const data=await window.JaheshPublic.call("/tournaments/list",{});
+      return new Set(((data&&data.items)||[]).filter(row=>row&&row.status!=="cancelled").map(row=>Number(row.event_id)));
+    }catch{return new Set();}
+  }
   async function register(item){
     if(!account()){
       document.getElementById("web-account-toggle")?.click();
@@ -54,7 +62,7 @@
     box.innerHTML=art.icon(kind);
     return box;
   };
-  function render(items,detail){
+  function render(items,detail,mine){
     host.replaceChildren();
     host.className="service-list "+(detail?"tournament-detail":"tournament-grid");
     if(detail){
@@ -63,6 +71,7 @@
     }
     for(const item of items){
       const registration=item.registration;
+      const registered=Boolean(mine&&mine.has(Number(item.id)));
       const kind=art.guessKind((item.title||"")+" "+(item.description||""));
       const card=element("article",undefined,detail?"tournament-card is-detail":"tournament-card");
       card.style.cssText="--kind-tone:"+art.tone(kind);
@@ -78,14 +87,16 @@
         chips.append(chip("حدنصاب "+number(registration.minimum)+" نفر"));
         chips.append(chip(registration.status_label,"is-status"));
       }
+      if(registered)chips.append(chip("شما ثبت‌نام کرده‌اید","is-status"));
       if(item.audience&&item.audience!=="mixed")chips.append(chip(audiences[item.audience]||item.audience));
       if(item.age_category&&item.age_category!=="open")chips.append(chip(ageLabel(item.age_category,item.min_age,item.max_age)));
+      if(item.format)chips.append(chip(formats[item.format]||item.format));
       if(detail)chips.append(chip(item.finalized?"نتایج نهایی":"نتایج موقت","is-status"));
       if(chips.children.length)body.append(chips);
       head.append(body);card.append(head);
       const poster=image(item.poster,item.title);if(poster)card.append(poster);
       if(!detail){
-        if(registration&&registration.can_register){
+        if(registration&&registration.can_register&&!registered){
           const join=element("button","ثبت‌نام اولیه در مسابقه","primary");join.type="button";
           join.onclick=()=>register(item);card.append(join);
         }
@@ -93,7 +104,7 @@
         open.onclick=()=>load(item.id);card.append(open);host.append(card);continue;
       }
       const detailBody=element("div",undefined,"tournament-detail-body");
-      if(registration&&registration.can_register){
+      if(registration&&registration.can_register&&!registered){
         const join=element("button","ثبت‌نام اولیه در مسابقه","primary");join.type="button";
         join.onclick=()=>register(item);detailBody.append(join);
       }
@@ -147,7 +158,9 @@
       })();
       if(request!==revision)return;
       if(!Array.isArray(data.items))throw new Error("پاسخ مسابقات معتبر نیست.");
-      render(data.items,Boolean(id));loaded=true;
+      const mine=await myRegistrations();
+      if(request!==revision)return;
+      render(data.items,Boolean(id),mine);loaded=true;
       status.textContent=data.items.length?"":id?"این مسابقه منتشر نشده یا نمایش آن متوقف شده است.":"هنوز مسابقه‌ای برای نمایش عمومی منتشر نشده است.";
     }catch(error){if(request===revision){host.replaceChildren();status.textContent=error.message;loaded=false;}}
     finally{if(request===revision)refresh.disabled=false;}
