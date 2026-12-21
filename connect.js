@@ -3,10 +3,17 @@ const connectButton = document.getElementById("connect");
 const connectStatus = document.getElementById("status");
 let refreshWritePermission = false;
 let pendingGatewayDiscovery;
+let cachedGatewayEndpoint = null;
 async function connectionEndpoint() {
   if (!connectButton.dataset?.gatewayManifest) return "/connect";
+  if (cachedGatewayEndpoint && cachedGatewayEndpoint.expiresAt > Date.now()) return cachedGatewayEndpoint.endpoint;
   if (!pendingGatewayDiscovery) {
-    pendingGatewayDiscovery = discoverGatewayWithRetry().finally(() => { pendingGatewayDiscovery = null; });
+    pendingGatewayDiscovery = discoverGatewayWithRetry()
+      .then(endpoint => {
+        cachedGatewayEndpoint = {endpoint, expiresAt: Date.now() + 90000};
+        return endpoint;
+      })
+      .finally(() => { pendingGatewayDiscovery = null; });
   }
   return pendingGatewayDiscovery;
 }
@@ -34,7 +41,7 @@ async function discoverGateway() {
       const response = await fetch(source + Date.now(), {
         credentials: "omit", cache: "no-store", redirect: "error",
         headers: {Accept: "application/vnd.github.raw+json"},
-        ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? {signal: AbortSignal.timeout(10000)} : {})
+        ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? {signal: AbortSignal.timeout(5000)} : {})
       });
       if (!response.ok) throw new Error("gateway discovery unavailable");
       const manifest = await response.json();
@@ -52,7 +59,7 @@ async function discoverGateway() {
       checkedOrigins.add(manifest.origin);
       const health = await fetch(manifest.origin + "/healthz", {
         credentials: "omit", cache: "no-store", redirect: "error",
-        ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? {signal: AbortSignal.timeout(5000)} : {})
+        ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? {signal: AbortSignal.timeout(4000)} : {})
       });
       if (health.ok && (await health.json()).mode === "connection_test_only") return manifest.origin + "/connect";
     } catch {
