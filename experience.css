@@ -565,6 +565,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 
 /* موج لمسی و جرقه */
 .xp-ripple-host{position:relative;overflow:hidden}
+.xp-ripple-host:is(.jahesh-host-launch,.xp-fab){position:fixed;overflow:visible}
 .xp-ripple{position:absolute;left:var(--xp-rx,50%);top:var(--xp-ry,50%);width:10px;height:10px;margin:-5px 0 0 -5px;
   border-radius:50%;background:currentColor;opacity:.28;pointer-events:none;transform:scale(0);
   animation:xp-ripple .62s ease-out forwards}

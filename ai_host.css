@@ -41,7 +41,7 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
   transition:transform .2s ease,box-shadow .2s ease;
 }
 .jahesh-host-launch::before{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;
-  border:1px solid color-mix(in srgb,var(--host-launch-accent) 45%,transparent);animation:host-pulse 2.8s ease-out infinite}
+  border:1px solid color-mix(in srgb,var(--host-launch-accent) 45%,transparent);animation:host-pulse 2.8s ease-out 3}
 .jahesh-host-launch:hover{transform:translateY(-2px);box-shadow:0 18px 38px color-mix(in srgb,var(--host-launch-dark) 48%,transparent),0 0 0 7px color-mix(in srgb,var(--host-launch-accent) 18%,transparent)}
 .jahesh-host-launch.dragging{cursor:grabbing;transform:none;box-shadow:0 20px 44px #24152f66}
 .jahesh-host-launch .host-launch-label{display:none}
@@ -60,6 +60,7 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
   position:fixed;inset-inline-end:clamp(12px,3vw,24px);
   bottom:calc(var(--host-offset) + 68px + env(safe-area-inset-bottom,0px));
   width:min(424px,calc(100vw - 24px));
+  max-height:min(680px,calc(100vh - var(--host-offset) - 92px - env(safe-area-inset-bottom,0px)));
   max-height:min(680px,calc(100dvh - var(--host-offset) - 92px - env(safe-area-inset-bottom,0px)));
   z-index:251;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;
   border:1px solid color-mix(in srgb,var(--host-line) 72%,#fff);border-radius:26px;
@@ -85,7 +86,12 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
 .jahesh-host .host-live-dot{width:7px;height:7px;border-radius:50%;background:#7dffb2;box-shadow:0 0 0 3px #7dffb233;animation:host-live 2.4s ease-in-out infinite;flex:none}
 .jahesh-host .host-close{margin-inline-start:auto;min-width:42px;min-height:42px;padding:0;font-size:calc(24px * var(--font-scale,1));line-height:1;background:#ffffff22;color:#fff;border:1px solid #ffffff44;border-radius:50%;flex:none}
 .jahesh-host .host-close:hover{background:#ffffff38}
-.jahesh-host .host-body{padding:16px 16px 18px;overflow:auto;overscroll-behavior:contain;min-height:0;display:flex;flex-direction:column;gap:12px}
+.jahesh-host .host-clear{display:none;margin-inline-start:auto;min-width:42px;min-height:42px;padding:0;font-size:calc(19px * var(--font-scale,1));line-height:1;background:#ffffff1c;color:#fff;border:1px solid #ffffff3d;border-radius:50%;flex:none}
+.jahesh-host .host-clear:hover{background:#ffffff34}
+.jahesh-host.has-messages .host-clear{display:grid;place-items:center}
+.jahesh-host.has-messages .host-clear+.host-close{margin-inline-start:0}
+.jahesh-host.has-messages .host-welcome{display:none}
+.jahesh-host .host-body{padding:16px 16px 18px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px}
 .jahesh-host .host-welcome{display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px 14px;border:1px solid var(--host-line);border-radius:18px;background:linear-gradient(135deg,var(--host-tint),#fff8)}
 .jahesh-host .host-welcome-mark{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:12px;background:var(--host-pop);color:var(--host-dark);font-size:17px;font-weight:900}
 .jahesh-host .host-welcome strong{display:block;font-size:calc(16px * var(--font-scale,1));font-weight:900;color:var(--host-dark);line-height:1.6}
@@ -96,7 +102,7 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
 .jahesh-host .host-topics{display:flex;flex-wrap:wrap;gap:7px;margin:0}
 .jahesh-host .host-topics button{min-height:36px;padding:4px 12px;border-radius:999px;font-size:calc(12.5px * var(--font-scale,1));background:#fff;border-color:var(--host-line)}
 .jahesh-host .host-topics button:hover{background:var(--host-tint);border-color:color-mix(in srgb,var(--host-accent) 40%,var(--host-line))}
-.jahesh-host .host-messages{display:grid;gap:8px;overflow:auto;max-height:260px;padding:2px}
+.jahesh-host .host-messages{display:grid;align-content:start;gap:8px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1 1 auto;min-height:110px;max-height:min(46vh,340px);padding:2px}
 .jahesh-host .host-messages:empty{display:none}
 .jahesh-host .host-message{margin:0;padding:10px 13px;border-radius:16px 16px 16px 6px;background:#fff;border:1px solid var(--host-line);box-shadow:0 4px 14px color-mix(in srgb,var(--host-dark) 7%,transparent);white-space:pre-wrap;overflow-wrap:anywhere;font-size:calc(14px * var(--font-scale,1));line-height:1.85;animation:host-bubble .26s ease-out}
 .jahesh-host .host-question{justify-self:end;max-width:90%;background:linear-gradient(135deg,var(--host-dark),var(--host-accent));color:#fff;border-color:transparent;border-radius:16px 16px 6px 16px}
@@ -121,11 +127,11 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
 .jahesh-host :focus-visible,.jahesh-host-launch:focus-visible{outline:3px solid #bd5a19;outline-offset:3px}
 @media(max-height:500px){.jahesh-host,.jahesh-host-launch{--host-offset:12px}.jahesh-host .host-head{padding-block:10px}}
 @media(max-width:560px){
-  .jahesh-host{inset-inline:10px;width:auto;bottom:calc(var(--host-offset) + 66px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - var(--host-offset) - 84px - env(safe-area-inset-bottom,0px));border-radius:24px}
+  .jahesh-host{inset-inline:10px;width:auto;bottom:calc(var(--host-offset) + 66px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - var(--host-offset) - 84px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - var(--host-offset) - 84px - env(safe-area-inset-bottom,0px));border-radius:24px}
   .jahesh-host .host-head{padding:13px 14px}
   .jahesh-host .host-head h2{font-size:calc(18px * var(--font-scale,1))}
   .jahesh-host .host-body{padding:13px 13px 15px}
-  .jahesh-host .host-messages{max-height:200px}
+  .jahesh-host .host-messages{max-height:min(40vh,260px);min-height:96px}
 }
 @media(prefers-reduced-motion:reduce){
   .jahesh-host-launch .host-mark svg,.jahesh-host-launch::before,.jahesh-host .host-live-dot,.jahesh-host .host-typing i{animation:none}

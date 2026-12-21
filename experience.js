@@ -1103,12 +1103,14 @@
     if(!target||!motionOK()||typeof target.getBoundingClientRect!=="function")return;
     const rect=target.getBoundingClientRect();
     if(!rect||!rect.width||!rect.height)return;
-    target.classList?.add?.("xp-ripple-host");
+    const computed=typeof getComputedStyle==="function"?getComputedStyle(target):null;
+    const positioned=!!computed&&computed.position!=="static";
+    if(!positioned)target.classList?.add?.("xp-ripple-host");
     const ripple=el("span","xp-ripple");ripple.setAttribute("aria-hidden","true");
     ripple.style.setProperty("--xp-rx",(Number.isFinite(x)?x-rect.left:rect.width/2).toFixed(0)+"px");
     ripple.style.setProperty("--xp-ry",(Number.isFinite(y)?y-rect.top:rect.height/2).toFixed(0)+"px");
     target.append(ripple);
-    const timer=setTimeout(()=>{try{ripple.remove();}catch{}},640);timer?.unref?.();
+    const timer=setTimeout(()=>{try{ripple.remove();if(!positioned)target.classList?.remove?.("xp-ripple-host");}catch{}},640);timer?.unref?.();
   };
   const interactiveTarget=event=>{
     const raw=event.target;

@@ -10,7 +10,7 @@
   launch.setAttribute("aria-controls","jahesh-host");launch.setAttribute("aria-expanded","false");
   const panel=document.createElement("aside");panel.id="jahesh-host";panel.className="jahesh-host";panel.hidden=true;
   panel.setAttribute("aria-label","راهنمای خدمات مرکز جهش");
-  panel.innerHTML='<header class="host-head"><span class="host-mark">'+mark+'</span><div class="host-title"><h2>دستیار جهش</h2><p><span class="host-live-dot" aria-hidden="true"></span>راهنمای هوشمند خدمات مرکز</p></div><button type="button" class="host-close" aria-label="بستن دستیار">×</button></header>'
+  panel.innerHTML='<header class="host-head"><span class="host-mark">'+mark+'</span><div class="host-title"><h2>دستیار جهش</h2><p><span class="host-live-dot" aria-hidden="true"></span>راهنمای هوشمند خدمات مرکز</p></div><button type="button" class="host-clear" aria-label="پاک کردن گفت‌وگو" title="پاک کردن گفت‌وگو">↺</button><button type="button" class="host-close" aria-label="بستن دستیار">×</button></header>'
     +'<div class="host-body"><div class="host-welcome"><span class="host-welcome-mark" aria-hidden="true">✦</span><div><strong>سلام! از کجا شروع کنیم؟</strong><p>یک پرسش آماده را انتخاب کنید یا سؤال خودتان را بنویسید.</p></div></div>'
     +'<div class="host-topics" aria-label="پرسش‌های آماده"></div>'
     +'<div class="host-messages" role="log" aria-live="polite"></div>'
@@ -90,8 +90,13 @@
     panel.classList.remove("host-in");
     if(opened){
       panel.style.left="";panel.style.top="";panel.style.insetInlineEnd="";panel.style.bottom="";
-      void panel.offsetWidth;panel.classList.add("host-in");input.focus();
-    }else launch.focus();
+      void panel.offsetWidth;panel.classList.add("host-in");
+      if(launch.style.left){const rect=launch.getBoundingClientRect();place(rect.left,rect.top);}
+      try{input.focus({preventScroll:true});}catch{input.focus();}
+      messages.scrollTop=messages.scrollHeight;
+    }else{
+      try{launch.focus({preventScroll:true});}catch{launch.focus();}
+    }
   };
   launch.onclick=()=>{
     if(suppressClick){suppressClick=false;return;}
@@ -103,7 +108,25 @@
     if(launch.style.left){const rect=launch.getBoundingClientRect();place(rect.left,rect.top);}
     positionPanel();
   });
+  if(typeof window!=="undefined"&&window.visualViewport&&typeof window.visualViewport.addEventListener==="function")window.visualViewport.addEventListener("resize",()=>{
+    if(launch.style.left){const rect=launch.getBoundingClientRect();place(rect.left,rect.top);}
+    positionPanel();
+  });
   panel.querySelector(".host-close").onclick=()=>toggle(false);
+  const HISTORY_KEY="jahesh-host-history";
+  let history=[];
+  try{const stored=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");if(Array.isArray(stored))history=stored.filter(item=>item&&typeof item.t==="string").slice(-20);}catch{history=[];}
+  const persistHistory=()=>{try{localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(-20)));}catch{}};
+  const clearHistory=()=>{
+    history=[];
+    if(typeof messages.replaceChildren==="function")messages.replaceChildren();else messages.children.length=0;
+    try{localStorage.removeItem(HISTORY_KEY);}catch{}
+    panel.classList.remove("has-messages");
+  };
+  panel.querySelector(".host-clear").onclick=()=>{clearHistory();status.textContent="گفت‌وگو پاک شد.";};
+  if(typeof document!=="undefined"&&typeof document.addEventListener==="function"){
+    for(const name of ["jahesh-web-session-ready","jahesh-web-session-ended","jahesh-member-session-reset"])document.addEventListener(name,()=>clearHistory());
+  }
   const head=panel.querySelector(".host-head");
   let moving=null;
   head.addEventListener("pointerdown",event=>{
@@ -126,9 +149,18 @@
   head.addEventListener("pointerup",endMove);
   head.addEventListener("pointercancel",endMove);
   panel.addEventListener("keydown",event=>{if(event.key==="Escape")toggle(false);});
-  const append=(body,question=false)=>{const item=document.createElement("p");item.className="host-message"+(question?" host-question":"");item.textContent=body;messages.append(item);while(messages.children.length>20)messages.firstElementChild.remove();messages.scrollTop=messages.scrollHeight;};
+  const append=(body,question=false,persist=true)=>{
+    const item=document.createElement("p");item.className="host-message"+(question?" host-question":"");item.textContent=body;
+    messages.append(item);
+    while(messages.children.length>20&&messages.firstElementChild)messages.firstElementChild.remove();
+    if(persist){history.push({q:!!question,t:String(body)});if(history.length>20)history=history.slice(-20);persistHistory();}
+    panel.classList.toggle("has-messages",messages.children.length>0);
+    messages.scrollTop=messages.scrollHeight;
+    const bodyElement=panel.querySelector(".host-body");if(bodyElement)bodyElement.scrollTop=bodyElement.scrollHeight;
+  };
+  for(const item of history)append(item.t,!!item.q,false);
   let context=null;
-  if(typeof window!=="undefined")window.JaheshHost={panel,messages,status,append,open:()=>toggle(true),openLibrary:()=>{
+  if(typeof window!=="undefined")window.JaheshHost={panel,messages,status,append,clear:clearHistory,open:()=>toggle(true),openLibrary:()=>{
     context="library";
     input.placeholder="مثلاً: چه کتاب‌های کمک‌آموزشی دارید؟";
     toggle(true);
@@ -172,28 +204,38 @@
       }else{
         headers["X-Jahesh-Request"]="1";
       }
-      const payload=JSON.stringify({message,visitor_id:visitor,...(requestContext?{context:requestContext}:{}),...(preferAI?{prefer_ai:true}:{})});
-      const deliver=()=>fetch(base+"/host/chat",{method:"POST",headers,credentials:"omit",redirect:"error",cache:"no-store",
+      const payloadFor=prefer=>JSON.stringify({message,visitor_id:visitor,...(requestContext?{context:requestContext}:{}),...(prefer?{prefer_ai:true}:{})});
+      const deliver=prefer=>fetch(base+"/host/chat",{method:"POST",headers,credentials:"omit",redirect:"error",cache:"no-store",
         ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(90000)}:{}),
-        body:payload});
-      let response;
-      try{
-        response=await deliver();
-        if(publicSite&&[502,503,504].includes(response.status)){
+        body:payloadFor(prefer)});
+      const request=async prefer=>{
+        try{
+          let response=await deliver(prefer);
+          if(publicSite&&[502,503,504].includes(response.status)){
+            await new Promise(resolve=>setTimeout(resolve,1200));
+            const endpoint=await connectionEndpoint();
+            if(/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint)){
+              base=endpoint.slice(0,-8);
+              response=await deliver(prefer);
+            }
+          }
+          return response;
+        }catch(error){
+          if(!publicSite)throw error;
           await new Promise(resolve=>setTimeout(resolve,1200));
           const endpoint=await connectionEndpoint();
-          if(/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint)){
-            base=endpoint.slice(0,-8);
-            response=await deliver();
-          }
+          if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw error;
+          base=endpoint.slice(0,-8);
+          return deliver(prefer);
         }
+      };
+      let response;
+      try{
+        response=await request(preferAI);
+        if(preferAI&&!response.ok&&response.status>=500)response=await request(false).catch(()=>response);
       }catch(error){
-        if(!publicSite)throw error;
-        await new Promise(resolve=>setTimeout(resolve,1200));
-        const endpoint=await connectionEndpoint();
-        if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw error;
-        base=endpoint.slice(0,-8);
-        response=await deliver();
+        if(!preferAI)throw error;
+        response=await request(false);
       }
       if(!response.ok){
         status.textContent=({422:"پرسش را بدون شماره، رمز، کد تأیید و اطلاعات شخصی بنویسید.",429:"تعداد پرسش‌ها به سقف رسیده است؛ بعداً دوباره تلاش کنید."})[response.status]||"دریافت پاسخ از مرکز ممکن نشد؛ دوباره تلاش کنید.";
