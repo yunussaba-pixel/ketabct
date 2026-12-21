@@ -362,6 +362,26 @@
     const parsed=new Date(normalized+"T12:00:00Z");
     return Number.isFinite(parsed.getTime())?new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeZone:"UTC"}).format(parsed):raw;
   };
+  const icsText=value=>String(value||"").replace(/\\/g,"\\\\").replace(/[;,]/g,match=>"\\"+match).replace(/\r?\n/g,"\\n");
+  const loanDueCalendarHref=loan=>{
+    const raw=String(loan.due_date||"").replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
+    const parts=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if(!parts||Number(parts[1])<1700)return "";
+    const year=Number(parts[1]),month=Number(parts[2]),dayNumber=Number(parts[3]);
+    const day=new Date(Date.UTC(year,month-1,dayNumber));
+    if(!Number.isFinite(day.getTime())||day.getUTCMonth()!==month-1)return "";
+    const start=day.toISOString().slice(0,10).replace(/-/g,"");
+    const end=new Date(day.getTime()+86400000).toISOString().slice(0,10).replace(/-/g,"");
+    const uid="jahesh-loan-"+String(loan.barcode||loan.book||"book").replace(/[^A-Za-z0-9_-]/g,"")+"-"+start+"@jahesh";
+    const stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
+    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Jahesh//Library//FA","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+      "UID:"+uid,"DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+start,"DTEND;VALUE=DATE:"+end,
+      "SUMMARY:"+icsText("سررسید بازگشت کتاب: "+(loan.book||"کتاب")),
+      "DESCRIPTION:"+icsText("آخرین مهلت بازگشت این کتاب به کتابخانه شهدای محمودآباد."),
+      "BEGIN:VALARM","TRIGGER:-P1D","ACTION:DISPLAY","DESCRIPTION:"+icsText("یادآوری بازگشت کتاب"),"END:VALARM",
+      "END:VEVENT","END:VCALENDAR"];
+    return "data:text/calendar;charset=utf-8,"+encodeURIComponent(lines.join("\r\n"));
+  };
   const resource=()=>catalog?.resources.find(row=>row.kind===node("kind").value&&String(row.id)===node("resource").value);
   let availabilityRevision=0;
   node("availability").insertAdjacentHTML("afterbegin",'<label><input id="reservation-audience-consent" type="checkbox"> اگر پرونده من بانو است، با حضور در سانس آقایان برای همین رزرو رضایت دارم.</label>');
@@ -1601,7 +1621,16 @@
         const card=document.createElement("article");card.className="reservation-result";
         text(card,"h4",loan.book||"کتاب");
         if(loan.loan_date)text(card,"p","تاریخ امانت: "+libraryDate(loan.loan_date));
-        if(loan.due_date)text(card,"p","سررسید: "+libraryDate(loan.due_date));
+        if(loan.due_date){
+          text(card,"p","سررسید: "+libraryDate(loan.due_date));
+          const dueHref=loanDueCalendarHref(loan);
+          if(dueHref){
+            const link=document.createElement("a");link.className="secondary";link.textContent="افزودن سررسید به تقویم";
+            link.href=dueHref;
+            link.download="jahesh-loan-"+String(loan.barcode||"book").replace(/[^A-Za-z0-9_-]/g,"")+".ics";
+            card.append(link);
+          }
+        }
         if(loan.overdue_days)text(card,"p",number(loan.overdue_days)+" روز دیرکرد"+(loan.estimated_fine_toman!=null?" · برآورد جریمه: "+number(loan.estimated_fine_toman)+" تومان":""));
         if(loan.barcode&&result.membership_status!=="active"){
           text(card,"p",result.membership_status==="inactive"?
