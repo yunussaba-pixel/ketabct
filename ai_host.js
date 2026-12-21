@@ -10,12 +10,12 @@
   launch.setAttribute("aria-controls","jahesh-host");launch.setAttribute("aria-expanded","false");
   const panel=document.createElement("aside");panel.id="jahesh-host";panel.className="jahesh-host";panel.hidden=true;
   panel.setAttribute("aria-label","راهنمای خدمات مرکز جهش");
-  panel.innerHTML='<header class="host-head"><span class="host-mark">'+mark+'</span><div class="host-title"><h2>دستیار جهش</h2><p><span class="host-live-dot" aria-hidden="true"></span>راهنمای هوشمند خدمات مرکز</p></div><button type="button" class="host-clear" aria-label="پاک کردن گفت‌وگو" title="پاک کردن گفت‌وگو">↺</button><button type="button" class="host-close" aria-label="بستن دستیار">×</button></header>'
+  panel.innerHTML='<div class="host-resize" role="separator" aria-orientation="horizontal" aria-label="تغییر ارتفاع دستیار" title="برای تغییر ارتفاع بکشید؛ دوبار بزنید تا بازنشانی شود"><span></span></div><header class="host-head"><span class="host-mark">'+mark+'</span><div class="host-title"><h2>دستیار جهش</h2><p><span class="host-live-dot" aria-hidden="true"></span>راهنمای هوشمند خدمات مرکز</p></div><button type="button" class="host-clear" aria-label="پاک کردن گفت‌وگو" title="پاک کردن گفت‌وگو">↺</button><button type="button" class="host-close" aria-label="بستن دستیار">×</button></header>'
     +'<div class="host-body"><div class="host-welcome"><span class="host-welcome-mark" aria-hidden="true">✦</span><div><strong>سلام! از کجا شروع کنیم؟</strong><p>یک پرسش آماده را انتخاب کنید یا سؤال خودتان را بنویسید.</p></div></div>'
     +'<div class="host-topics" aria-label="پرسش‌های آماده"></div>'
     +'<div class="host-messages" role="log" aria-live="polite"></div>'
     +'<div class="host-typing" aria-hidden="true"><i></i><i></i><i></i><span>دستیار در حال پاسخ است…</span></div>'
-    +'<form><label for="host-question">پرسش شما</label><textarea id="host-question" maxlength="1200" required placeholder="مثلاً: چطور برای سینما بلیت بگیرم؟"></textarea>'
+    +'<form><label for="host-question">پرسش شما</label><textarea id="host-question" maxlength="1200" required aria-label="پرسش شما" placeholder="مثلاً: چطور برای سینما بلیت بگیرم؟"></textarea>'
     +'<div class="host-send"><span class="host-quota" aria-live="polite"></span><button type="submit">پرسش از دستیار <span aria-hidden="true">←</span></button></div></form>'
     +'<small class="host-status" role="status"></small><small class="host-note">اطلاعات شخصی نفرستید. در صورت نیاز، فقط موضوع و نوع پرسش برای مدل ارسال می‌شود.</small></div>';
   document.body.append(launch,panel);
@@ -91,6 +91,7 @@
     if(opened){
       panel.style.left="";panel.style.top="";panel.style.insetInlineEnd="";panel.style.bottom="";
       void panel.offsetWidth;panel.classList.add("host-in");
+      restorePanelHeight();
       if(launch.style.left){const rect=launch.getBoundingClientRect();place(rect.left,rect.top);}
       try{input.focus({preventScroll:true});}catch{input.focus();}
       messages.scrollTop=messages.scrollHeight;
@@ -107,12 +108,49 @@
   if(typeof window!=="undefined"&&typeof window.addEventListener==="function")window.addEventListener("resize",()=>{
     if(launch.style.left){const rect=launch.getBoundingClientRect();place(rect.left,rect.top);}
     positionPanel();
+    if(!panel.hidden&&panel.style.height)applyPanelHeight(parseInt(panel.style.height,10)||0);
   });
   if(typeof window!=="undefined"&&window.visualViewport&&typeof window.visualViewport.addEventListener==="function")window.visualViewport.addEventListener("resize",()=>{
     if(launch.style.left){const rect=launch.getBoundingClientRect();place(rect.left,rect.top);}
     positionPanel();
+    if(!panel.hidden&&panel.style.height)applyPanelHeight(parseInt(panel.style.height,10)||0);
   });
   panel.querySelector(".host-close").onclick=()=>toggle(false);
+  const HEIGHT_KEY="jahesh-host-height";
+  const maxPanelHeight=()=>{
+    const rect=typeof panel.getBoundingClientRect==="function"?panel.getBoundingClientRect():{bottom:0};
+    return Math.max(320,(rect.bottom||0)-10);
+  };
+  const applyPanelHeight=value=>{
+    const height=clamp(value,320,maxPanelHeight());
+    panel.style.height=height+"px";
+    return height;
+  };
+  const restorePanelHeight=()=>{
+    try{const saved=parseInt(localStorage.getItem(HEIGHT_KEY)||"",10);if(Number.isFinite(saved)&&saved>0)applyPanelHeight(saved);}catch{}
+  };
+  const resizeHandle=panel.querySelector(".host-resize");
+  let resizing=null;
+  resizeHandle.addEventListener("pointerdown",event=>{
+    if(typeof panel.getBoundingClientRect!=="function")return;
+    const rect=panel.getBoundingClientRect();
+    resizing={y:event.clientY,height:rect.height};
+    panel.style.height=rect.height+"px";
+    try{resizeHandle.setPointerCapture(event.pointerId);}catch{}
+    event.preventDefault?.();
+  });
+  resizeHandle.addEventListener("pointermove",event=>{
+    if(!resizing)return;
+    applyPanelHeight(resizing.height+(resizing.y-event.clientY));
+  });
+  const endResize=()=>{
+    if(!resizing)return;
+    resizing=null;
+    try{localStorage.setItem(HEIGHT_KEY,String(parseInt(panel.style.height,10)||""));}catch{}
+  };
+  resizeHandle.addEventListener("pointerup",endResize);
+  resizeHandle.addEventListener("pointercancel",endResize);
+  resizeHandle.addEventListener("dblclick",()=>{panel.style.height="";try{localStorage.removeItem(HEIGHT_KEY);}catch{}});
   const HISTORY_KEY="jahesh-host-history";
   let history=[];
   try{const stored=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");if(Array.isArray(stored))history=stored.filter(item=>item&&typeof item.t==="string").slice(-20);}catch{history=[];}

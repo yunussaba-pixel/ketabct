@@ -60,8 +60,8 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
   position:fixed;inset-inline-end:clamp(12px,3vw,24px);
   bottom:calc(var(--host-offset) + 68px + env(safe-area-inset-bottom,0px));
   width:min(424px,calc(100vw - 24px));
-  max-height:min(680px,calc(100vh - var(--host-offset) - 92px - env(safe-area-inset-bottom,0px)));
-  max-height:min(680px,calc(100dvh - var(--host-offset) - 92px - env(safe-area-inset-bottom,0px)));
+  max-height:min(760px,calc(100vh - var(--host-offset) - 78px - env(safe-area-inset-bottom,0px)));
+  max-height:min(760px,calc(100dvh - var(--host-offset) - 78px - env(safe-area-inset-bottom,0px)));
   z-index:251;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;
   border:1px solid color-mix(in srgb,var(--host-line) 72%,#fff);border-radius:26px;
   background:color-mix(in srgb,var(--host-paper) 93%,#fff);color:#2a1c2a;
@@ -71,6 +71,9 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
 }
 .jahesh-host[hidden]{display:none!important}
 .jahesh-host.host-in{animation:host-in .3s cubic-bezier(.2,.9,.3,1.12)}
+.jahesh-host .host-resize{position:absolute;inset-inline:0;top:0;height:18px;z-index:3;display:grid;place-items:center;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.jahesh-host .host-resize span{display:block;width:46px;height:4px;border-radius:999px;background:#ffffff8c;box-shadow:0 1px 2px #00000040;transition:width .18s ease,background .18s ease}
+.jahesh-host .host-resize:hover span,.jahesh-host .host-resize:active span{width:62px;background:#fff}
 .jahesh-host .host-head{
   position:relative;display:flex;align-items:center;gap:12px;padding:16px;margin:0;flex:none;
   background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--host-bright) 80%,transparent),transparent 62%),linear-gradient(125deg,var(--host-dark),var(--host-accent));
@@ -92,6 +95,8 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
 .jahesh-host.has-messages .host-clear+.host-close{margin-inline-start:0}
 .jahesh-host.has-messages .host-welcome{display:none}
 .jahesh-host.has-messages .host-topics{display:none}
+.jahesh-host.has-messages .host-note{display:none}
+.jahesh-host.has-messages form label{display:none}
 .jahesh-host .host-body{padding:16px 16px 18px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px}
 .jahesh-host .host-welcome{display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px 14px;border:1px solid var(--host-line);border-radius:18px;background:linear-gradient(135deg,var(--host-tint),#fff8)}
 .jahesh-host .host-welcome-mark{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:12px;background:var(--host-pop);color:var(--host-dark);font-size:17px;font-weight:900}
@@ -103,7 +108,7 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
 .jahesh-host .host-topics{display:flex;flex-wrap:wrap;gap:7px;margin:0}
 .jahesh-host .host-topics button{min-height:36px;padding:4px 12px;border-radius:999px;font-size:calc(12.5px * var(--font-scale,1));background:#fff;border-color:var(--host-line)}
 .jahesh-host .host-topics button:hover{background:var(--host-tint);border-color:color-mix(in srgb,var(--host-accent) 40%,var(--host-line))}
-.jahesh-host .host-messages{display:grid;align-content:start;gap:8px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1 1 auto;min-height:110px;max-height:min(46vh,340px);padding:2px}
+.jahesh-host .host-messages{display:grid;align-content:start;gap:8px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1 1 auto;min-height:180px;max-height:none;padding:2px}
 .jahesh-host .host-messages:empty{display:none}
 .jahesh-host .host-message{margin:0;padding:10px 13px;border-radius:16px 16px 16px 6px;background:#fff;border:1px solid var(--host-line);box-shadow:0 4px 14px color-mix(in srgb,var(--host-dark) 7%,transparent);white-space:pre-wrap;overflow-wrap:anywhere;font-size:calc(14px * var(--font-scale,1));line-height:1.85;animation:host-bubble .26s ease-out}
 .jahesh-host .host-question{justify-self:end;max-width:90%;background:linear-gradient(135deg,var(--host-dark),var(--host-accent));color:#fff;border-color:transparent;border-radius:16px 16px 6px 16px}
@@ -115,7 +120,7 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
 .jahesh-host .host-typing span{margin-inline-start:4px;opacity:.8}
 .jahesh-host form{display:grid;gap:8px;margin:0}
 .jahesh-host label{display:block;font-weight:800;font-size:calc(12px * var(--font-scale,1));margin:0;color:var(--host-dark)}
-.jahesh-host textarea{width:100%;min-height:70px;max-height:170px;resize:vertical;border:1px solid var(--host-line);border-radius:16px;padding:10px 12px;background:#fff;color:#2a1c2a;line-height:1.8;box-shadow:inset 0 1px 2px #0000000a}
+.jahesh-host textarea{width:100%;min-height:48px;max-height:140px;resize:vertical;border:1px solid var(--host-line);border-radius:16px;padding:9px 12px;background:#fff;color:#2a1c2a;line-height:1.8;box-shadow:inset 0 1px 2px #0000000a}
 .jahesh-host textarea:focus{outline:2px solid color-mix(in srgb,var(--host-accent) 60%,#fff);outline-offset:1px;border-color:var(--host-accent)}
 .jahesh-host .host-send{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 .jahesh-host .host-quota{margin-inline-end:auto;font-size:calc(12px * var(--font-scale,1));color:var(--host-dark);opacity:.85}
@@ -128,11 +133,11 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
 .jahesh-host :focus-visible,.jahesh-host-launch:focus-visible{outline:3px solid #bd5a19;outline-offset:3px}
 @media(max-height:500px){.jahesh-host,.jahesh-host-launch{--host-offset:12px}.jahesh-host .host-head{padding-block:10px}}
 @media(max-width:560px){
-  .jahesh-host{inset-inline:10px;width:auto;bottom:calc(var(--host-offset) + 66px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - var(--host-offset) - 84px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - var(--host-offset) - 84px - env(safe-area-inset-bottom,0px));border-radius:24px}
+  .jahesh-host{inset-inline:10px;width:auto;bottom:calc(var(--host-offset) + 66px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - var(--host-offset) - 74px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - var(--host-offset) - 74px - env(safe-area-inset-bottom,0px));border-radius:24px}
   .jahesh-host .host-head{padding:13px 14px}
   .jahesh-host .host-head h2{font-size:calc(18px * var(--font-scale,1))}
-  .jahesh-host .host-body{padding:13px 13px 15px}
-  .jahesh-host .host-messages{max-height:min(40vh,260px);min-height:96px}
+  .jahesh-host .host-body{padding:12px 13px 13px}
+  .jahesh-host .host-messages{max-height:none;min-height:170px}
 }
 @media(prefers-reduced-motion:reduce){
   .jahesh-host-launch .host-mark svg,.jahesh-host-launch::before,.jahesh-host .host-live-dot,.jahesh-host .host-typing i{animation:none}
