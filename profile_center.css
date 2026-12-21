@@ -37,8 +37,8 @@
 .profile-edit-form { display: grid; gap: 8px; }
 .profile-edit-form label { display: grid; gap: 4px; font-size: 13px; }
 
-button.is-busy { position: relative; color: transparent !important; pointer-events: none; }
-button.is-busy::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px;
+button.is-busy:not(.jahesh-host-launch):not(.xp-fab):not(.theme-fab) { position: relative; color: transparent !important; pointer-events: none; }
+button.is-busy:not(.jahesh-host-launch):not(.xp-fab):not(.theme-fab)::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px;
   border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff;
   animation: busy-spin .7s linear infinite; }
 @keyframes busy-spin { to { transform: rotate(360deg); } }
