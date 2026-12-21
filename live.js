@@ -14,6 +14,20 @@
   let snapshot=null,filter="all",loading=false,timer=null,generation=0;
 
   const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;};
+  const icsDate=value=>{const parsed=new Date(value);return Number.isFinite(parsed.getTime())?parsed.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z"):"";};
+  const icsText=value=>String(value||"").replace(/\\/g,"\\\\").replace(/[;,]/g,match=>"\\"+match).replace(/\r?\n/g,"\\n");
+  const calendarHref=item=>{
+    const start=icsDate(item.starts_at);if(!start)return "";
+    const end=icsDate(item.ends_at)||icsDate(new Date(new Date(item.starts_at).getTime()+3600000).toISOString());
+    const code=String(item.show_id||item.kind||"event").replace(/[^A-Za-z0-9_-]/g,"");
+    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Jahesh//Web App//FA","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+      "UID:jahesh-live-"+code+"-"+start+"@jahesh","DTSTAMP:"+icsDate(new Date().toISOString()),
+      "DTSTART:"+start,"DTEND:"+end,
+      "SUMMARY:"+icsText(item.title||"برنامهٔ مرکز"),
+      "DESCRIPTION:"+icsText((item.description||"")+(item.hint?"\n"+item.hint:"")),
+      "LOCATION:"+icsText(item.place||"مرکز جهش"),"END:VEVENT","END:VCALENDAR"];
+    return "data:text/calendar;charset=utf-8,"+encodeURIComponent(lines.join("\r\n"));
+  };
   const secure=endpoint=>/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint);
   const timeout=()=>(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(20000)}:{});
 
@@ -82,6 +96,20 @@
       else chips.append(element("span","live-chip","رایگان"));
       if(item.hint)chips.append(element("span","live-chip live-chip-hint",item.hint));
       body.append(chips);
+      const links=[];
+      if(item.kind==="cinema"&&item.show_id){
+        const book=element("a","live-item-action live-item-action-primary","رزرو بلیت این سانس");
+        book.href="?section=cinema&show="+encodeURIComponent(String(item.show_id));
+        links.push(book);
+      }
+      const href=calendarHref(item);
+      if(href){
+        const save=element("a","live-item-action","افزودن به تقویم");
+        save.href=href;
+        save.download="jahesh-event-"+String(item.show_id||item.kind||"event").replace(/[^A-Za-z0-9_-]/g,"")+".ics";
+        links.push(save);
+      }
+      if(links.length){const actions=element("div","live-item-actions");for(const link of links)actions.append(link);body.append(actions);}
       card.append(icon,body);
       calendarHost.append(card);
     }
