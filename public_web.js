@@ -34,6 +34,11 @@
     <button id="web-my-program-load" type="button" class="secondary">نمایش برنامهٔ من</button>
     <p id="web-my-program-status" role="status" aria-live="polite"></p>
     <div id="web-my-program-list" class="my-program-list"></div></section>
+    <section id="web-my-notifications" class="reservation-panel" hidden aria-label="اعلان‌های من">
+    <h3>اعلان‌های من</h3><p>پیام‌ها و اطلاع‌رسانی‌های مرکز برای تو.</p>
+    <button id="web-my-notifications-load" type="button" class="secondary">نمایش اعلان‌های من</button>
+    <p id="web-my-notifications-status" role="status" aria-live="polite"></p>
+    <div id="web-my-notifications-list" class="my-program-list"></div></section>
     <section id="web-benefit" class="reservation-panel" hidden aria-label="کارت هدیه و کد">
     <h3>کارت هدیهٔ مرکز</h3><p>کد کارت هدیه را وارد کن تا به اعتبار حساب اضافه شود. کدهای تخفیف هنگام پرداخت فاکتور اعمال می‌شوند و اینجا شارژ نمی‌شوند.</p>
     <form id="web-benefit-form"><label>کد کارت هدیه<input id="web-benefit-code" name="code" autocomplete="off" maxlength="64" minlength="4" dir="ltr" required></label>
@@ -83,7 +88,7 @@
   const message=text=>{node("account-status").textContent=text;};
   let assistantRevision=0;
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
-  const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
+  const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
     const loggedIn=isSignedIn();
@@ -101,6 +106,7 @@
     node("remember-choice").hidden=loggedIn||(entryMode==="member"?!memberChallenge:phoneStage==="start");
     node("my-services").hidden=!loggedIn;
     node("my-program").hidden=!loggedIn;
+    node("my-notifications").hidden=!loggedIn;
     node("benefit").hidden=!loggedIn;
     node("assistant").hidden=!token&&!embedded;
     node("profile-refresh").hidden=!token&&!signed();
@@ -303,6 +309,32 @@
     }finally{button.disabled=false;}
   };
   node("my-program-load").onclick=loadProgram;
+  const loadNotifications=async()=>{
+    const list=node("my-notifications-list"),status=node("my-notifications-status"),button=node("my-notifications-load");
+    if(button.disabled)return;
+    button.disabled=true;status.textContent="در حال دریافت اعلان‌ها…";list.replaceChildren();
+    try{
+      const data=await request("/notifications",{});
+      const items=Array.isArray(data?.items)?data.items:[];
+      if(!items.length){status.textContent="اعلانی برای تو ثبت نشده است.";return;}
+      status.textContent=items.length.toLocaleString("fa-IR")+" اعلان پیدا شد.";
+      for(const item of items){
+        const card=document.createElement("article");card.className="my-program-item";
+        const heading=document.createElement("strong");
+        heading.textContent=item.title||"اعلان مرکز";
+        const body=document.createElement("p");
+        body.textContent=item.body||"";
+        const meta=document.createElement("p");
+        const when=item.created_at?new Date(item.created_at).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}):"";
+        meta.textContent=(item.status_label||"وضعیت نامشخص")+(when?" · "+when:"");
+        card.append(heading,body,meta);
+        list.append(card);
+      }
+    }catch(error){
+      status.textContent=error?.message||"دریافت اعلان‌ها ممکن نشد؛ دوباره تلاش کن.";
+    }finally{button.disabled=false;}
+  };
+  node("my-notifications-load").onclick=loadNotifications;
   const benefitStatus=text=>{node("benefit-status").textContent=text;};
   const benefitForm=node("benefit-form");
   if(benefitForm)benefitForm.addEventListener("submit",async event=>{

@@ -43,7 +43,7 @@
 .my-program-list{display:grid;gap:10px;margin-top:10px}
 .my-program-item{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--booking-wash)}
 .my-program-item strong{color:var(--booking-ink);line-height:1.8}
-.my-program-item p{margin:0;line-height:1.8}
+.my-program-item p{margin:0;line-height:1.8;white-space:pre-line}
 .my-program-item a.secondary{justify-self:start;text-decoration:none}
 [data-booking-theme="cinema"] .public-showtime{background:var(--booking-wash);border-color:#e9d4e6}
 .public-showtime strong,.public-showtime small{display:block}
