@@ -38,6 +38,13 @@
 .booking-consent input{flex-shrink:0;accent-color:var(--booking-bright)}
 .booking-tracking{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .booking-tracking .reservation-result{border-inline-start:4px solid var(--booking-bright)}
+.cinema-ticket-qr{display:block;width:140px;max-width:70%;height:auto;margin:10px auto;padding:6px;
+  border:1px solid var(--line);border-radius:12px;background:#fff;object-fit:contain}
+.my-program-list{display:grid;gap:10px;margin-top:10px}
+.my-program-item{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--booking-wash)}
+.my-program-item strong{color:var(--booking-ink);line-height:1.8}
+.my-program-item p{margin:0;line-height:1.8}
+.my-program-item a.secondary{justify-self:start;text-decoration:none}
 [data-booking-theme="cinema"] .public-showtime{background:var(--booking-wash);border-color:#e9d4e6}
 .public-showtime strong,.public-showtime small{display:block}
 .public-showtime strong{color:var(--booking-ink)}

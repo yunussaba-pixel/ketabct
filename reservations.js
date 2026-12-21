@@ -1159,6 +1159,11 @@
       "ورود ثبت‌شده: "+number(ticket.admitted_count)+" · باقی‌مانده: "+number(ticket.remaining_count),
       "آخرین بررسی: "+date(ticket.checked_at),ticket.notice];
     rows.forEach((value,index)=>text(panel,index===0?"strong":"p",value));
+    const qr=typeof ticket.qr==="string"&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(ticket.qr)?ticket.qr:"";
+    if(qr){
+      const image=document.createElement("img");image.className="cinema-ticket-qr";
+      image.alt="کد QR بلیت سینما";image.src=qr;panel.append(image);
+    }
     if(ticket.entry_allowed===true){
       const escape=value=>String(value).replace(/[&<>"']/g,character=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character]));
       const html='<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>بلیت سینما جهش</title><style>body{font-family:Tahoma,sans-serif;max-width:520px;margin:24px auto;padding:24px;border:2px solid #22754a;border-radius:18px;line-height:1.9;overflow-wrap:anywhere}h1{font-size:22px}p{margin:8px 0}</style></head><body><h1>'+escape(rows[0])+'</h1>'+rows.slice(1).map(value=>"<p>"+escape(value)+"</p>").join("")+"</body></html>";

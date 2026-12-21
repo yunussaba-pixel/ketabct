@@ -23,6 +23,41 @@
     return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("fa-IR", { dateStyle: "medium" });
   };
 
+  const clear = node => { while (node.firstChild) node.removeChild(node.firstChild); };
+  const faDigits = value => String(value).replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+  const libraryDate = value => {
+    const raw = String(value || "");
+    const normalized = raw.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
+    const parts = normalized.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (!parts) return raw;
+    if (Number(parts[1]) < 1700) return faDigits(parts.slice(1).map(part => String(Number(part))).join("/"));
+    const parsed = new Date(normalized + "T12:00:00Z");
+    return Number.isFinite(parsed.getTime())
+      ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "UTC" }).format(parsed) : raw;
+  };
+  const problem = error => {
+    const status = Number(error && error.status) || 0;
+    const raw = String((error && error.message) || "").trim();
+    if (error && error.offline) return "اینترنت قطع است؛ پس از اتصال دوباره تلاش کن.";
+    if (status === 401) return "نشست این حساب منقضی شده؛ با کد پیامک دوباره وارد شو.";
+    if (status === 403) return "این حساب هنوز به پروندهٔ کتابخانه وصل نشده یا اجازهٔ آن فعال نیست؛ مسئول مرکز باید پیوند پرونده را تأیید کند.";
+    if (status === 404) return "این نشانی روی درگاه مرکز فعال نیست؛ مسئول مرکز باید درگاه را به‌روز کند.";
+    if (status >= 500) return "سرویس مرکز در این لحظه پاسخ نداد؛ کمی بعد دوباره تلاش کن.";
+    return raw || "اطلاعات پرونده دریافت نشد؛ کمی بعد دوباره تلاش کن.";
+  };
+  const renewalKey = () => {
+    const uuid = globalThis.crypto?.randomUUID?.();
+    if (uuid) return uuid;
+    const bytes = new Uint8Array(16);
+    if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
+    else for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-"
+      + hex.slice(16, 20) + "-" + hex.slice(20);
+  };
+
   let card = null;
   let stream = null;
   let detectTimer = 0;
@@ -63,11 +98,52 @@
       el("button", { type: "submit", class: "primary", text: "ارسال برای تأیید" }),
       el("button", { id: "profile-edit-cancel", type: "button", class: "secondary", text: "انصراف" })));
 
+  const libraryTitle = el("h4", { class: "profile-card-section-title", text: "وضعیت کتابخانه" });
+  const libraryStatus = el("p", { id: "profile-card-library-status", class: "profile-card-status", role: "status", "aria-live": "polite" });
+  const libraryList = el("div", { id: "profile-card-library", class: "profile-card-library" });
+  const libraryRefresh = el("button", { id: "profile-card-library-refresh", type: "button", class: "secondary", text: "خواندن تازه از سامانهٔ کتابخانه" });
+  const libraryBox = el("section", { id: "profile-card-library-box", class: "profile-card-library-box" },
+    libraryTitle, libraryStatus, libraryList, el("div", { class: "profile-card-actions" }, libraryRefresh));
+
+  const membershipQr = el("img", { id: "profile-card-qr", class: "profile-card-qr",
+    alt: "کد QR کارت عضویت", hidden: true });
+  const membershipId = el("strong", { id: "profile-card-public-id", class: "profile-card-public-id", dir: "ltr" });
+  const membershipCopy = el("button", { id: "profile-card-copy-id", type: "button", class: "secondary",
+    text: "کپی شناسهٔ عضویت" });
+  const membershipSave = el("a", { id: "profile-card-save", class: "secondary",
+    text: "ذخیرهٔ تصویر کارت", download: "jahesh-membership-card.png" });
+  const membershipStatus = el("span", { id: "profile-card-membership-status", class: "profile-card-status",
+    role: "status", "aria-live": "polite" });
+  const membershipBox = el("section", { id: "profile-card-membership", class: "profile-card-membership", hidden: true },
+    el("h4", { class: "profile-card-section-title", text: "کارت عضویت دیجیتال" }),
+    el("div", { class: "profile-card-membership-body" },
+      membershipQr,
+      el("div", { class: "profile-card-membership-info" },
+        el("small", { text: "شناسهٔ عضویت" }),
+        membershipId,
+        el("div", { class: "profile-card-actions" }, membershipCopy, membershipSave),
+        membershipStatus)));
+
   const visual = el("div", { class: "profile-card-visual" }, avatar, avatarFallback);
   const head = el("div", { class: "profile-card-head" }, visual, el("div", { class: "profile-card-title" }, nameLine, metaLine));
   const actions = el("div", { class: "profile-card-actions" }, photoButton, editButton);
-  const extra = el("div", { id: "profile-center-extra", class: "profile-center-extra" }, facts, pendingList, status, actions, photoPanel, editForm);
-  host.append(extra);
+  const extra = el("div", { id: "profile-center-extra", class: "profile-center-extra" },
+    facts, membershipBox, pendingList, libraryBox, status, actions, photoPanel, editForm);
+  host.append(head, extra);
+
+  let membershipPublicId = "";
+  membershipCopy.onclick = async () => {
+    if (!membershipPublicId) return;
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+        throw new Error("clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(membershipPublicId);
+      membershipStatus.textContent = "شناسهٔ عضویت کپی شد.";
+    } catch {
+      membershipStatus.textContent = "کپی خودکار ممکن نشد؛ شناسه را دستی انتخاب کن.";
+    }
+  };
 
   const renderCard = data => {
     card = data;
@@ -84,7 +160,7 @@
       avatarFallback.hidden = false;
       avatarFallback.textContent = (data.first_name || "ج").slice(0, 1);
     }
-    facts.replaceChildren();
+    clear(facts);
     const row = (label, value) => {
       if (!value) return;
       facts.append(el("div", {}, el("dt", { text: label }), el("dd", { text: value })));
@@ -94,20 +170,205 @@
     row("نام پدر", data.father_name || "");
     row("عضویت از", faDate(data.member_since));
     row("امتیاز باشگاه", data.points === undefined ? "" : number(data.points));
+    const qr = typeof data.card_qr === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data.card_qr)
+      ? data.card_qr : "";
+    membershipPublicId = typeof data.public_id === "string" ? data.public_id.trim() : "";
+    membershipBox.hidden = !(qr || membershipPublicId);
+    membershipStatus.textContent = "";
+    membershipQr.hidden = !qr;
+    if (qr) membershipQr.src = qr;
+    else membershipQr.removeAttribute("src");
+    membershipId.textContent = membershipPublicId;
+    membershipCopy.hidden = !membershipPublicId;
+    membershipSave.hidden = !(qr && membershipPublicId);
+    if (qr && membershipPublicId) {
+      membershipSave.href = qr;
+      membershipSave.download = "jahesh-membership-" + membershipPublicId.replace(/[^A-Za-z0-9_-]/g, "") + ".png";
+    } else {
+      membershipSave.removeAttribute("href");
+    }
     const pending = (data.history || []).filter(item => item.status === "pending");
     pendingList.hidden = !pending.length;
-    pendingList.replaceChildren(...pending.map(item => el("li", {},
+    clear(pendingList);
+    for (const item of pending) pendingList.append(el("li", {},
       el("span", { text: item.kind === "photo" ? "تصویر تازه" : "ویرایش مشخصات" }),
-      el("b", { text: "در انتظار تأیید اپراتور" }))));
+      el("b", { text: "در انتظار تأیید اپراتور" })));
   };
+
+  const memberStateLabel = { active: "فعال", inactive: "غیرفعال", unknown: "نامشخص" };
+  let libraryRevision = 0;
+  let libraryBusy = false;
+  let libraryLoadedAt = 0;
+  const renewalKeys = new Map();
+
+  const libraryCard = (title, ...children) => {
+    const box = el("article", { class: "profile-library-card" });
+    if (title) box.append(el("strong", { text: title }));
+    for (const child of children) if (child) box.append(child);
+    return box;
+  };
+
+  const renderLibraryLink = (link, revision) => {
+    const field = el("input", { type: "text", inputMode: "numeric", maxLength: 10, placeholder: "کد ملی ۱۰ رقمی", dir: "ltr" });
+    const consent = el("input", { type: "checkbox" });
+    const button = el("button", { type: "button", class: "secondary", text: "اتصال پروندهٔ کتابخانه" });
+    const notice = el("span", { class: "profile-card-status", role: "status", "aria-live": "polite" });
+    const box = libraryCard("اتصال پروندهٔ کتابخانه",
+      el("span", { class: "muted small", text: link.action || "برای دیدن امانت‌ها، کد ملی خودت را ثبت و تأیید کن." }),
+      field,
+      el("label", { class: "profile-library-consent" }, consent,
+        document.createTextNode("ثبت درخواست اتصال با کد ملی خودم را تأیید می‌کنم.")),
+      button, notice);
+    button.onclick = async () => {
+      if (libraryBusy || revision !== libraryRevision) return;
+      if (!consent.checked) { notice.textContent = "ابتدا تأیید اتصال را علامت بزن."; return; }
+      if (!/^\d{10}$/.test(field.value.trim())) { notice.textContent = "کد ملی باید ۱۰ رقم باشد."; return; }
+      libraryBusy = true; button.disabled = true;
+      try {
+        const answer = await api.call("/reservations/library/link", { national_id: field.value.trim(), confirm_submission: true });
+        if (revision !== libraryRevision) return;
+        notice.textContent = answer.action || "درخواست اتصال ثبت شد.";
+        if (answer.linked) { field.disabled = true; button.hidden = true; setTimeout(() => loadLibrary(true), 1500); }
+        else { button.disabled = false; setTimeout(() => loadLibrary(true), 5000); }
+      } catch (error) {
+        notice.textContent = error.message || "ثبت اتصال ممکن نشد.";
+        button.disabled = false;
+      } finally { libraryBusy = false; }
+    };
+    return box;
+  };
+
+  const renderLibraryLoan = (loan, result, renewals, revision) => {
+    const box = libraryCard(loan.book || "کتاب");
+    if (loan.barcode) box.append(el("span", { class: "muted small", text: "بارکد: " + loan.barcode }));
+    if (loan.loan_date) box.append(el("span", { text: "تاریخ امانت: " + libraryDate(loan.loan_date) }));
+    if (loan.due_date) box.append(el("span", { text: "سررسید: " + libraryDate(loan.due_date) }));
+    if (loan.overdue_days) box.append(el("span", { class: "profile-library-late",
+      text: number(loan.overdue_days) + " روز دیرکرد"
+        + (loan.estimated_fine_toman != null ? " · برآورد جریمه: " + number(loan.estimated_fine_toman) + " تومان" : "") }));
+    const pending = renewals.find(row => row.barcode === loan.barcode && ["pending", "claimed"].includes(row.status));
+    if (pending) {
+      box.append(el("span", { class: "muted small",
+        text: (pending.public_reply || "درخواست تمدید در صف سامانهٔ کتابخانه ثبت شده است.")
+          + " · کد پیگیری: " + pending.request_key
+          + (pending.estimated_due_date ? " · سررسید پیشنهادی: " + libraryDate(pending.estimated_due_date) : "") }));
+      return box;
+    }
+    if (loan.barcode && result.membership_status !== "active") {
+      box.append(el("span", { class: "muted small", text: result.membership_status === "inactive"
+        ? "عضویت غیرفعال است؛ درخواست تمدید ثبت نمی‌شود."
+        : "وضعیت عضویت رسمی هنوز تأیید نشده؛ ابتدا «خواندن تازه از سامانهٔ کتابخانه» را بزن." }));
+      return box;
+    }
+    if (!loan.barcode) return box;
+    const consent = el("input", { type: "checkbox" });
+    const button = el("button", { type: "button", class: "secondary", text: "درخواست تمدید" });
+    const notice = el("span", { class: "profile-card-status", role: "status", "aria-live": "polite" });
+    box.append(el("label", { class: "profile-library-consent" }, consent,
+      document.createTextNode("ثبت درخواست تمدید همین کتاب در سامانهٔ کتابخانهٔ مرکزی اصفهان را تأیید می‌کنم.")));
+    box.append(button, notice);
+    button.onclick = async () => {
+      if (libraryBusy || revision !== libraryRevision) return;
+      if (!consent.checked) { notice.textContent = "ابتدا ثبت درخواست تمدید را تأیید کن."; return; }
+      libraryBusy = true; button.disabled = true;
+      const signature = loan.barcode + ":" + loan.due_date;
+      if (!renewalKeys.has(signature)) renewalKeys.set(signature, renewalKey());
+      try {
+        const answer = await api.call("/reservations/library/renew-request",
+          { request_key: renewalKeys.get(signature), barcode: loan.barcode, confirm_submission: true });
+        if (revision !== libraryRevision) return;
+        notice.textContent = answer.renewal_confirmed
+          ? "تمدید رسمی تأیید شد." + (answer.due_date ? " سررسید تازه: " + libraryDate(answer.due_date) : "")
+          : (answer.public_reply || "درخواست در صف کتابخانه ثبت شد؛ سامانه هنوز تأیید نکرده است.")
+            + (answer.request_key ? " · کد پیگیری: " + answer.request_key : "")
+            + (answer.estimated_due_date ? " · سررسید پیشنهادی: " + libraryDate(answer.estimated_due_date) : "");
+        button.textContent = "درخواست ثبت شد";
+        loadLibrary(false);
+      } catch (error) {
+        notice.textContent = error.message || "ثبت درخواست تمدید ممکن نشد؛ دوباره تلاش کن.";
+        button.disabled = false;
+      } finally { libraryBusy = false; }
+    };
+    return box;
+  };
+
+  const renderLibrary = (result, revision) => {
+    if (revision !== libraryRevision) return;
+    const expiry = result.membership_ends_on ? libraryDate(result.membership_ends_on) : "ثبت نشده";
+    const captured = result.captured_at && Number.isFinite(Date.parse(result.captured_at))
+      ? " · آخرین دریافت از سامانهٔ کتابخانه: " + faDate(result.captured_at) : "";
+    libraryStatus.textContent = (result.membership_status_label || ("عضویت: " + (memberStateLabel[result.membership_status] || "نامشخص")))
+      + " · اعتبار تا: " + expiry + captured + (result.notice ? " · " + result.notice : "");
+    clear(libraryList);
+    const link = result.link || {};
+    if (link.required) libraryList.append(renderLibraryLink(link, revision));
+    const renewals = Array.isArray(result.renewals) ? result.renewals : [];
+    const loans = Array.isArray(result.loans) ? result.loans : [];
+    for (const loan of loans) libraryList.append(renderLibraryLoan(loan, result, renewals, revision));
+    const ready = Array.isArray(result.reservations) ? result.reservations : [];
+    for (const row of ready) libraryList.append(libraryCard(row.book || "کتاب آمادهٔ امانت",
+      row.barcode ? el("span", { class: "muted small", text: "بارکد: " + row.barcode }) : null,
+      row.ready_at ? el("span", { text: "آماده از: " + libraryDate(row.ready_at) }) : null,
+      row.expires_at ? el("span", { text: "مهلت دریافت: " + libraryDate(row.expires_at) }) : null));
+    if (!loans.length && !ready.length && !link.required) {
+      libraryList.append(el("p", { class: "muted small", text: "در آخرین اطلاعات معتبر، کتابی در امانت تو ثبت نشده است." }));
+    }
+  };
+
+  const loadLibrary = async force => {
+    if (!api.hasSession() || !api.call) return;
+    if (!force && Date.now() - libraryLoadedAt < 20000) return;
+    const revision = ++libraryRevision;
+    libraryLoadedAt = Date.now();
+    libraryRefresh.disabled = true;
+    libraryStatus.textContent = force
+      ? "درخواست تازه به سامانهٔ کتابخانهٔ مرکزی اصفهان فرستاده شد؛ نتیجه کمی طول می‌کشد."
+      : "در حال خواندن وضعیت عضویت و امانت‌ها از سامانهٔ کتابخانه…";
+    try {
+      let result = await api.call("/reservations/library/status", { force_refresh: force === true });
+      if (revision !== libraryRevision) return;
+      const baseline = result.captured_at;
+      let attempt = 0;
+      while (force && revision === libraryRevision && attempt < 8
+             && (result.fresh !== true || result.captured_at === baseline)) {
+        attempt += 1;
+        libraryStatus.textContent = "در حال دریافت پاسخ تازهٔ کتابخانه… (تلاش " + number(attempt) + ")";
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        if (revision !== libraryRevision) return;
+        const next = await api.call("/reservations/library/status", { force_refresh: false });
+        if (revision !== libraryRevision) return;
+        const advanced = next.captured_at !== baseline;
+        result = next;
+        if (advanced && next.fresh === true) break;
+        if (next.worker_online === false && attempt >= 2) break;
+      }
+      libraryLoadedAt = Date.now();
+      renderLibrary(result, revision);
+    } catch (error) {
+      if (revision === libraryRevision) {
+        clear(libraryList);
+        libraryStatus.textContent = problem(error);
+      }
+    } finally {
+      if (revision === libraryRevision) libraryRefresh.disabled = false;
+    }
+  };
+  libraryRefresh.onclick = () => loadLibrary(true);
 
   const loadCard = async () => {
     if (!api.hasSession()) return;
     try {
       renderCard(await api.call("/profile/card", {}));
-    } catch {
-      status.textContent = "اطلاعات پرونده دریافت نشد؛ کمی بعد دوباره تلاش کن.";
+      status.textContent = "";
+    } catch (error) {
+      try {
+        renderCard(await api.call("/profile", {}));
+        status.textContent = "نمایش کامل پرونده ممکن نشد؛ نام و تصویر نمایش داده می‌شود. " + problem(error);
+      } catch (fallbackError) {
+        status.textContent = problem(error.status ? error : fallbackError);
+      }
     }
+    loadLibrary(false);
   };
 
   const stopCamera = () => {
@@ -288,6 +549,13 @@
   document.addEventListener("jahesh-profile-ready", loadCard);
   document.addEventListener("jahesh-view-changed", event => {
     if (event.detail?.view === "account") loadCard();
+  });
+  document.addEventListener("jahesh-member-session-reset", () => {
+    libraryRevision++;
+    libraryLoadedAt = 0;
+    renewalKeys.clear();
+    clear(libraryList);
+    libraryStatus.textContent = "";
   });
   window.addEventListener("online", loadCard);
   loadCard();

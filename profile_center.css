@@ -19,6 +19,25 @@
 .profile-card-pending b { color: #ffd166; font-weight: 700; }
 .profile-card-actions, .selfie-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .profile-card-status { min-height: 1.2em; margin: 0; font-size: 13px; opacity: .9; }
+.profile-card-section-title { margin: 4px 0 0; font-size: 15px; }
+.profile-card-library-box { display: grid; gap: 8px; border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 14px; padding: 10px 12px; background: rgba(255, 255, 255, .05); }
+.profile-card-library { display: grid; gap: 8px; }
+.profile-library-card { display: grid; gap: 4px; border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 12px; padding: 8px 10px; background: rgba(0, 0, 0, .18); }
+.profile-library-card > strong { font-size: 14px; }
+.profile-library-card input[type="text"] { max-width: 220px; }
+.profile-library-consent { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.7; opacity: .92; }
+.profile-library-late { color: #ffb4b4; font-weight: 700; }
+.profile-card-membership { display: grid; gap: 8px; border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 14px; padding: 10px 12px; background: rgba(255, 255, 255, .05); }
+.profile-card-membership-body { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.profile-card-membership-info { display: grid; gap: 6px; min-width: 0; }
+.profile-card-membership-info small { opacity: .72; }
+.profile-card-public-id { font-size: 17px; letter-spacing: .04em; overflow-wrap: anywhere; }
+.profile-card-qr { width: 132px; height: 132px; padding: 6px; border-radius: 12px;
+  background: #fff; object-fit: contain; flex: 0 0 auto; }
+.profile-card-membership a.secondary { display: inline-flex; align-items: center; text-decoration: none; }
 
 .profile-photo-panel { display: grid; gap: 10px; }
 .selfie-stage { position: relative; width: min(320px, 100%); aspect-ratio: 1; margin: 0 auto;

@@ -29,6 +29,11 @@
     <div id="web-profile-completion" hidden><p>برای تکمیل مشخصات پرونده، با مسئول مرکز در ارتباط باش. نیازی به ثبت‌نام دوباره نیست.</p>
     <a href="https://eitaa.com/ketab6332" target="_blank" rel="noopener noreferrer">گفت‌وگو با مرکز در ایتا</a></div></section>
     <nav id="web-my-services" aria-label="خدمات حساب من" hidden><button id="web-my-reservations" type="button" class="primary">رزروها، پرداخت‌ها و بلیت‌های من</button><button type="button" data-service="cinema" class="secondary">فیلم‌ها و رزرو سینما</button><button type="button" data-service="games" class="secondary">رزرو بازیکده</button><button type="button" data-service="cafe" class="secondary">رزرو کافه</button><button type="button" data-service="library" class="secondary">عضویت و امانت‌های من</button></nav>
+    <section id="web-my-program" class="reservation-panel" hidden aria-label="برنامهٔ من">
+    <h3>برنامهٔ من</h3><p>نوبت‌ها و رزروهای پیش‌روی تو در یک نگاه؛ برای هر مورد می‌توانی فایل تقویم را ذخیره کنی.</p>
+    <button id="web-my-program-load" type="button" class="secondary">نمایش برنامهٔ من</button>
+    <p id="web-my-program-status" role="status" aria-live="polite"></p>
+    <div id="web-my-program-list" class="my-program-list"></div></section>
     <section id="web-benefit" class="reservation-panel" hidden aria-label="کارت هدیه و کد">
     <h3>کارت هدیهٔ مرکز</h3><p>کد کارت هدیه را وارد کن تا به اعتبار حساب اضافه شود. کدهای تخفیف هنگام پرداخت فاکتور اعمال می‌شوند و اینجا شارژ نمی‌شوند.</p>
     <form id="web-benefit-form"><label>کد کارت هدیه<input id="web-benefit-code" name="code" autocomplete="off" maxlength="64" minlength="4" dir="ltr" required></label>
@@ -78,7 +83,7 @@
   const message=text=>{node("account-status").textContent=text;};
   let assistantRevision=0;
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
-  const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
+  const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
     const loggedIn=isSignedIn();
@@ -95,6 +100,7 @@
     node("account-toggle").hidden=loggedIn||accountVisible;
     node("remember-choice").hidden=loggedIn||(entryMode==="member"?!memberChallenge:phoneStage==="start");
     node("my-services").hidden=!loggedIn;
+    node("my-program").hidden=!loggedIn;
     node("benefit").hidden=!loggedIn;
     node("assistant").hidden=!token&&!embedded;
     node("profile-refresh").hidden=!token&&!signed();
@@ -228,6 +234,11 @@
     }
     if(data.library_active)line("عضویت کتابخانه","فعال");
     if(data.benefits_excluded)line("مزایا","مطابق پرونده محدود شده است");
+    if(data.next_tier_name&&Number(data.points_to_next)>0){
+      line("سطح بعدی",data.next_tier_name+" · "+number(data.points_to_next)+" امتیاز دیگر");
+    }else if(data.tier){
+      line("سطح بعدی","بالاترین سطح باشگاه");
+    }
     box.hidden=false;
   };
   const loadLoyalty=async()=>{
@@ -235,6 +246,63 @@
     try{renderLoyalty(await request("/loyalty",{}));}
     catch{box.hidden=true;box.replaceChildren();}
   };
+  const programLabels={gamenet:"بازیکده",cinema:"سینما",cafe:"کافه",library:"کتابخانه",contest:"مسابقه",study:"میز مطالعه",venue:"فضای گروهی"};
+  const programIcsDate=value=>{
+    const parsed=new Date(value);return Number.isFinite(parsed.getTime())?parsed.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z"):"";
+  };
+  const programIcsText=value=>String(value||"").replace(/\\/g,"\\\\").replace(/[;,]/g,match=>"\\"+match).replace(/\r?\n/g,"\\n");
+  const programCalendarHref=(item,title,start,end)=>{
+    const startText=programIcsDate(start);if(!startText)return "";
+    const endText=programIcsDate(end)||programIcsDate(new Date(new Date(start).getTime()+3600000).toISOString());
+    const code=item.code||item.ticket?.tracking_code||item.id||"";
+    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Jahesh//Web App//FA","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+      "UID:jahesh-"+String(item.kind||"service")+"-"+String(code).replace(/[^A-Za-z0-9_-]/g,"")+"@jahesh",
+      "DTSTAMP:"+programIcsDate(new Date().toISOString()),"DTSTART:"+startText,"DTEND:"+endText,
+      "SUMMARY:"+programIcsText(title),"DESCRIPTION:"+programIcsText((item.status_label||"")+(item.ticket?.tracking_code?" · کد بلیت: "+item.ticket.tracking_code:"")),
+      "LOCATION:مرکز جهش","END:VEVENT","END:VCALENDAR"];
+    return "data:text/calendar;charset=utf-8,"+encodeURIComponent(lines.join("\r\n"));
+  };
+  const loadProgram=async()=>{
+    const list=node("my-program-list"),status=node("my-program-status"),button=node("my-program-load");
+    if(button.disabled)return;
+    button.disabled=true;status.textContent="در حال دریافت برنامهٔ پیش‌رو…";list.replaceChildren();
+    try{
+      const data=await request("/reservations/list",{});
+      const items=Array.isArray(data?.items)?data.items:[];
+      const upcoming=items.map(item=>{
+        const detail=item.details||{},ticket=item.ticket||{};
+        const start=detail.starts_at||ticket.starts_at||"";
+        const end=detail.ends_at||ticket.ends_at||"";
+        return {item,detail,ticket,start,end,time:Date.parse(start)};
+      }).filter(row=>Number.isFinite(row.time)&&row.time>=Date.now()-3600000
+        &&row.item.status!=="cancelled"&&row.ticket.status!=="cancelled")
+        .sort((first,second)=>first.time-second.time);
+      if(!upcoming.length){status.textContent="برنامهٔ پیش‌رویی ثبت نشده است.";return;}
+      status.textContent=upcoming.length.toLocaleString("fa-IR")+" مورد پیش‌رو پیدا شد.";
+      for(const row of upcoming){
+        const item=row.item,detail=row.detail,ticket=row.ticket;
+        const card=document.createElement("article");card.className="my-program-item";
+        const heading=document.createElement("strong");
+        heading.textContent=(detail.film_title||detail.device_name||detail.desk_name||detail.resource_name||detail.competition_title||programLabels[item.kind]||"رزرو")
+          +" · "+(programLabels[item.kind]||"خدمت");
+        const when=document.createElement("p");
+        when.textContent=new Date(row.start).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"});
+        const state=document.createElement("p");
+        state.textContent=(item.status_label||"وضعیت نامشخص")+(ticket.tracking_code?" · کد بلیت: "+ticket.tracking_code:"")+(item.code?" · کد پیگیری: "+item.code:"");
+        card.append(heading,when,state);
+        const href=programCalendarHref(item,heading.textContent,row.start,row.end);
+        if(href){
+          const link=document.createElement("a");link.className="secondary";link.textContent="افزودن به تقویم";
+          link.href=href;link.download="jahesh-program-"+String(item.code||ticket.tracking_code||"item").replace(/[^A-Za-z0-9_-]/g,"")+".ics";
+          card.append(link);
+        }
+        list.append(card);
+      }
+    }catch(error){
+      status.textContent=error?.message||"دریافت برنامهٔ من ممکن نشد؛ دوباره تلاش کن.";
+    }finally{button.disabled=false;}
+  };
+  node("my-program-load").onclick=loadProgram;
   const benefitStatus=text=>{node("benefit-status").textContent=text;};
   const benefitForm=node("benefit-form");
   if(benefitForm)benefitForm.addEventListener("submit",async event=>{
