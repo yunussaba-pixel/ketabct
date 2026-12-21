@@ -117,7 +117,9 @@
           request_key:crypto.randomUUID(),kind:"cinema",resource_id:resource.id,quantity:Number(quantity.value),
           seat_codes:selected.filter(([,check])=>check.checked).map(([code])=>code)}},showPreview));
       }else{
-        text(item,"p",`تعرفه یک ساعت: ${money(resource.hourly_rate)}`);
+        const unitMinutes=Number(resource.unit_minutes)||60;
+        const rate=Number(resource.unit_price!=null?resource.unit_price:resource.hourly_rate||0);
+        text(item,"p",`تعرفه ${unitMinutes===60?"هر ساعت":`هر ${unitMinutes} دقیقه`}: ${money(rate)}`);
         const day=labelInput(item,"روز رزرو (شمسی)","date",data.local_date);
         const consent=labelInput(item,"اگر پرونده من بانو است، با حضور در سانس آقایان برای همین درخواست رضایت دارم.","checkbox");
         const slots=text(item,"div","");
@@ -130,7 +132,7 @@
           if(!result.availability.items.length)text(slots,"p","در این بازه، سانس مجاز و بدون تداخل پیدا نشد.");
           for(const slot of result.availability.items)button(slots,slot.local_time,()=>receive("preview",{booking:{
             request_key:crypto.randomUUID(),kind:"gamenet",resource_id:resource.id,local_date:result.availability.local_date,
-            local_time:slot.local_time,minutes:60,audience_consent:consent.checked}},showPreview));
+            local_time:slot.local_time,minutes:Number(resource.default_minutes||resource.min_minutes||60),audience_consent:consent.checked}},showPreview));
         });
         if(typeof jalaliPickerScan==="function")jalaliPickerScan(item);
       }
