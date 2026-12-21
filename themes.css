@@ -199,12 +199,18 @@ body,.app-shell,.topbar,.bottom-nav,.reservation-panel,.booking-stage,.tariff-ca
   .tariff-card,.show-card,.tournament-card,.book-card,.session-day,.tile,.service-row{transition:none}}
 
 /* --- انتخابگر پوسته --- */
-.theme-fab{position:fixed;inset-inline-start:max(14px,calc(50% - 246px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:70;
+.theme-fab{position:fixed;inset-inline-start:max(14px,calc(50% - 246px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:245;
   width:46px;height:46px;border-radius:50%;border:1px solid var(--public-line);background:var(--theme-surface-2);
   color:var(--public-accent);display:grid;place-items:center;box-shadow:0 10px 24px #00000026;cursor:pointer}
 .theme-fab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .theme-fab:focus-visible{outline:3px solid var(--public-accent);outline-offset:3px}
-.theme-sheet{position:fixed;inset:0;z-index:90;display:grid;align-items:end;background:#00000066}
+@media(max-width:680px){
+  .theme-fab{inset-inline-start:auto;inset-inline-end:calc(clamp(12px,3vw,24px) + 5px);bottom:calc(154px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:680px) and (max-height:500px){
+  .theme-fab{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+}
+.theme-sheet{position:fixed;inset:0;z-index:300;display:grid;align-items:end;background:#00000066}
 .theme-sheet[hidden]{display:none}
 .theme-sheet-card{background:var(--theme-surface);border-start-start-radius:24px;border-start-end-radius:24px;
   padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:82dvh;overflow:auto;
