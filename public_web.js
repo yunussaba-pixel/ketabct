@@ -268,6 +268,26 @@
       "LOCATION:مرکز جهش","END:VEVENT","END:VCALENDAR"];
     return "data:text/calendar;charset=utf-8,"+encodeURIComponent(lines.join("\r\n"));
   };
+  const shareProgram=async(value,statusNode)=>{
+    const payload=String(value||"");
+    try{
+      if(typeof navigator!=="undefined"&&typeof navigator.share==="function"){
+        await navigator.share({title:"جهش",text:payload});
+        if(statusNode)statusNode.textContent="اشتراک‌گذاری انجام شد.";
+        return true;
+      }
+      if(typeof navigator!=="undefined"&&navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){
+        await navigator.clipboard.writeText(payload);
+        if(statusNode)statusNode.textContent="متن برای اشتراک‌گذاری رونوشت شد.";
+        return true;
+      }
+      if(statusNode)statusNode.textContent="اشتراک‌گذاری در این مرورگر پشتیبانی نمی‌شود.";
+      return false;
+    }catch(error){
+      if(statusNode)statusNode.textContent=error?.name==="AbortError"?"اشتراک‌گذاری لغو شد.":"اشتراک‌گذاری انجام نشد؛ دوباره تلاش کن.";
+      return false;
+    }
+  };
   const loadProgram=async()=>{
     const list=node("my-program-list"),status=node("my-program-status"),button=node("my-program-load");
     if(button.disabled)return;
@@ -302,6 +322,11 @@
           link.href=href;link.download="jahesh-program-"+String(item.code||ticket.tracking_code||"item").replace(/[^A-Za-z0-9_-]/g,"")+".ics";
           card.append(link);
         }
+        const shareText=[heading.textContent,when.textContent,"برنامهٔ من در وب‌اپ جهش"].filter(Boolean).join("\n");
+        const shareButton=document.createElement("button");shareButton.type="button";shareButton.className="secondary";shareButton.textContent="اشتراک‌گذاری";
+        const shareStatus=document.createElement("p");shareStatus.className="my-program-share-status";shareStatus.setAttribute("role","status");
+        shareButton.onclick=()=>shareProgram(shareText,shareStatus);
+        card.append(shareButton,shareStatus);
         list.append(card);
       }
     }catch(error){

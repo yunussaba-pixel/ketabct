@@ -45,6 +45,8 @@
 .my-program-item strong{color:var(--booking-ink);line-height:1.8}
 .my-program-item p{margin:0;line-height:1.8;white-space:pre-line}
 .my-program-item a.secondary{justify-self:start;text-decoration:none}
+.cinema-ticket button.secondary,.my-program-item button.secondary{justify-self:start;min-height:44px}
+.ticket-share-status,.my-program-share-status{margin:0;min-height:1.4em;font-size:calc(11px * var(--font-scale,1));color:var(--public-muted,#5a6470)}
 #reservation-filters{display:grid;gap:8px;margin:10px 0}
 #reservation-filters label{display:grid;gap:4px;font-size:calc(11px * var(--font-scale,1));color:var(--booking-ink,#16434d)}
 #reservation-filters select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff}

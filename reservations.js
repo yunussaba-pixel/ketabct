@@ -1172,6 +1172,26 @@
   const text=(parent,tag,value)=>{const child=document.createElement(tag);child.textContent=value;parent.append(child);return child;};
   const ticketUrls=new Set();
   const clearTicketUrls=()=>{for(const url of ticketUrls)URL.revokeObjectURL(url);ticketUrls.clear();};
+  const shareValue=async(value,statusNode)=>{
+    const payload=String(value||"");
+    try{
+      if(typeof navigator!=="undefined"&&typeof navigator.share==="function"){
+        await navigator.share({title:"جهش",text:payload});
+        if(statusNode)statusNode.textContent="اشتراک‌گذاری انجام شد.";
+        return true;
+      }
+      if(typeof navigator!=="undefined"&&navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){
+        await navigator.clipboard.writeText(payload);
+        if(statusNode)statusNode.textContent="متن برای اشتراک‌گذاری رونوشت شد.";
+        return true;
+      }
+      if(statusNode)statusNode.textContent="اشتراک‌گذاری در این مرورگر پشتیبانی نمی‌شود.";
+      return false;
+    }catch(error){
+      if(statusNode)statusNode.textContent=error?.name==="AbortError"?"اشتراک‌گذاری لغو شد.":"اشتراک‌گذاری انجام نشد؛ دوباره تلاش کن.";
+      return false;
+    }
+  };
   const renderTicket=(card,ticket)=>{
     const panel=document.createElement("section");panel.className="cinema-ticket";
     panel.classList.add(ticket.entry_allowed===true?"cinema-ticket-ready":"cinema-ticket-blocked");
@@ -1188,6 +1208,12 @@
       const image=document.createElement("img");image.className="cinema-ticket-qr";
       image.alt="کد QR بلیت سینما";image.src=qr;panel.append(image);
     }
+    const shareRows=["بلیت سینما جهش",ticket.film_title?"فیلم: "+ticket.film_title:"",ticket.hall_name?"سالن: "+ticket.hall_name:"",
+      ticket.starts_at?"شروع: "+date(ticket.starts_at):"",ticket.quantity?"تعداد: "+number(ticket.quantity):"",
+      ticket.seat_codes?.length?"صندلی‌ها: "+ticket.seat_codes.join("، "):"","این بلیت در وب‌اپ جهش ثبت شده است."].filter(Boolean).join("\n");
+    const shareButton=text(panel,"button","اشتراک‌گذاری بلیت");shareButton.type="button";shareButton.className="secondary";
+    const shareStatus=text(panel,"p","");shareStatus.className="ticket-share-status";shareStatus.setAttribute("role","status");
+    shareButton.onclick=()=>shareValue(shareRows,shareStatus);
     if(ticket.entry_allowed===true){
       const escape=value=>String(value).replace(/[&<>"']/g,character=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character]));
       const html='<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>بلیت سینما جهش</title><style>body{font-family:Tahoma,sans-serif;max-width:520px;margin:24px auto;padding:24px;border:2px solid #22754a;border-radius:18px;line-height:1.9;overflow-wrap:anywhere}h1{font-size:22px}p{margin:8px 0}</style></head><body><h1>'+escape(rows[0])+'</h1>'+rows.slice(1).map(value=>"<p>"+escape(value)+"</p>").join("")+"</body></html>";
