@@ -7,6 +7,18 @@
   const stages={registration:"ثبت‌نام و قرعه‌کشی",groups:"مرحله گروهی",knockout:"مرحله حذفی",final:"فینال",awards:"اختتامیه و جوایز"};
   let revision=0,currentId=null,loaded=false;
   const number=value=>new Intl.NumberFormat("fa-IR").format(Number(value||0));
+  const audiences={mixed:"مختلط",male:"پسران / آقایان",female:"دختران / بانوان"};
+  const ages={open:"آزاد",kids:"کودکان (تا ۹ سال)",teens:"نوجوانان (۱۰ تا ۱۷ سال)",youth:"جوانان (۱۸ تا ۲۹ سال)",adults:"بزرگسالان (۳۰ تا ۴۹ سال)",seniors:"پیشکسوتان (۵۰ سال به بالا)",custom:"بازهٔ سنی سفارشی"};
+  const ageLabel=(key,low,high)=>{
+    if(key==="custom"){
+      const hasLow=low!==null&&low!==undefined&&low!=="";
+      const hasHigh=high!==null&&high!==undefined&&high!=="";
+      if(hasLow&&hasHigh)return "بازهٔ سنی "+number(low)+" تا "+number(high)+" سال";
+      if(hasLow)return "از "+number(low)+" سال به بالا";
+      if(hasHigh)return "تا "+number(high)+" سال";
+    }
+    return ages[key]||key||"";
+  };
   const element=(tag,text,className)=>{
     const node=document.createElement(tag);
     if(text!==undefined)node.textContent=String(text);
@@ -66,6 +78,8 @@
         chips.append(chip("حدنصاب "+number(registration.minimum)+" نفر"));
         chips.append(chip(registration.status_label,"is-status"));
       }
+      if(item.audience&&item.audience!=="mixed")chips.append(chip(audiences[item.audience]||item.audience));
+      if(item.age_category&&item.age_category!=="open")chips.append(chip(ageLabel(item.age_category,item.min_age,item.max_age)));
       if(detail)chips.append(chip(item.finalized?"نتایج نهایی":"نتایج موقت","is-status"));
       if(chips.children.length)body.append(chips);
       head.append(body);card.append(head);
