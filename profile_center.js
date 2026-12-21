@@ -124,11 +124,27 @@
         el("div", { class: "profile-card-actions" }, membershipCopy, membershipSave),
         membershipStatus)));
 
+  const notifyToggle = el("input", { id: "profile-notify-optout", type: "checkbox" });
+  const notifyChannel = el("select", { id: "profile-notify-channel", class: "profile-notify-channel" });
+  const notifySave = el("button", { id: "profile-notify-save", type: "button", class: "primary",
+    text: "ذخیرهٔ تنظیم اعلان" });
+  const notifyStatus = el("p", { id: "profile-notify-status", class: "profile-card-status",
+    role: "status", "aria-live": "polite" });
+  const notifyBox = el("section", { id: "profile-card-notify", class: "profile-card-library-box", hidden: true },
+    el("h4", { class: "profile-card-section-title", text: "تنظیمات اعلان" }),
+    el("span", { class: "muted small",
+      text: "به‌صورت پیش‌فرض پیام‌های مرکز برایت فرستاده می‌شود؛ اگر نخواهی، اینجا لغو کن." }),
+    el("label", { class: "profile-library-consent" }, notifyToggle,
+      document.createTextNode("دریافت پیام‌ها و پیامک‌های مرکز را لغو کن")),
+    el("label", { class: "profile-library-consent" }, "کانال دلخواه", notifyChannel),
+    el("div", { class: "profile-card-actions" }, notifySave),
+    notifyStatus);
+
   const visual = el("div", { class: "profile-card-visual" }, avatar, avatarFallback);
   const head = el("div", { class: "profile-card-head" }, visual, el("div", { class: "profile-card-title" }, nameLine, metaLine));
   const actions = el("div", { class: "profile-card-actions" }, photoButton, editButton);
   const extra = el("div", { id: "profile-center-extra", class: "profile-center-extra" },
-    facts, membershipBox, pendingList, libraryBox, status, actions, photoPanel, editForm);
+    facts, membershipBox, pendingList, libraryBox, notifyBox, status, actions, photoPanel, editForm);
   host.append(head, extra);
 
   let membershipPublicId = "";
@@ -193,6 +209,58 @@
     for (const item of pending) pendingList.append(el("li", {},
       el("span", { text: item.kind === "photo" ? "تصویر تازه" : "ویرایش مشخصات" }),
       el("b", { text: "در انتظار تأیید اپراتور" })));
+    renderNotify(data.notification_preference);
+  };
+
+  const notifyStateLabel = {
+    ready: "آماده", not_linked: "حساب متصل نشده", connector_off: "اتصال مرکز خاموش است",
+    unsupported: "پشتیبانی نمی‌شود", blocked: "دریافت لغو شده"
+  };
+  let notifyBusy = false;
+  const notifyText = pref => {
+    if (pref.opt_out) return "دریافت پیام‌های مرکز برای تو لغو شده است؛ اعلان‌ها فقط داخل حساب نمایش داده می‌شوند.";
+    if (pref.effective === "in_app") return "در حال حاضر پیام از کانال بیرونی فرستاده نمی‌شود؛ اعلان‌ها داخل حساب نمایش داده می‌شوند.";
+    const route = (pref.routes || []).find(row => row.key === pref.effective);
+    return "پیام‌های مرکز از کانال " + ((route && route.label) || pref.effective) + " برایت فرستاده می‌شود.";
+  };
+  const renderNotify = pref => {
+    if (!pref || !Array.isArray(pref.choices)) {
+      notifyBox.hidden = true;
+      notifyStatus.textContent = "";
+      return;
+    }
+    notifyBox.hidden = false;
+    notifyToggle.checked = pref.opt_out === true;
+    clear(notifyChannel);
+    let selected = false;
+    for (const choice of pref.choices) {
+      const ready = choice.state === "ready";
+      if (choice.key === pref.preference) selected = true;
+      notifyChannel.append(el("option", {
+        value: choice.key, disabled: !ready, selected: choice.key === pref.preference
+      }, choice.label + (ready ? "" : " — " + (notifyStateLabel[choice.state] || choice.state))));
+    }
+    if (!selected) notifyChannel.value = "auto";
+    notifyStatus.textContent = notifyText(pref);
+  };
+  notifySave.onclick = async () => {
+    if (notifyBusy) return;
+    notifyBusy = true;
+    notifySave.disabled = true;
+    notifyStatus.textContent = "در حال ذخیرهٔ تنظیم اعلان…";
+    try {
+      const result = await api.call("/notifications/preference", {
+        opt_out: notifyToggle.checked === true,
+        channel: notifyChannel.value || "auto"
+      });
+      renderNotify(result);
+      notifyStatus.textContent = "تنظیم اعلان ذخیره شد. " + notifyText(result);
+    } catch (error) {
+      notifyStatus.textContent = problem(error);
+    } finally {
+      notifyBusy = false;
+      notifySave.disabled = false;
+    }
   };
 
   const memberStateLabel = { active: "فعال", inactive: "غیرفعال", unknown: "نامشخص" };
@@ -556,6 +624,8 @@
     renewalKeys.clear();
     clear(libraryList);
     libraryStatus.textContent = "";
+    notifyBox.hidden = true;
+    notifyStatus.textContent = "";
   });
   window.addEventListener("online", loadCard);
   loadCard();
