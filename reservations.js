@@ -23,6 +23,8 @@
       <button id="reservation-cafe-toggle" type="button" class="primary tariff-toggle" aria-expanded="false" aria-controls="reservation-cafe-details">دیدن منو و قیمت‌ها</button>
       <div id="reservation-cafe-details" class="tariff-details" hidden></div>
       <div id="reservation-cafe-cart" class="cafe-cart" hidden></div>
+      <button id="reservation-cafe-orders-button" type="button" class="secondary">سفارش‌های آنلاین من</button>
+      <div id="reservation-cafe-orders" class="cafe-cart" hidden></div>
       <button id="reservation-cafe-refresh" type="button" class="secondary" hidden>به‌روزرسانی برنامه و منو</button>
     </section>
     <details id="reservation-guide-index" class="reservation-panel" aria-label="راهنمای بازی‌ها و منوی کافه">
@@ -382,6 +384,9 @@
     if(!raw)throw new Error("صفحه را از داخل برنامک ایتا باز کن؛ ورود امضاشده لازم است.");
     return raw;
   };
+  const hasSession=()=>window.JaheshPublic
+    ?window.JaheshPublic.hasSession?.()===true
+    :Boolean(window.Eitaa?.WebApp?.initData);
   const call=async(path,payload={})=>{
     if(window.JaheshPublic)return window.JaheshPublic.call("/reservations/"+path,payload);
     const raw=identity(),endpoint=await connectionEndpoint();
@@ -395,6 +400,21 @@
     let data;
     try{data=await response.json();}catch{throw Object.assign(new Error("پاسخ مرکز قابل بررسی نیست؛ ابتدا استعلام بگیر."),{unknown:true});}
     if(!response.ok)throw Object.assign(new Error(response.status===404?"رزرو واقعی هنوز روی درگاه مرکز فعال نشده است.":data.message||"درخواست پذیرفته نشد."),{unknown:response.status>=500,status:response.status});
+    return data;
+  };
+  const cafeCall=async(path,payload={})=>{
+    if(window.JaheshPublic)return window.JaheshPublic.call("/cafe/"+path,payload);
+    const raw=identity(),endpoint=await connectionEndpoint();
+    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
+    let response;
+    try{
+      response=await fetch(endpoint.slice(0,-8)+"/cafe/"+path,{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({init_data:raw,...payload}),
+        ...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(20000)}:{})});
+    }catch{throw Object.assign(new Error("ارتباط قطع شد؛ نتیجه را بررسی کن. دوباره پرداخت نکن."),{unknown:true});}
+    let data;
+    try{data=await response.json();}catch{throw Object.assign(new Error("پاسخ مرکز قابل بررسی نیست؛ ابتدا استعلام بگیر."),{unknown:true});}
+    if(!response.ok)throw Object.assign(new Error(data.message||"درخواست پذیرفته نشد."),{unknown:response.status>=500,status:response.status});
     return data;
   };
   const date=value=>new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:catalog?.timezone||"Asia/Tehran"}).format(new Date(value));
@@ -606,7 +626,7 @@
   if(initialKind==="gamenet"||initialKind==="venue"){node("game-program").hidden=false;}
   let cafeProgramLoaded=false;
   const cafeCart=new Map();
-  let cafeCartNote="",cafeCartBusy=false,cafeOrderKey="";
+  let cafeCartNote="",cafeCartBusy=false,cafeOrderKey="",cafeOrdersBusy=false;
   const cafeCartNumber=value=>new Intl.NumberFormat("fa-IR").format(Number(value)||0);
   const renderCafeCart=finalMessage=>{
     const box=node("cafe-cart");
@@ -649,22 +669,67 @@
     submit.onclick=async()=>{
       if(cafeCartBusy)return;
       if(!consent.checked){status.textContent="ابتدا ثبت سفارش را تأیید کن.";return;}
-      if(!window.JaheshPublic||!window.JaheshPublic.hasSession()){status.textContent="برای ثبت سفارش ابتدا وارد حساب شو.";return;}
+      if(!hasSession()){status.textContent="برای ثبت سفارش ابتدا وارد حساب شو.";return;}
       cafeCartBusy=true;submit.disabled=true;status.textContent="در حال ثبت سفارش…";
       try{
         if(!cafeOrderKey)cafeOrderKey=crypto.randomUUID();
-        const result=await window.JaheshPublic.call("/cafe/order",{
+        const result=await cafeCall("order",{
           request_key:cafeOrderKey,
           items:[...cafeCart].map(([id,row])=>({product_id:Number(id),quantity:row.quantity})),
           note:cafeCartNote||"",confirm_submission:true});
         cafeCart.clear();cafeOrderKey="";cafeCartNote="";
         renderCafeCart(result.message||"سفارش ثبت شد؛ برای پرداخت و تحویل به کافه مراجعه کنید.");
+        void loadCafeOrders();
       }catch(error){
         status.textContent=error.message||"ثبت سفارش ممکن نشد؛ دوباره تلاش کن.";
         submit.disabled=false;
       }finally{cafeCartBusy=false;}
     };
   };
+  const renderCafeOrders=items=>{
+    const box=node("cafe-orders");
+    if(!box)return;
+    box.replaceChildren();
+    box.hidden=false;
+    const add=(parent,tag,text,className)=>{
+      const element=document.createElement(tag);
+      if(text!==undefined&&text!==null)element.textContent=text;
+      if(className)element.className=className;
+      parent.append(element);return element;
+    };
+    if(!items.length){add(box,"p","هنوز سفارش آنلاین کافه‌ای ثبت نکرده‌اید.","cafe-cart-status");return;}
+    add(box,"h3","سفارش‌های آنلاین من","program-block-title");
+    for(const order of items){
+      const card=add(box,"article","","cafe-order-card");
+      add(card,"strong","سفارش #"+cafeCartNumber(order.id)+" · "+(order.status_label||order.status));
+      for(const item of order.items||[])add(card,"p",item.name+" × "+cafeCartNumber(item.quantity)+" · "+cafeCartNumber(item.line_total)+" تومان");
+      add(card,"p","جمع: "+cafeCartNumber(order.total)+" تومان");
+      if(order.expires_at)add(card,"p","مهلت نگه‌داری: "+date(order.expires_at),"small muted");
+      if(order.cancellable){
+        const cancel=add(card,"button","لغو سفارش","secondary small");cancel.type="button";
+        let armed=false;
+        cancel.onclick=async()=>{
+          if(cafeOrdersBusy)return;
+          if(!armed){armed=true;cancel.textContent="تأیید نهایی لغو";return;}
+          cafeOrdersBusy=true;cancel.disabled=true;
+          try{await cafeCall("orders/"+order.id+"/cancel",{});await loadCafeOrders(true);}
+          catch(error){add(card,"p",error.message||"لغو سفارش ممکن نشد.","cafe-cart-status");cancel.disabled=false;armed=false;cancel.textContent="لغو سفارش";}
+          finally{cafeOrdersBusy=false;}
+        };
+      }
+    }
+  };
+  const loadCafeOrders=async(force=false)=>{
+    if(cafeOrdersBusy&&!force)return;
+    if(!hasSession()){
+      node("cafe-orders").hidden=false;node("cafe-orders").textContent="برای دیدن سفارش‌ها ابتدا وارد حساب شوید.";return;
+    }
+    cafeOrdersBusy=true;
+    try{const result=await cafeCall("orders",{});renderCafeOrders(result.items||[]);}
+    catch(error){node("cafe-orders").hidden=false;node("cafe-orders").textContent=error.message||"دریافت سفارش‌ها ممکن نشد.";}
+    finally{cafeOrdersBusy=false;}
+  };
+  node("cafe-orders-button").onclick=()=>loadCafeOrders();
   const loadCafeProgram=async()=>{
     const refresh=node("cafe-refresh"),status=node("cafe-status"),details=node("cafe-details");
     if(refresh.disabled)return;
@@ -903,7 +968,9 @@
     const percent=mode==="full"?100:row.deposit_percent??catalog.settings[kind+"_deposit_percent"];
     const due=mode==="none"?0:Math.ceil(total*percent/100);
     const balance=mode==="none"?0:Math.max(0,total-due);
-    const schedule=timed?[libraryDate(node("date").value),node("time").value,number(node("minutes").value)+" دقیقه"].filter(Boolean).join(" · "):date(row.starts_at)+" · "+number(row.remaining)+" ظرفیت باقی‌مانده";
+    const waitlist=kind==="cinema"&&Number(row.remaining)<=0&&row.waitlist_enabled;
+    const schedule=timed?[libraryDate(node("date").value),node("time").value,number(node("minutes").value)+" دقیقه"].filter(Boolean).join(" · ")
+      :date(row.starts_at)+" · "+(waitlist?"ظرفیت تکمیل؛ ثبت در فهرست انتظار":number(row.remaining)+" ظرفیت باقی‌مانده");
     node("estimate").textContent=row.label+"\n"+schedule+"\n"+
       "برآورد کل: "+number(total)+" تومان\n"+(mode==="none"?"بدون پیش‌پرداخت":"پرداخت لازم: "+number(due)+" تومان")+
       (kind==="gamenet"?"\nنرخ برای "+number(players)+" نفر: "+number(tierRate)+" تومان "+unitLabel:"")+
@@ -914,7 +981,8 @@
         `\nبرای رزرو گروهی حداقل ${number(row.min_guests)} نفر لازم است؛ برای تعداد کمتر تعرفهٔ «اجارهٔ کامل فضا» را انتخاب کن.`:"")+
       ((kind==="venue"||kind==="cafe")&&mode==="deposit"&&percent>0&&percent<100?
         `\nبیعانهٔ ${number(percent)}٪ هنگام رزرو: ${number(due)} تومان\nماندهٔ قابل پرداخت هنگام حضور: ${number(balance)} تومان`:"")+
-      (kind==="study"?"\nتداخل این میز هنگام ثبت و تأیید بررسی می‌شود؛ تأیید نهایی با اپراتور است.":"");
+      (kind==="study"?"\nتداخل این میز هنگام ثبت و تأیید بررسی می‌شود؛ تأیید نهایی با اپراتور است.":"")+
+      (waitlist?"\nظرفیت این سانس تکمیل است؛ درخواست شما در فهرست انتظار ثبت می‌شود و پرداخت فوری ندارد.":"");
   };
   const showArt=window.jaheshGameArt||{icon:()=>"",tone:()=>"#9d174d"};
   const paintShows=()=>{
@@ -958,7 +1026,9 @@
       const chips=document.createElement("span");chips.className="show-chips";
       const price=document.createElement("span");price.className="show-chip";price.textContent=digits.format(row.price||0)+" تومان";chips.append(price);
       const seats=document.createElement("span");seats.className="show-chip";seats.textContent=row.seat_mode==="numbered"?"صندلی شماره‌دار":"ظرفیت آزاد";chips.append(seats);
-      const left=document.createElement("span");left.className="show-chip"+(Number(row.remaining)>0?"":" is-out");left.textContent=Number(row.remaining)>0?digits.format(row.remaining)+" جای خالی":"تکمیل شده";chips.append(left);
+      const waitlist=Number(row.remaining)<=0&&row.waitlist_enabled;
+      const left=document.createElement("span");left.className="show-chip"+(Number(row.remaining)>0||waitlist?"":" is-out");
+      left.textContent=Number(row.remaining)>0?digits.format(row.remaining)+" جای خالی":waitlist?"فهرست انتظار فعال":"تکمیل شده";chips.append(left);
       body.append(chips);
       if(typeof row.description==="string"&&row.description.trim()){
         const summary=document.createElement("span");summary.className="show-desc";summary.textContent=row.description.trim().slice(0,200);body.append(summary);
@@ -1275,6 +1345,7 @@
         else if(row.unit_price!=null)text+=" · "+unit+" "+number(row.unit_price)+" تومان";
       }
       if(row.starts_at)text+=" · "+date(row.starts_at);
+      if(row.kind==="cinema"&&Number(row.remaining)<=0&&row.waitlist_enabled)text+=" · فهرست انتظار";
       option.textContent=text;return option;
     });
     node("resource").replaceChildren(...options);
@@ -1533,6 +1604,20 @@
     pending={path,payload,key:(payload.booking||payload.receipt||payload.cancellation).request_key};
     await execute();
   }
+  async function writeBooking(booking){
+    if(busy||pending)return;
+    try{identity();}catch(error){message(error.message);return;}
+    if(booking.kind==="contest"){await write("book",{booking});return;}
+    busy=true;sync();message("در حال بررسی نهایی تعرفه و ظرفیت…");
+    let quote;
+    try{quote=await call("preview",{booking});}
+    catch(error){busy=false;sync();message(error.message);return;}
+    busy=false;sync();
+    const priced={...booking};
+    if(quote&&quote.amount!=null&&Number.isFinite(Number(quote.amount)))priced.expected_amount=Number(quote.amount);
+    if(quote&&quote.estimate!=null&&Number.isFinite(Number(quote.estimate)))priced.expected_total=Number(quote.estimate);
+    await write("book",{booking:priced});
+  }
   async function execute(){
     busy=true;sync();let result;
     try{
@@ -1642,7 +1727,7 @@
       if(!group){message("این سن در گروه‌های سنی این مسابقه نیست؛ سن را بررسی کن.");node("age").focus();return;}
       if(!node("contest-consent").checked){message("برای ثبت‌نام، تأیید قوانین مسابقه لازم است.");node("contest-consent").focus();return;}
       if(row.joined){message("شما قبلاً در این مسابقه ثبت‌نام کرده‌اید؛ برگهٔ پاسخ در پایین همین صفحه قابل مشاهده است.");return;}
-      write("book",{booking:{...booking,age}});
+      writeBooking({...booking,age});
       return;
     }
     if(row.kind!=="study")booking.quantity=Number(node("quantity").value);
@@ -1657,7 +1742,7 @@
       booking.seat_codes=Array.from(selectedSeats);
     }
     if(row.kind!=="cinema")Object.assign(booking,{local_date:node("date").value,local_time:node("time").value,minutes:Number(node("minutes").value),audience_consent:node("audience-consent").checked});
-    write("book",{booking});
+    writeBooking(booking);
   };
   const libraryPanel=document.createElement("section");
   libraryPanel.hidden=true;libraryPanel.className="reservation-panel";
