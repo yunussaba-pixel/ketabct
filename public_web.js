@@ -35,8 +35,10 @@
     <p id="web-my-program-status" role="status" aria-live="polite"></p>
     <div id="web-my-program-list" class="my-program-list"></div></section>
     <section id="web-my-notifications" class="reservation-panel" hidden aria-label="اعلان‌های من">
-    <h3>اعلان‌های من</h3><p>پیام‌ها و اطلاع‌رسانی‌های مرکز برای تو.</p>
+    <h3>اعلان‌های من <span id="web-notifications-badge" class="notification-badge" hidden></span></h3><p>پیام‌ها و اطلاع‌رسانی‌های مرکز برای تو.</p>
     <button id="web-my-notifications-load" type="button" class="secondary">نمایش اعلان‌های من</button>
+    <button id="web-browser-reminders" type="button" class="secondary">یادآوری مرورگر</button>
+    <p id="web-browser-reminders-status" role="status" aria-live="polite"></p>
     <p id="web-my-notifications-status" role="status" aria-live="polite"></p>
     <div id="web-my-notifications-list" class="my-program-list"></div></section>
     <section id="web-benefit" class="reservation-panel" hidden aria-label="کارت هدیه و کد">
@@ -78,6 +80,43 @@
     <button id="web-member-restart" type="button" class="secondary" hidden>اصلاح مشخصات یا درخواست کد تازه</button></section>
     </section>`;
   const node=name=>document.getElementById("web-"+name);
+  const seenStoreKey="jahesh-notifications-seen";
+  const readSeenAt=()=>{try{const raw=(durableStorage()||temporaryStorage())?.getItem(seenStoreKey);const parsed=raw?JSON.parse(raw):null;return parsed&&typeof parsed.at==="string"?parsed.at:"";}catch{return "";}};
+  const writeSeenAt=value=>{try{(durableStorage()||temporaryStorage())?.setItem(seenStoreKey,JSON.stringify({at:value}));}catch{}};
+  const paintNotificationBadge=count=>{const badge=node("notifications-badge");if(!badge)return;if(count>0){badge.textContent=count.toLocaleString("fa-IR");badge.hidden=false;}else{badge.textContent="";badge.hidden=true;}};
+  const refreshNotificationBadge=async()=>{
+    if(!window.JaheshPublic.hasSession()){paintNotificationBadge(0);return;}
+    try{
+      const data=await request("/notifications",{});
+      const items=Array.isArray(data?.items)?data.items:[];
+      const seenAt=Date.parse(readSeenAt());
+      const fresh=items.filter(item=>{const at=Date.parse(item.created_at||"");return Number.isFinite(at)&&(!Number.isFinite(seenAt)||at>seenAt);});
+      paintNotificationBadge(fresh.length);
+    }catch{paintNotificationBadge(0);}
+  };
+  const reminderStoreKey="jahesh-browser-reminders";
+  const browserRemindersOn=()=>{try{return (durableStorage()||temporaryStorage())?.getItem(reminderStoreKey)==="1";}catch{return false;}};
+  const setBrowserReminders=value=>{try{const store=durableStorage()||temporaryStorage();if(value)store?.setItem(reminderStoreKey,"1");else store?.removeItem(reminderStoreKey);}catch{}};
+  const reminderTimers=new Map();
+  const browserNotifyReady=()=>typeof Notification!=="undefined"&&Notification.permission==="granted";
+  const scheduleBrowserReminders=async()=>{
+    if(!browserRemindersOn()||!browserNotifyReady()||!window.JaheshPublic.hasSession())return;
+    try{
+      const data=await request("/reservations/list",{});
+      const items=Array.isArray(data?.items)?data.items:[];
+      for(const item of items){
+        const detail=item.details||{},ticket=item.ticket||{};
+        const start=Date.parse(detail.starts_at||ticket.starts_at||"");
+        const lead=start-Date.now()-30*60000;
+        if(!Number.isFinite(start)||lead<=0||lead>24*3600000)continue;
+        const key="program:"+item.id;
+        if(reminderTimers.has(key))continue;
+        const label=detail.film_title||detail.device_name||detail.desk_name||detail.resource_name||detail.competition_title||"رزرو";
+        const timer=setTimeout(()=>{reminderTimers.delete(key);try{new Notification("یادآوری رزرو جهش",{body:label,icon:"./icon-192.png"});}catch{}},lead);
+        reminderTimers.set(key,timer);
+      }
+    }catch{}
+  };
   const memberMenu=document.getElementById("member-greeting");
   const isSignedIn=()=>Boolean((token&&Date.parse(expires)>Date.now())||profile);
   const setProfileMenu=(open,restoreFocus=false)=>{
@@ -88,7 +127,7 @@
   const message=text=>{node("account-status").textContent=text;};
   let assistantRevision=0;
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
-  const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
+  const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
     const loggedIn=isSignedIn();
@@ -303,8 +342,11 @@
       }).filter(row=>Number.isFinite(row.time)&&row.time>=Date.now()-3600000
         &&row.item.status!=="cancelled"&&row.ticket.status!=="cancelled")
         .sort((first,second)=>first.time-second.time);
-      if(!upcoming.length){status.textContent="برنامهٔ پیش‌رویی ثبت نشده است.";return;}
-      status.textContent=upcoming.length.toLocaleString("fa-IR")+" مورد پیش‌رو پیدا شد.";
+      let libraryLoans=[];
+      try{const library=await request("/reservations/library/status",{force_refresh:false});libraryLoans=Array.isArray(library?.loans)?library.loans:[];}catch{}
+      const total=upcoming.length+libraryLoans.length;
+      if(!total){status.textContent="برنامهٔ پیش‌رویی ثبت نشده است.";return;}
+      status.textContent=total.toLocaleString("fa-IR")+" مورد پیش‌رو پیدا شد.";
       for(const row of upcoming){
         const item=row.item,detail=row.detail,ticket=row.ticket;
         const card=document.createElement("article");card.className="my-program-item";
@@ -340,6 +382,27 @@
         card.append(reminderButton,reminderStatus);
         list.append(card);
       }
+      for(const loan of libraryLoans){
+        if(!loan||!loan.book)continue;
+        const card=document.createElement("article");card.className="my-program-item";
+        const heading=document.createElement("strong");
+        heading.textContent=loan.book+" · امانت کتابخانه";
+        const when=document.createElement("p");
+        when.textContent="سررسید: "+(loan.due_date||"—")+(Number(loan.overdue_days)>0?" · "+Number(loan.overdue_days).toLocaleString("fa-IR")+" روز تأخیر":"");
+        card.append(heading,when);
+        const reminderButton=document.createElement("button");reminderButton.type="button";reminderButton.className="secondary";reminderButton.textContent="یادآوری سررسید در اعلان‌های من";
+        const reminderStatus=document.createElement("p");reminderStatus.className="my-program-share-status";reminderStatus.setAttribute("role","status");
+        reminderButton.onclick=async()=>{
+          reminderButton.disabled=true;reminderStatus.textContent="در حال ثبت یادآوری…";
+          try{
+            const result=await request("/reminders",{kind:"library",barcode:loan.barcode,due_date:loan.due_date});
+            reminderStatus.textContent=result?.message||"یادآوری ثبت شد.";
+            reminderButton.textContent="یادآوری ثبت شد";
+          }catch(error){reminderStatus.textContent=error?.message||"ثبت یادآوری ممکن نشد.";reminderButton.disabled=false;}
+        };
+        card.append(reminderButton,reminderStatus);
+        list.append(card);
+      }
     }catch(error){
       status.textContent=error?.message||"دریافت برنامهٔ من ممکن نشد؛ دوباره تلاش کن.";
     }finally{button.disabled=false;}
@@ -366,11 +429,33 @@
         card.append(heading,body,meta);
         list.append(card);
       }
+      writeSeenAt(new Date().toISOString());paintNotificationBadge(0);
     }catch(error){
       status.textContent=error?.message||"دریافت اعلان‌ها ممکن نشد؛ دوباره تلاش کن.";
     }finally{button.disabled=false;}
   };
   node("my-notifications-load").onclick=loadNotifications;
+  const paintBrowserReminders=()=>{
+    const button=node("browser-reminders"),status=node("browser-reminders-status");if(!button)return;
+    const supported=typeof Notification!=="undefined";
+    const on=browserRemindersOn()&&supported&&Notification.permission==="granted";
+    button.textContent=on?"یادآوری مرورگر: روشن":"یادآوری مرورگر: خاموش";
+    button.setAttribute("aria-pressed",String(on));
+    if(!supported)status.textContent="مرورگر تو اعلان محلی را پشتیبانی نمی‌کند.";
+    else if(browserRemindersOn()&&Notification.permission==="denied")status.textContent="اجازهٔ اعلان مرورگر بسته است؛ از تنظیمات مرورگر بازش کن.";
+    else if(on)status.textContent="یادآوری رزروهای پیش‌رو ۳۰ دقیقه قبل در همین مرورگر نمایش داده می‌شود.";
+    else status.textContent="";
+  };
+  node("browser-reminders").onclick=async()=>{
+    const status=node("browser-reminders-status");
+    if(typeof Notification==="undefined"){status.textContent="مرورگر تو اعلان محلی را پشتیبانی نمی‌کند.";return;}
+    if(browserRemindersOn()&&Notification.permission==="granted"){setBrowserReminders(false);paintBrowserReminders();return;}
+    try{
+      const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+      if(permission==="granted"){setBrowserReminders(true);paintBrowserReminders();scheduleBrowserReminders();}
+      else{setBrowserReminders(false);paintBrowserReminders();status.textContent="اجازهٔ اعلان مرورگر داده نشد.";}
+    }catch{status.textContent="فعال‌کردن اعلان مرورگر ممکن نشد.";}
+  };
   const benefitStatus=text=>{node("benefit-status").textContent=text;};
   const benefitForm=node("benefit-form");
   if(benefitForm)benefitForm.addEventListener("submit",async event=>{
@@ -408,6 +493,9 @@
       render();node("profile-status").textContent="مشخصات پرونده به‌روز است.";
       document.dispatchEvent(new CustomEvent("jahesh-profile-ready"));
       loadLoyalty();
+      refreshNotificationBadge();
+      paintBrowserReminders();
+      scheduleBrowserReminders();
     }catch{
       if(revision===profileRevision){profile=null;render();node("profile-status").textContent="نام و عکس پرونده دریافت نشد؛ اتصال را بررسی و به‌روزرسانی را بزن. ورود دوباره لزوماً لازم نیست.";}
     }finally{if(revision===profileRevision)node("profile-refresh").disabled=false;}
@@ -560,6 +648,7 @@
     if(kind==="cinema"){document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:"cinema"}}));return;}
     if(kind==="tournament"){document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:"tournaments"}}));return;}
     if(kind==="class"){document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:"classes"}}));return;}
+    if(kind==="cafe"||kind==="games"){document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:kind}}));return;}
     const news=document.querySelector('[data-go="news"]');if(news)news.click();
   };
   const renderGlobalSearch=groups=>{
@@ -622,6 +711,19 @@
           title:book.title||"بدون عنوان",
           meta:[book.author,book.call_number?"رده: "+book.call_number:"",book.availability==="available"?"موجود":book.availability==="borrowed"?"در امانت":""].filter(Boolean).join(" · "),
           open:{label:"جست‌وجو و امانت کتابخانه",run:()=>openSearchResult("book")}
+        }))});
+      }
+      const guide=window.jaheshGuide;
+      if(guide&&typeof guide.menus==="function"){
+        const menuHits=(guide.menus()||[]).filter(item=>searchMatch(terms,item.title));
+        if(menuHits.length)groups.push({title:"منوی کافه",items:menuHits.slice(0,6).map(item=>({
+          title:item.title||"نوشیدنی",meta:"منوی کافه · رزرو میز کافه",
+          open:{label:"رزرو میز کافه",run:()=>openSearchResult("cafe")}
+        }))});
+        const gameHits=(typeof guide.games==="function"?guide.games():[]).filter(item=>searchMatch(terms,item.title));
+        if(gameHits.length)groups.push({title:"بازی‌های بازیکده",items:gameHits.slice(0,6).map(item=>({
+          title:item.title||"بازی",meta:"بازیکده · رزرو و زمان‌های آزاد",
+          open:{label:"رزرو بازیکده",run:()=>openSearchResult("games")}
         }))});
       }
       renderGlobalSearch(groups);

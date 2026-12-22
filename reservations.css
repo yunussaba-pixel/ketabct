@@ -106,3 +106,7 @@
 #web-global-search form{display:grid;gap:8px}
 #web-global-search input{width:100%}
 #web-global-search h3{margin:14px 0 0;font-size:calc(14px * var(--font-scale,1));color:var(--booking-ink)}
+
+/* --- نشان اعلان‌های خوانده‌نشده --- */
+.notification-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;margin-inline-start:6px;border-radius:999px;background:#b3261e;color:#fff;font-size:.78rem;font-weight:700;line-height:1;vertical-align:middle}
+.notification-badge[hidden]{display:none}
