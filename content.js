@@ -49,7 +49,7 @@
         price.textContent=show.duration_minutes?new Intl.NumberFormat("fa-IR").format(show.duration_minutes)+" دقیقه":"سانس‌های قابل انتخاب";
         card.append(title,description,price);
         if(typeof show.poster==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(show.poster)){
-          const image=document.createElement("img");image.src=show.poster;image.alt=show.title;image.width=112;image.height=160;image.decoding="async";card.append(image);
+          const image=document.createElement("img");image.src=show.poster;image.alt=show.title;image.width=112;image.height=160;image.decoding="async";image.loading="lazy";card.append(image);
         }
         if(typeof show.trailer_url==="string"){
           try{
@@ -59,6 +59,11 @@
               trailer.rel="noopener noreferrer";trailer.referrerPolicy="no-referrer";
               trailer.className="secondary public-trailer";trailer.textContent="تماشای تیزر فیلم ↗";
               card.append(trailer);
+              if(/\.(mp4|webm|ogg|ogv|mov|m4v)$/i.test(address.pathname)){
+                const video=document.createElement("video");video.className="public-trailer-video";
+                video.controls=true;video.preload="none";video.playsInline=true;video.src=address.href;
+                video.setAttribute("referrerpolicy","no-referrer");card.append(video);
+              }
             }
           }catch{}
         }

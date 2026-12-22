@@ -810,6 +810,12 @@
       link.referrerPolicy="no-referrer";link.className="show-trailer";link.textContent="تماشای تیزر فیلم ↗";
       link.addEventListener("click",event=>event.stopPropagation());return link;}catch{return null;}
   };
+  const trailerVideo=value=>{
+    try{const address=new URL(String(value||""));if(address.protocol!=="https:"||!address.hostname.includes(".")||address.username||address.password)return null;
+      if(!/\.(mp4|webm|ogg|ogv|mov|m4v)$/i.test(address.pathname))return null;
+      const video=document.createElement("video");video.className="show-trailer-video";video.controls=true;video.preload="none";video.playsInline=true;video.src=address.href;
+      video.setAttribute("referrerpolicy","no-referrer");video.addEventListener("click",event=>event.stopPropagation());return video;}catch{return null;}
+  };
   const renderShows=()=>{
     const grid=node("shows");if(!grid)return;
     const rows=(catalog?.resources||[]).filter(row=>row.kind==="cinema");
@@ -845,6 +851,7 @@
       const trailer=showTrailer(row.trailer_url);
       if(!trailer)return card;
       const item=document.createElement("div");item.className="show-item";item.append(card,trailer);
+      const video=trailerVideo(row.trailer_url);if(video)item.append(video);
       return item;
     }));
   };
