@@ -17,6 +17,17 @@
 .profile-card-pending li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px;
   border-radius: 10px; background: rgba(255, 196, 0, .12); border: 1px solid rgba(255, 196, 0, .35); }
 .profile-card-pending b { color: #ffd166; font-weight: 700; }
+.profile-card-sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.profile-card-sessions li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .12); }
+.profile-card-sessions li.current { border-color: rgba(78, 205, 196, .45); background: rgba(78, 205, 196, .10); }
+.profile-session-device { display: flex; align-items: baseline; gap: 4px; font-size: 13px; }
+.profile-session-device em { font-style: normal; font-size: 11px; opacity: .8; }
+.profile-card-sessions .secondary.small { padding: 4px 10px; font-size: 12px; }
+.profile-birthday-banner { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.8;
+  background: linear-gradient(135deg, rgba(255, 196, 0, .18), rgba(255, 120, 160, .18));
+  border: 1px solid rgba(255, 196, 0, .4); color: #ffe6a8; }
 .profile-card-actions, .selfie-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .profile-card-status { min-height: 1.2em; margin: 0; font-size: 13px; opacity: .9; }
 .profile-card-section-title { margin: 4px 0 0; font-size: 15px; }

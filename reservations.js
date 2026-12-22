@@ -22,6 +22,7 @@
       <h2>سانس‌ها و منوی کافه</h2><p id="reservation-cafe-status" role="status"></p>
       <button id="reservation-cafe-toggle" type="button" class="primary tariff-toggle" aria-expanded="false" aria-controls="reservation-cafe-details">دیدن منو و قیمت‌ها</button>
       <div id="reservation-cafe-details" class="tariff-details" hidden></div>
+      <div id="reservation-cafe-cart" class="cafe-cart" hidden></div>
       <button id="reservation-cafe-refresh" type="button" class="secondary" hidden>به‌روزرسانی برنامه و منو</button>
     </section>
     <details id="reservation-guide-index" class="reservation-panel" aria-label="راهنمای بازی‌ها و منوی کافه">
@@ -34,6 +35,8 @@
     <button id="reservation-back" class="secondary" type="button" hidden>← تغییر فیلم یا سانس</button>
     <button id="reservation-load" class="primary" type="button" hidden>مشاهده گزینه‌های رزرو</button>
     <p id="reservation-status" class="booking-status" role="status" aria-live="polite" tabindex="-1">یکی از بخش‌ها را انتخاب کن.</p>
+    <button id="reservation-share-group" class="secondary" type="button" hidden>اشتراک‌گذاری لینک رزرو گروهی</button>
+    <p id="reservation-share-group-status" role="status" aria-live="polite"></p>
     <form id="reservation-form" hidden><div class="booking-flow" aria-label="مسیر رزرو"><span>۱ · انتخاب</span><span>۲ · مرور هزینه</span><span>۳ · ثبت درخواست</span></div>
       <section class="booking-stage"><h2>انتخاب رزرو</h2><label>بخش<select id="reservation-kind"><option value="gamenet">بازیکده</option><option value="venue">کل بازیکده (سالن کامل)</option><option value="cafe">کافه</option><option value="cinema">سینما</option><option value="study">میز مطالعه</option><option value="contest">مسابقات کتاب‌خوانی</option></select></label>
       <label><span id="reservation-resource-caption">گزینهٔ رزرو</span><select id="reservation-resource" required></select></label>
@@ -294,6 +297,7 @@
   const initialKind={cinema:"cinema",games:"gamenet",gamenet:"gamenet",cafe:"cafe",space:"study",study:"study",
     venue:"venue",contests:"contest",contest:"contest",events:"contest"}[query?.get("section")];
   if(initialKind){sectionKind=initialKind;node("kind").value=initialKind;node("kind").parentElement.hidden=true;document.getElementById("booking-title").textContent=labels[initialKind];paintTheme(initialKind);node("load").hidden=initialKind==="cinema";}
+  node("share-group").hidden=!sectionKind;
   const message=text=>{status.textContent=text;};
   const draftKey="jahesh-reservation-draft";
   const draftStore=()=>{try{if(typeof localStorage!=="undefined")return localStorage;if(typeof window!=="undefined"&&window.localStorage)return window.localStorage;}catch{}return null;};
@@ -344,6 +348,8 @@
     if(sectionKind==="cafe")loadCafeProgram();
     paintTheme(sectionKind);
     node("kind").parentElement.hidden=true;
+    node("share-group").hidden=!sectionKind;
+    node("share-group-status").textContent="";
     document.getElementById("booking-title").textContent=event.detail.title;
     selectedShowId=null;resumeBooking=false;selectedSeats.clear();form.hidden=true;registration.hidden=true;
     registration.querySelector("h2").textContent="ورود و ادامه رزرو";
@@ -599,6 +605,66 @@
   };
   if(initialKind==="gamenet"||initialKind==="venue"){node("game-program").hidden=false;}
   let cafeProgramLoaded=false;
+  const cafeCart=new Map();
+  let cafeCartNote="",cafeCartBusy=false,cafeOrderKey="";
+  const cafeCartNumber=value=>new Intl.NumberFormat("fa-IR").format(Number(value)||0);
+  const renderCafeCart=finalMessage=>{
+    const box=node("cafe-cart");
+    if(!box)return;
+    box.replaceChildren();
+    const add=(parent,tag,text,className)=>{
+      const element=document.createElement(tag);
+      if(text!==undefined&&text!==null)element.textContent=text;
+      if(className)element.className=className;
+      parent.append(element);return element;
+    };
+    if(!cafeCart.size){
+      if(finalMessage){box.hidden=false;add(box,"p",finalMessage,"cafe-cart-status");}
+      else box.hidden=true;
+      return;
+    }
+    box.hidden=false;
+    add(box,"h3","سفارش آنلاین کافه","program-block-title");
+    const list=add(box,"ul","","cafe-cart-list");
+    let total=0;
+    for(const [id,row] of cafeCart){
+      total+=row.price*row.quantity;
+      const line=add(list,"li","","cafe-cart-item");
+      add(line,"span",row.name+" × "+cafeCartNumber(row.quantity),"cafe-cart-name");
+      add(line,"span",cafeCartNumber(row.price*row.quantity)+" تومان","cafe-cart-price");
+      const remove=add(line,"button","حذف","secondary small");remove.type="button";
+      remove.onclick=()=>{if(cafeCartBusy)return;cafeCart.delete(id);renderCafeCart();};
+    }
+    add(box,"p","جمع: "+cafeCartNumber(total)+" تومان","cafe-cart-total");
+    const noteField=document.createElement("textarea");
+    noteField.maxLength=300;noteField.placeholder="توضیح کوتاه (اختیاری)";noteField.value=cafeCartNote||"";
+    noteField.oninput=()=>{cafeCartNote=noteField.value;};
+    const noteLabel=add(box,"label","توضیح سفارش (اختیاری)");noteLabel.append(noteField);
+    const consent=document.createElement("input");consent.type="checkbox";
+    const consentLabel=add(box,"label","");
+    consentLabel.append(consent);
+    consentLabel.append(document.createTextNode("ثبت سفارش را تأیید می‌کنم؛ پرداخت و تحویل در کافه انجام می‌شود."));
+    const submit=add(box,"button","ثبت سفارش کافه","primary");submit.type="button";
+    const status=add(box,"p","","cafe-cart-status");status.setAttribute("role","status");
+    submit.onclick=async()=>{
+      if(cafeCartBusy)return;
+      if(!consent.checked){status.textContent="ابتدا ثبت سفارش را تأیید کن.";return;}
+      if(!window.JaheshPublic||!window.JaheshPublic.hasSession()){status.textContent="برای ثبت سفارش ابتدا وارد حساب شو.";return;}
+      cafeCartBusy=true;submit.disabled=true;status.textContent="در حال ثبت سفارش…";
+      try{
+        if(!cafeOrderKey)cafeOrderKey=crypto.randomUUID();
+        const result=await window.JaheshPublic.call("/cafe/order",{
+          request_key:cafeOrderKey,
+          items:[...cafeCart].map(([id,row])=>({product_id:Number(id),quantity:row.quantity})),
+          note:cafeCartNote||"",confirm_submission:true});
+        cafeCart.clear();cafeOrderKey="";cafeCartNote="";
+        renderCafeCart(result.message||"سفارش ثبت شد؛ برای پرداخت و تحویل به کافه مراجعه کنید.");
+      }catch(error){
+        status.textContent=error.message||"ثبت سفارش ممکن نشد؛ دوباره تلاش کن.";
+        submit.disabled=false;
+      }finally{cafeCartBusy=false;}
+    };
+  };
   const loadCafeProgram=async()=>{
     const refresh=node("cafe-refresh"),status=node("cafe-status"),details=node("cafe-details");
     if(refresh.disabled)return;
@@ -670,6 +736,21 @@
         const priceRow=add(body,"div","","tariff-price-row");
         add(priceRow,"span",digits.format(item.price)+" تومان","tariff-price");
         add(body,"small",item.available?"موجود":"فعلاً ناموجود","tariff-chip"+(item.available?"":" is-out"));
+        if(item.available&&Number.isInteger(item.id)&&item.id>0){
+          const row=add(body,"div","","cafe-order-row");
+          const qty=document.createElement("input");qty.type="number";qty.min="1";qty.max="20";qty.value="1";
+          qty.className="cafe-order-qty";qty.setAttribute("aria-label","تعداد "+item.name);
+          const addButton=document.createElement("button");addButton.type="button";
+          addButton.className="secondary small";addButton.textContent="افزودن به سفارش";
+          addButton.onclick=()=>{
+            const count=Math.max(1,Math.min(20,Math.floor(Number(qty.value)||1)));
+            const previous=cafeCart.get(item.id);
+            cafeCart.set(item.id,{name:item.name,price:Number(item.price)||0,
+              quantity:Math.min(20,(previous?.quantity||0)+count)});
+            renderCafeCart();
+          };
+          row.append(qty,addButton);body.append(row);
+        }
         if(window.jaheshGuide?.has("menu",item.name,item.name)){
           const detail=document.createElement("button");
           detail.type="button";detail.className="tariff-detail";
@@ -679,6 +760,7 @@
           body.append(detail);
         }
       }
+      renderCafeCart();
     }catch{status.textContent="دریافت برنامه و منوی کافه ممکن نشد؛ «به‌روزرسانی برنامه و منو» را بزن.";}
     finally{refresh.disabled=false;refresh.hidden=false;}
   };
@@ -1249,6 +1331,14 @@
       return false;
     }
   };
+  node("share-group").onclick=async()=>{
+    const kind=sectionKind||node("kind").value||"";
+    if(!kind)return;
+    const origin=typeof location!=="undefined"&&location.origin?location.origin+location.pathname:"";
+    let url=origin+"?section="+encodeURIComponent(kind);
+    if(kind==="cinema"&&selectedShowId)url+="&show="+encodeURIComponent(selectedShowId);
+    await shareValue(url,node("share-group-status"));
+  };
   const renderTicket=(card,ticket)=>{
     const panel=document.createElement("section");panel.className="cinema-ticket";
     panel.classList.add(ticket.entry_allowed===true?"cinema-ticket-ready":"cinema-ticket-blocked");
@@ -1446,6 +1536,7 @@
   document.addEventListener("jahesh-cinema-selected",event=>{
     if(busy||pending){message("ابتدا نتیجه عملیات قبلی را بررسی کن.");return;}
     selectedShowId=String(event.detail.show_id);sectionKind="cinema";node("kind").value="cinema";paintTheme("cinema");
+    node("share-group").hidden=false;
     node("kind").parentElement.hidden=true;
     document.dispatchEvent(new CustomEvent("jahesh-booking-open"));
     selectStep(true);form.hidden=true;

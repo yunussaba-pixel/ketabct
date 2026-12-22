@@ -140,14 +140,48 @@
     el("div", { class: "profile-card-actions" }, notifySave),
     notifyStatus);
 
+  const sessionsList = el("ul", { id: "profile-sessions-list", class: "profile-card-sessions" });
+  const sessionsStatus = el("p", { id: "profile-sessions-status", class: "profile-card-status",
+    role: "status", "aria-live": "polite" });
+  const sessionsRevokeAll = el("button", { id: "profile-sessions-revoke-all", type: "button",
+    class: "secondary", text: "خروج از همهٔ دستگاه‌ها" });
+  const sessionsBox = el("section", { id: "profile-card-sessions", class: "profile-card-library-box", hidden: true },
+    el("h4", { class: "profile-card-section-title", text: "دستگاه‌های واردشده" }),
+    el("span", { class: "muted small",
+      text: "هر مرورگری که با حساب تو وارد شده اینجا دیده می‌شود؛ می‌توانی هر دستگاه را جداگانه خارج کنی." }),
+    sessionsList,
+    el("div", { class: "profile-card-actions" }, sessionsRevokeAll),
+    sessionsStatus);
+
+  const referralCode = el("strong", { id: "profile-referral-code", class: "profile-card-public-id", dir: "ltr" });
+  const referralCopy = el("button", { id: "profile-referral-copy", type: "button", class: "secondary",
+    text: "کپی کد معرف" });
+  const referralLink = el("a", { id: "profile-referral-link", class: "secondary", text: "اشتراک‌گذاری لینک دعوت" });
+  const referralCount = el("span", { id: "profile-referral-count", class: "muted small" });
+  const referralStatus = el("span", { id: "profile-referral-status", class: "profile-card-status",
+    role: "status", "aria-live": "polite" });
+  const referralBox = el("section", { id: "profile-card-referral", class: "profile-card-library-box", hidden: true },
+    el("h4", { class: "profile-card-section-title", text: "دعوت دوستان" }),
+    el("span", { class: "muted small",
+      text: "این کد یا لینک را برای دوستانت بفرست؛ وقتی با آن ثبت‌نام کنند، به‌عنوان معرف تو ثبت می‌شود." }),
+    el("div", { class: "profile-card-membership-info" },
+      el("small", { text: "کد معرف" }),
+      referralCode,
+      el("div", { class: "profile-card-actions" }, referralCopy, referralLink),
+      referralCount),
+    referralStatus);
+
   const visual = el("div", { class: "profile-card-visual" }, avatar, avatarFallback);
   const head = el("div", { class: "profile-card-head" }, visual, el("div", { class: "profile-card-title" }, nameLine, metaLine));
   const actions = el("div", { class: "profile-card-actions" }, photoButton, editButton);
+  const birthdayBanner = el("p", { id: "profile-birthday-banner", class: "profile-birthday-banner", hidden: true,
+    role: "status", text: "تولدت مبارک! امروز روز توست؛ از طرف مجموعهٔ جهش برایت آرزوی بهترین‌ها را داریم." });
   const extra = el("div", { id: "profile-center-extra", class: "profile-center-extra" },
-    facts, membershipBox, pendingList, libraryBox, notifyBox, status, actions, photoPanel, editForm);
+    birthdayBanner, facts, membershipBox, referralBox, pendingList, libraryBox, notifyBox, sessionsBox, status, actions, photoPanel, editForm);
   host.append(head, extra);
 
   let membershipPublicId = "";
+  let referralCodeValue = "";
   membershipCopy.onclick = async () => {
     if (!membershipPublicId) return;
     try {
@@ -158,6 +192,19 @@
       membershipStatus.textContent = "شناسهٔ عضویت کپی شد.";
     } catch {
       membershipStatus.textContent = "کپی خودکار ممکن نشد؛ شناسه را دستی انتخاب کن.";
+    }
+  };
+
+  referralCopy.onclick = async () => {
+    if (!referralCodeValue) return;
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+        throw new Error("clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(referralCodeValue);
+      referralStatus.textContent = "کد معرف کپی شد.";
+    } catch {
+      referralStatus.textContent = "کپی خودکار ممکن نشد؛ کد را دستی انتخاب کن.";
     }
   };
 
@@ -203,6 +250,25 @@
     } else {
       membershipSave.removeAttribute("href");
     }
+    referralCodeValue = typeof data.referral_code === "string" ? data.referral_code.trim() : "";
+    referralBox.hidden = !referralCodeValue;
+    referralStatus.textContent = "";
+    referralCode.textContent = referralCodeValue;
+    referralCopy.hidden = !referralCodeValue;
+    referralLink.hidden = !referralCodeValue;
+    const invited = Number(data.referral_count || 0);
+    referralCount.textContent = invited > 0
+      ? number(invited) + " نفر با کد تو ثبت‌نام کرده‌اند."
+      : "هنوز کسی با کد تو ثبت‌نام نکرده است.";
+    if (referralCodeValue) {
+      const base = typeof location !== "undefined" && location.origin
+        ? location.origin + location.pathname : "";
+      referralLink.href = base + "?ref=" + encodeURIComponent(referralCodeValue);
+      referralLink.target = "_blank";
+      referralLink.rel = "noopener";
+    } else {
+      referralLink.removeAttribute("href");
+    }
     const pending = (data.history || []).filter(item => item.status === "pending");
     pendingList.hidden = !pending.length;
     clear(pendingList);
@@ -210,6 +276,8 @@
       el("span", { text: item.kind === "photo" ? "تصویر تازه" : "ویرایش مشخصات" }),
       el("b", { text: "در انتظار تأیید اپراتور" })));
     renderNotify(data.notification_preference);
+    birthdayBanner.hidden = data.birthday_today !== true;
+    loadSessions();
   };
 
   const notifyStateLabel = {
@@ -260,6 +328,63 @@
     } finally {
       notifyBusy = false;
       notifySave.disabled = false;
+    }
+  };
+
+  let sessionsBusy = false;
+  const sessionTime = value => {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    try { return date.toLocaleString("fa-IR", { dateStyle: "medium", timeStyle: "short" }); }
+    catch { return date.toLocaleString("fa-IR"); }
+  };
+  const renderSessions = data => {
+    const items = Array.isArray(data && data.items) ? data.items : [];
+    sessionsBox.hidden = !items.length;
+    clear(sessionsList);
+    for (const item of items) {
+      const revoke = el("button", { type: "button", class: "secondary small", text: "خروج" });
+      revoke.onclick = () => revokeSession(item.id);
+      sessionsList.append(el("li", { class: item.current ? "current" : "" },
+        el("span", { class: "profile-session-device" },
+          el("b", { text: item.device || "دستگاه" }),
+          item.current ? el("em", { text: " (همین دستگاه)" }) : null),
+        el("small", { class: "muted", text: "ورود: " + sessionTime(item.created_at) }),
+        item.current ? null : revoke));
+    }
+  };
+  const loadSessions = async () => {
+    try { renderSessions(await api.call("/sessions", {})); }
+    catch { sessionsBox.hidden = true; }
+  };
+  const revokeSession = async id => {
+    if (sessionsBusy) return;
+    sessionsBusy = true;
+    sessionsStatus.textContent = "در حال خروج از دستگاه…";
+    try {
+      await api.call("/sessions/revoke", { session_id: id });
+      sessionsStatus.textContent = "آن دستگاه خارج شد.";
+      await loadSessions();
+    } catch (error) {
+      sessionsStatus.textContent = problem(error);
+    } finally {
+      sessionsBusy = false;
+    }
+  };
+  sessionsRevokeAll.onclick = async () => {
+    if (sessionsBusy) return;
+    sessionsBusy = true;
+    sessionsStatus.textContent = "در حال خروج از همهٔ دستگاه‌ها…";
+    try {
+      await api.call("/sessions/revoke-all", {});
+      sessionsStatus.textContent = "از همهٔ دستگاه‌ها خارج شدی. دوباره وارد شو.";
+      renderSessions({ items: [] });
+      document.dispatchEvent(new CustomEvent("jahesh-web-session-ended"));
+    } catch (error) {
+      sessionsStatus.textContent = problem(error);
+    } finally {
+      sessionsBusy = false;
     }
   };
 

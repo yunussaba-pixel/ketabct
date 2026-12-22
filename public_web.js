@@ -8,6 +8,9 @@
   let profileCompleting=false;
   let entryMode="member",pendingProfile=null;
   let phoneChallenge="",phoneProof="",verifiedPhone="",phoneStage="start",phoneRetryAt=0;
+  let pendingReferral="",referralFromLink="";
+  try{referralFromLink=typeof URLSearchParams!=="undefined"?new URLSearchParams(window.location?.search||"").get("ref")||"":"";}catch{referralFromLink="";}
+  referralFromLink=referralFromLink.trim().slice(0,64);
   const durableStorage=()=>{try{return localStorage;}catch{return null;}};
   const temporaryStorage=()=>{try{return sessionStorage;}catch{return null;}};
   for(const storage of [durableStorage(),temporaryStorage()]){
@@ -61,6 +64,7 @@
     <label>نام پدر<input name="father_name" maxlength="100" required></label>
     <label>کد ملی<input name="national_id" inputmode="numeric" minlength="10" maxlength="10" dir="ltr" autocomplete="off" required></label>
     <label>شماره همراه<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required dir="ltr"></label>
+    <label>کد معرف (اختیاری)<input name="referral" maxlength="64" dir="ltr" autocomplete="off" placeholder="شناسهٔ عضویت دوستت"></label>
     <label><input name="consent" type="checkbox" required> دریافت کد و ذخیره شمارهٔ تأییدشده در حساب و دفتر تلفن مرکز را می‌پذیرم. این انتخاب عضویت کانال یا رضایت پیام تبلیغاتی نیست.</label>
     <button type="submit" class="primary">دریافت کد تأیید</button></form>
     <form id="web-phone-code-form" hidden><label>کد شش‌رقمی پیامک<input name="code" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" required dir="ltr"></label>
@@ -536,7 +540,7 @@
     if(!/^[A-Za-z0-9_-]{43}$/.test(result.token)||!(Date.parse(result.expires_at)>Date.now()))throw new Error("پاسخ ورود معتبر نیست.");
     profile=null;profileRevision++;resetAssistant();
     token=result.token;expires=result.expires_at;authMode="web";memberChallenge="";
-    phoneChallenge="";phoneProof="";verifiedPhone="";phoneStage="start";
+    phoneChallenge="";phoneProof="";verifiedPhone="";phoneStage="start";pendingReferral="";
     node("phone-code-form").elements.namedItem("code").value="";
     node("member-finish-form").hidden=true;node("member-start-form").hidden=false;
     node("member-restart").hidden=true;
@@ -552,7 +556,7 @@
   };
   node("phone-restart").onclick=()=>{
     if(busy)return;
-    phoneChallenge="";phoneProof="";verifiedPhone="";phoneStage="start";pendingProfile=null;
+    phoneChallenge="";phoneProof="";verifiedPhone="";phoneStage="start";pendingProfile=null;pendingReferral="";
     node("phone-code-form").elements.namedItem("code").value="";
     render();message("شماره را بررسی کن؛ درخواست دوباره کد حداقل یک دقیقه فاصله لازم دارد.");
   };
@@ -576,11 +580,12 @@
         pendingProfile={consent:values.get("consent")==="on"};
         for(const name of ["first_name","last_name","father_name","national_id"])pendingProfile[name]=String(values.get(name)||"").trim();
         if(!pendingProfile.first_name||!pendingProfile.last_name||!pendingProfile.father_name||!pendingProfile.national_id){message("مشخصات ثبت‌نام را کامل کن.");return;}
-        payload={phone:verifiedPhone,consent:pendingProfile.consent,profile:pendingProfile};path="start";
+        pendingReferral=String(values.get("referral")||"").trim()||referralFromLink;
+        payload={phone:verifiedPhone,consent:pendingProfile.consent,profile:pendingProfile,referral:pendingReferral||null};path="start";
       }else if(stage==="code"){
         payload={phone:verifiedPhone,challenge:phoneChallenge,code:values.get("code")};path="verify";
       }else{
-        payload={...pendingProfile,phone:verifiedPhone,verification:phoneProof};path="finish";
+        payload={...pendingProfile,phone:verifiedPhone,verification:phoneProof,referral:pendingReferral||null};path="finish";
       }
       busy=true;form.querySelector('button[type="submit"]').disabled=true;
       message(stage==="start"?"در حال ارسال کد…":stage==="code"?"در حال تأیید شماره…":"در حال تکمیل حساب…");
@@ -593,7 +598,7 @@
           if(result.phone_verified!==true||!/^[A-Za-z0-9_-]{43}$/.test(result.verification))throw new Error("تأیید شماره معتبر نیست.");
           phoneProof=result.verification;phoneChallenge="";phoneStage="profile";
           render();message("شماره تأیید شد؛ در حال تکمیل ثبت‌نام…");
-          const completed=await request("/phone/finish",{...pendingProfile,phone:verifiedPhone,verification:phoneProof},{account:true});
+          const completed=await request("/phone/finish",{...pendingProfile,phone:verifiedPhone,verification:phoneProof,referral:pendingReferral||null},{account:true});
           acceptSession(completed);return;
         }else{acceptSession(result);return;}
         render();message(result.message);
@@ -662,6 +667,7 @@
     finally{busy=false;node("logout").disabled=false;}
   };
   document.addEventListener?.("jahesh-view-changed",event=>{accountVisible=event.detail.view==="account";render();if(accountVisible)node("account-panel").hidden=false;});
+  document.addEventListener?.("jahesh-web-session-ended",()=>{if(token){clear();}});
   const searchNormalize=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).toLowerCase();
   const searchTerms=value=>searchNormalize(value).split(/\s+/).filter(Boolean);
   const searchMatch=(terms,...values)=>{const hay=searchNormalize(values.filter(Boolean).join(" "));return terms.every(term=>hay.includes(term));};
