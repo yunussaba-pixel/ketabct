@@ -4,6 +4,10 @@
   if(!host)return;
   const status=document.getElementById("public-tournaments-status");
   const refresh=document.getElementById("public-tournaments-refresh");
+  const filtersBar=document.getElementById("public-tournaments-filters");
+  const formatFilter=document.getElementById("public-tournaments-format");
+  const audienceFilter=document.getElementById("public-tournaments-audience");
+  const ageFilter=document.getElementById("public-tournaments-age");
   const stages={registration:"ثبت‌نام و قرعه‌کشی",groups:"مرحله گروهی",knockout:"مرحله حذفی",final:"فینال",awards:"اختتامیه و جوایز"};
   let revision=0,currentId=null,loaded=false;
   const number=value=>new Intl.NumberFormat("fa-IR").format(Number(value||0));
@@ -20,6 +24,23 @@
     }
     return ages[key]||key||"";
   };
+  let filtersReady=false,lastItems=[],lastDetail=false,lastMine=new Set();
+  const fillFilter=(node,map)=>{
+    if(!node||typeof node.append!=="function")return;
+    for(const [key,label] of Object.entries(map)){
+      const option=document.createElement("option");
+      option.value=key;option.textContent=label;
+      node.append(option);
+    }
+  };
+  const prepareFilters=()=>{
+    if(filtersReady)return;
+    filtersReady=true;
+    fillFilter(formatFilter,formats);
+    fillFilter(audienceFilter,audiences);
+    fillFilter(ageFilter,ages);
+  };
+  const filterValue=node=>node&&node.value?String(node.value):"all";
   const element=(tag,text,className)=>{
     const node=document.createElement(tag);
     if(text!==undefined)node.textContent=String(text);
@@ -63,13 +84,26 @@
     return box;
   };
   function render(items,detail,mine){
+    lastItems=items;lastDetail=Boolean(detail);lastMine=mine||new Set();
+    prepareFilters();
+    const format=filterValue(formatFilter);
+    const audience=filterValue(audienceFilter);
+    const age=filterValue(ageFilter);
+    const visible=detail?items:items.filter(item=>{
+      const matchFormat=format==="all"||String(item.format||"")===format;
+      const matchAudience=audience==="all"||String(item.audience||"mixed")===audience;
+      const matchAge=age==="all"||String(item.age_category||"open")===age;
+      return matchFormat&&matchAudience&&matchAge;
+    });
+    if(filtersBar)filtersBar.hidden=Boolean(detail)||!items.length;
+    if(!detail&&items.length)status.textContent=visible.length?"":"مسابقه‌ای با این فیلتر پیدا نشد.";
     host.replaceChildren();
     host.className="service-list "+(detail?"tournament-detail":"tournament-grid");
     if(detail){
       const back=element("button","همه مسابقات","secondary");back.type="button";
       back.onclick=()=>load(null);host.append(back);
     }
-    for(const item of items){
+    for(const item of visible){
       const registration=item.registration;
       const registered=Boolean(mine&&mine.has(Number(item.id)));
       const kind=art.guessKind((item.title||"")+" "+(item.description||""));
@@ -161,11 +195,14 @@
       const mine=await myRegistrations();
       if(request!==revision)return;
       render(data.items,Boolean(id),mine);loaded=true;
-      status.textContent=data.items.length?"":id?"این مسابقه منتشر نشده یا نمایش آن متوقف شده است.":"هنوز مسابقه‌ای برای نمایش عمومی منتشر نشده است.";
+      if(!data.items.length)status.textContent=id?"این مسابقه منتشر نشده یا نمایش آن متوقف شده است.":"هنوز مسابقه‌ای برای نمایش عمومی منتشر نشده است.";
     }catch(error){if(request===revision){host.replaceChildren();status.textContent=error.message;loaded=false;}}
     finally{if(request===revision)refresh.disabled=false;}
   }
   refresh.onclick=()=>load(currentId);
+  for(const node of [formatFilter,audienceFilter,ageFilter]){
+    if(node)node.onchange=()=>render(lastItems,lastDetail,lastMine);
+  }
   document.addEventListener("jahesh-view-changed",event=>{
     if(event.detail.view==="tournaments"&&!loaded)load(null);
   });

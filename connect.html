@@ -50,7 +50,7 @@
   <script src="./branding.js?v=20261209-webapp-look" defer></script>
   <script src="./home_design.js?v=20261220-builder-enhance10" defer></script>
   <script src="./builder.js?v=20261220-builder-enhance10" defer></script>
-<script src="./tournaments.js?v=20261221-arena2" defer></script>
+<script src="./tournaments.js?v=20261222-arena3" defer></script>
   <script src="./classes.js?v=20261215-course-posters" defer></script>
   <script src="./theme_switch.js?v=20261222-bundle1" defer></script>
   <script src="./experience.js?v=20261221-experience10" defer></script>
@@ -93,6 +93,11 @@
       <p>برنامه مسابقات، مراحل برگزاری، نتایج و گزارش‌های تصویری منتشرشده مرکز</p>
       <button type="button" class="secondary" id="public-tournaments-refresh">به‌روزرسانی مسابقات</button>
       <p id="public-tournaments-status" role="status" aria-live="polite"></p>
+      <div id="public-tournaments-filters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px" hidden>
+        <select id="public-tournaments-format" aria-label="فیلتر قالب مسابقه"><option value="all">همه قالب‌ها</option></select>
+        <select id="public-tournaments-audience" aria-label="فیلتر گروه مخاطب"><option value="all">همه گروه‌های مخاطب</option></select>
+        <select id="public-tournaments-age" aria-label="فیلتر گروه سنی"><option value="all">همه گروه‌های سنی</option></select>
+      </div>
       <div id="public-tournaments-list" class="service-list"></div>
     </section>
     <section data-view="classes" hidden aria-labelledby="classes-title">
