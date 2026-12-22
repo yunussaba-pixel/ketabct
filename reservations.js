@@ -1339,6 +1339,10 @@
     if(kind==="cinema"&&selectedShowId)url+="&show="+encodeURIComponent(selectedShowId);
     await shareValue(url,node("share-group-status"));
   };
+  let activeTicketOverlay=null;
+  if(typeof document!=="undefined"&&typeof document.addEventListener==="function")document.addEventListener("keydown",event=>{
+    if(event&&event.key==="Escape"&&activeTicketOverlay){activeTicketOverlay.hidden=true;activeTicketOverlay=null;}
+  });
   const renderTicket=(card,ticket)=>{
     const panel=document.createElement("section");panel.className="cinema-ticket";
     panel.classList.add(ticket.entry_allowed===true?"cinema-ticket-ready":"cinema-ticket-blocked");
@@ -1356,6 +1360,34 @@
       image.alt="کد QR بلیت سینما";image.src=qr;panel.append(image);
       const save=text(panel,"a","ذخیرهٔ تصویر QR بلیت");save.className="secondary";
       save.href=qr;save.download="jahesh-ticket-qr-"+String(ticket.tracking_code||"ticket").replace(/[^A-Za-z0-9-]/g,"")+".png";
+      if(ticket.entry_allowed===true){
+        const bigButton=text(panel,"button","نمایش QR بزرگ برای ورودی");
+        bigButton.type="button";bigButton.className="secondary ticket-qr-big";
+        let overlay=null,overlayClose=null,attached=false;
+        bigButton.onclick=()=>{
+          if(!overlay){
+            overlay=document.createElement("div");overlay.className="ticket-qr-overlay";
+            overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","کد QR بلیت سینما برای ورودی");
+            const overlayCard=document.createElement("div");overlayCard.className="ticket-qr-overlay-card";
+            const overlayTitle=text(overlayCard,"p","بلیت سینما جهش");overlayTitle.className="ticket-qr-overlay-title";
+            const overlayImage=document.createElement("img");overlayImage.className="ticket-qr-overlay-image";
+            overlayImage.src=qr;overlayImage.alt="کد QR بلیت سینما برای ورودی";overlayCard.append(overlayImage);
+            const overlayCode=text(overlayCard,"p",String(ticket.tracking_code||""));overlayCode.className="ticket-qr-overlay-code";
+            const overlayMeta=text(overlayCard,"p",["فیلم: "+(ticket.film_title||"—"),"سالن: "+(ticket.hall_name||"—"),
+              "شروع: "+date(ticket.starts_at),"تعداد: "+number(ticket.quantity),
+              "ورود ثبت‌شده: "+number(ticket.admitted_count)+" · باقی‌مانده: "+number(ticket.remaining_count)].join("\n"));
+            overlayMeta.className="ticket-qr-overlay-meta";
+            const overlayHint=text(overlayCard,"p","این کد را اپراتور ورودی اسکن می‌کند؛ باقی‌ماندهٔ همین رزرو مصرف می‌شود. QR مدرک هویتی نیست؛ نام و تعداد با بلیت شما مقایسه می‌شود.");
+            overlayHint.className="ticket-qr-overlay-hint";
+            overlayClose=text(overlayCard,"button","بستن");overlayClose.type="button";overlayClose.className="primary ticket-qr-overlay-close";
+            overlayClose.onclick=()=>{overlay.hidden=true;activeTicketOverlay=null;};
+            overlay.append(overlayCard);
+          }
+          if(!attached){panel.append(overlay);attached=true;}
+          overlay.hidden=false;activeTicketOverlay=overlay;
+          if(overlayClose)overlayClose.focus();
+        };
+      }
     }
     const shareRows=["بلیت سینما جهش",ticket.film_title?"فیلم: "+ticket.film_title:"",ticket.hall_name?"سالن: "+ticket.hall_name:"",
       ticket.starts_at?"شروع: "+date(ticket.starts_at):"",ticket.quantity?"تعداد: "+number(ticket.quantity):"",

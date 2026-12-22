@@ -116,3 +116,16 @@
 [aria-busy="true"]::after{content:"";position:absolute;inset:0;border-radius:14px;pointer-events:none;background:linear-gradient(90deg,#eef3f2 25%,#f7faf9 37%,#eef3f2 63%);background-size:400% 100%;animation:jahesh-shimmer 1.2s ease infinite}
 @keyframes jahesh-shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){[aria-busy="true"]::after{animation:none}}
+
+/* --- نمایش بزرگ QR بلیت برای ورودی سینما --- */
+button.ticket-qr-big{margin-top:6px}
+.ticket-qr-overlay{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background:rgba(10,14,18,.86);backdrop-filter:blur(3px)}
+.ticket-qr-overlay[hidden]{display:none}
+.ticket-qr-overlay-card{display:grid;justify-items:center;gap:12px;max-width:min(560px,92vw);margin:auto;padding:20px;border-radius:20px;border:1px solid rgba(255,255,255,.28);background:rgba(18,24,31,.96);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.ticket-qr-overlay-title{margin:0;font-weight:700;font-size:calc(15px * var(--font-scale,1));color:#f2f6f9}
+.ticket-qr-overlay-image{width:min(70vw,380px);height:auto;padding:12px;border-radius:16px;background:#fff}
+.ticket-qr-overlay-code{margin:0;font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:clamp(20px,6vw,34px);letter-spacing:.1em;direction:ltr;color:#fff;overflow-wrap:anywhere;text-align:center}
+.ticket-qr-overlay-meta{margin:0;white-space:pre-line;text-align:center;line-height:1.9;font-size:calc(13px * var(--font-scale,1));color:#dbe4ea}
+.ticket-qr-overlay-hint{margin:0;text-align:center;line-height:1.9;font-size:calc(12px * var(--font-scale,1));color:#aebbc6}
+.ticket-qr-overlay-close{min-width:150px}
+@media(min-width:720px){.ticket-qr-overlay-image{width:min(420px,46vw)}}
