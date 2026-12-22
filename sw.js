@@ -1,4 +1,4 @@
-const CACHE = "jahesh-public-v6";
+const CACHE = "jahesh-public-v7";
 const SHELL = ["./connect.html", "./manifest.webmanifest", "./icon-32.png",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 const BYPASS = ["/api/", "/web/", "/library/", "/reservations/", "/notifications", "/reminders"];
@@ -17,6 +17,30 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
+self.addEventListener("push", event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+  const title = typeof data.title === "string" && data.title ? data.title : "اعلان تازه در جهش";
+  const body = typeof data.body === "string" && data.body
+    ? data.body : "اعلان تازه‌ای در حساب شما ثبت شد. برای دیدن جزئیات، برنامه را باز کنید.";
+  const url = typeof data.url === "string" && data.url.startsWith("./") ? data.url : "./connect.html";
+  event.waitUntil(self.registration.showNotification(title, {
+    body, icon: "./icon-192.png", badge: "./icon-32.png", dir: "rtl", lang: "fa",
+    tag: "jahesh-generic-notice", renotify: false, data: { url }
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "./connect.html";
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const client of list) {
+      if ("focus" in client) return client.focus();
+    }
+    return self.clients.openWindow(target);
+  }));
 });
 
 self.addEventListener("fetch", event => {

@@ -153,6 +153,17 @@
     el("div", { class: "profile-card-actions" }, sessionsRevokeAll),
     sessionsStatus);
 
+  const pushToggle = el("button", { id: "profile-push-toggle", type: "button", class: "secondary",
+    text: "روشن‌کردن اعلان مرورگر" });
+  const pushStatus = el("p", { id: "profile-push-status", class: "profile-card-status",
+    role: "status", "aria-live": "polite" });
+  const pushBox = el("section", { id: "profile-card-push", class: "profile-card-library-box", hidden: true },
+    el("h4", { class: "profile-card-section-title", text: "اعلان مرورگر" }),
+    el("span", { class: "muted small",
+      text: "با روشن‌بودن این گزینه، وقتی اعلان تازه‌ای در حسابت ثبت شود مرورگر فقط یک پیام عمومی «اعلان تازه در جهش» نشان می‌دهد؛ جزئیات فقط داخل حساب دیده می‌شود." }),
+    el("div", { class: "profile-card-actions" }, pushToggle),
+    pushStatus);
+
   const referralCode = el("strong", { id: "profile-referral-code", class: "profile-card-public-id", dir: "ltr" });
   const referralCopy = el("button", { id: "profile-referral-copy", type: "button", class: "secondary",
     text: "کپی کد معرف" });
@@ -177,7 +188,7 @@
   const birthdayBanner = el("p", { id: "profile-birthday-banner", class: "profile-birthday-banner", hidden: true,
     role: "status", text: "تولدت مبارک! امروز روز توست؛ از طرف مجموعهٔ جهش برایت آرزوی بهترین‌ها را داریم." });
   const extra = el("div", { id: "profile-center-extra", class: "profile-center-extra" },
-    birthdayBanner, facts, membershipBox, referralBox, pendingList, libraryBox, notifyBox, sessionsBox, status, actions, photoPanel, editForm);
+    birthdayBanner, facts, membershipBox, referralBox, pendingList, libraryBox, notifyBox, pushBox, sessionsBox, status, actions, photoPanel, editForm);
   host.append(head, extra);
 
   let membershipPublicId = "";
@@ -740,6 +751,82 @@
   };
 
   document.addEventListener("jahesh-profile-ready", loadCard);
+
+  const pushSupported = () => typeof navigator !== "undefined" && "serviceWorker" in navigator
+    && typeof window !== "undefined" && "PushManager" in window && typeof Notification !== "undefined";
+  const pushKeyBytes = value => {
+    const padded = String(value || "").replace(/-/g, "+").replace(/_/g, "/")
+      + "=".repeat((4 - (String(value || "").length % 4)) % 4);
+    const raw = atob(padded);
+    const bytes = new Uint8Array(raw.length);
+    for (let index = 0; index < raw.length; index += 1) bytes[index] = raw.charCodeAt(index);
+    return bytes;
+  };
+  let pushBusy = false;
+  const paintPush = subscribed => {
+    pushBox.hidden = false;
+    pushToggle.textContent = subscribed ? "خاموش‌کردن اعلان مرورگر" : "روشن‌کردن اعلان مرورگر";
+    pushToggle.dataset.subscribed = subscribed ? "1" : "0";
+    if (typeof Notification !== "undefined" && Notification.permission === "denied") {
+      pushStatus.textContent = "مرورگر اجازهٔ اعلان را نداده است؛ از تنظیمات مرورگر برای همین نشانی اجازه بده.";
+    } else if (subscribed) {
+      pushStatus.textContent = "اعلان مرورگر برای این دستگاه روشن است.";
+    } else {
+      pushStatus.textContent = "اعلان مرورگر برای این دستگاه خاموش است.";
+    }
+  };
+  const loadPush = async () => {
+    if (!pushSupported()) { pushBox.hidden = true; return; }
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const existing = await registration.pushManager.getSubscription();
+      paintPush(Boolean(existing));
+    } catch { pushBox.hidden = true; }
+  };
+  pushToggle.onclick = async () => {
+    if (pushBusy || !pushSupported()) return;
+    pushBusy = true;
+    pushToggle.disabled = true;
+    pushStatus.textContent = "در حال بررسی اعلان مرورگر…";
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const existing = await registration.pushManager.getSubscription();
+      if (existing) {
+        await api.call("/push/unsubscribe", { endpoint: existing.endpoint });
+        await existing.unsubscribe();
+        paintPush(false);
+        return;
+      }
+      if (Notification.permission !== "granted") {
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") {
+          pushStatus.textContent = "اجازهٔ اعلان داده نشد؛ هر وقت خواستی دوباره تلاش کن.";
+          return;
+        }
+      }
+      const keyReply = await api.call("/push/key", {});
+      if (!keyReply || !keyReply.key) throw new Error("کلید اعلان دریافت نشد.");
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true, applicationServerKey: pushKeyBytes(keyReply.key)
+      });
+      const payload = subscription.toJSON ? subscription.toJSON() : {};
+      await api.call("/push/subscribe", {
+        endpoint: subscription.endpoint,
+        keys: {
+          p256dh: (payload.keys && payload.keys.p256dh) || "",
+          auth: (payload.keys && payload.keys.auth) || ""
+        }
+      });
+      paintPush(true);
+    } catch (error) {
+      pushStatus.textContent = problem(error);
+    } finally {
+      pushBusy = false;
+      pushToggle.disabled = false;
+    }
+  };
+  loadPush();
+
   document.addEventListener("jahesh-view-changed", event => {
     if (event.detail?.view === "account") loadCard();
   });

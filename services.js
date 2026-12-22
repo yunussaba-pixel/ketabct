@@ -31,6 +31,18 @@
   const dialog = document.getElementById("service-dialog");
   let dialogTrigger = null;
   let returnView = "home";
+  let lastBookingKind = "";
+  let lastCountedSection = "";
+  document.addEventListener("jahesh-booking-section", event => { lastBookingKind = event.detail?.kind || ""; });
+  const viewSection = name => name === "booking"
+    ? (lastBookingKind || "other")
+    : ({ home: "home", tournaments: "tournaments", account: "account", classes: "classes" }[name] || "other");
+  const countView = name => {
+    const section = viewSection(name);
+    if (!section || section === lastCountedSection) return;
+    lastCountedSection = section;
+    try { window.JaheshPublic?.call?.("/views", { section }, { account: true })?.catch?.(() => {}); } catch {}
+  };
   const showView = name => {
     views=Array.from(document.querySelectorAll("[data-view]"));
     if (!views.some(view => view.dataset.view === name)) return;
@@ -44,6 +56,7 @@
     document.getElementById("main").focus({preventScroll: true});
     window.scrollTo({top: 0, behavior: "instant"});
     document.dispatchEvent(new CustomEvent("jahesh-view-changed",{detail:{view:name}}));
+    countView(name);
     const requests=document.getElementById("service-requests-panel");
     if(requests){requests.hidden=name!=="booking";if(name==="booking")views.find(view=>view.dataset.view==="booking")?.append(requests);}
   };
