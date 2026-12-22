@@ -330,7 +330,7 @@
   const loadProgram=async()=>{
     const list=node("my-program-list"),status=node("my-program-status"),button=node("my-program-load");
     if(button.disabled)return;
-    button.disabled=true;status.textContent="در حال دریافت برنامهٔ پیش‌رو…";list.replaceChildren();
+    button.disabled=true;status.textContent="در حال دریافت برنامهٔ پیش‌رو…";list.replaceChildren();list.setAttribute("aria-busy","true");
     try{
       const data=await request("/reservations/list",{});
       const items=Array.isArray(data?.items)?data.items:[];
@@ -344,7 +344,13 @@
         .sort((first,second)=>first.time-second.time);
       let libraryLoans=[];
       try{const library=await request("/reservations/library/status",{force_refresh:false});libraryLoans=Array.isArray(library?.loans)?library.loans:[];}catch{}
-      const total=upcoming.length+libraryLoans.length;
+      let tournamentRows=[];
+      try{
+        const [mine,tournaments]=await Promise.all([request("/tournaments/list",{}),request("/tournaments/catalog",{})]);
+        const events=new Map((Array.isArray(tournaments)?tournaments:[]).map(event=>[Number(event.id),event]));
+        tournamentRows=(Array.isArray(mine?.items)?mine.items:[]).map(reg=>{const event=events.get(Number(reg.event_id));return event?{reg,event}:null;}).filter(Boolean);
+      }catch{}
+      const total=upcoming.length+libraryLoans.length+tournamentRows.length;
       if(!total){status.textContent="برنامهٔ پیش‌رویی ثبت نشده است.";return;}
       status.textContent=total.toLocaleString("fa-IR")+" مورد پیش‌رو پیدا شد.";
       for(const row of upcoming){
@@ -403,15 +409,33 @@
         card.append(reminderButton,reminderStatus);
         list.append(card);
       }
+      for(const row of tournamentRows){
+        const reg=row.reg,event=row.event;
+        const card=document.createElement("article");card.className="my-program-item";
+        const heading=document.createElement("strong");
+        heading.textContent=(event.title||"مسابقه")+" · مسابقه";
+        const when=document.createElement("p");
+        when.textContent=[event.starts_at?new Date(event.starts_at).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}):"",event.location||""].filter(Boolean).join(" · ")||"زمان اعلام‌نشده";
+        const state=document.createElement("p");
+        state.textContent="ثبت‌نام: "+(reg.status||"در انتظار بررسی")+(reg.created_at?" · ثبت در "+new Date(reg.created_at).toLocaleString("fa-IR",{dateStyle:"medium",timeZone:"Asia/Tehran"}):"");
+        card.append(heading,when,state);
+        const href=programCalendarHref({kind:"tournament",code:"T"+reg.id},heading.textContent,event.starts_at,event.ends_at);
+        if(href){
+          const link=document.createElement("a");link.className="secondary";link.textContent="افزودن به تقویم";
+          link.href=href;link.download="jahesh-tournament-"+String(reg.id).replace(/[^A-Za-z0-9_-]/g,"")+".ics";
+          card.append(link);
+        }
+        list.append(card);
+      }
     }catch(error){
       status.textContent=error?.message||"دریافت برنامهٔ من ممکن نشد؛ دوباره تلاش کن.";
-    }finally{button.disabled=false;}
+    }finally{button.disabled=false;list.setAttribute("aria-busy","false");}
   };
   node("my-program-load").onclick=loadProgram;
   const loadNotifications=async()=>{
     const list=node("my-notifications-list"),status=node("my-notifications-status"),button=node("my-notifications-load");
     if(button.disabled)return;
-    button.disabled=true;status.textContent="در حال دریافت اعلان‌ها…";list.replaceChildren();
+    button.disabled=true;status.textContent="در حال دریافت اعلان‌ها…";list.replaceChildren();list.setAttribute("aria-busy","true");
     try{
       const data=await request("/notifications",{});
       const items=Array.isArray(data?.items)?data.items:[];
@@ -432,7 +456,7 @@
       writeSeenAt(new Date().toISOString());paintNotificationBadge(0);
     }catch(error){
       status.textContent=error?.message||"دریافت اعلان‌ها ممکن نشد؛ دوباره تلاش کن.";
-    }finally{button.disabled=false;}
+    }finally{button.disabled=false;list.setAttribute("aria-busy","false");}
   };
   node("my-notifications-load").onclick=loadNotifications;
   const paintBrowserReminders=()=>{
@@ -678,13 +702,17 @@
     if(!terms.length){status.textContent="عبارتی برای جست‌وجو بنویس.";node("global-search-results").replaceChildren();return;}
     if(button.disabled)return;
     const revision=++globalSearchRevision;
-    button.disabled=true;status.textContent="در حال جست‌وجو در برنامه‌ها و کتابخانه…";node("global-search-results").replaceChildren();
+    button.disabled=true;status.textContent="در حال جست‌وجو در برنامه‌ها و کتابخانه…";node("global-search-results").replaceChildren();node("global-search-results").setAttribute("aria-busy","true");
     try{
       const endpoint=await connectionEndpoint();
-      const libraryUrl=endpoint.slice(0,-8)+"/library/catalog?query="+encodeURIComponent(query);
-      const [live,books]=await Promise.allSettled([
+      const base=endpoint.slice(0,-8);
+      const libraryUrl=base+"/library/catalog?query="+encodeURIComponent(query);
+      const readPublic=url=>fetch(url,{credentials:"omit",cache:"no-store",redirect:"error"}).then(response=>response.ok?response.json():Promise.reject(new Error("public")));
+      const [live,books,tournaments,classes]=await Promise.allSettled([
         request("/live",{}),
-        fetch(libraryUrl,{credentials:"omit",cache:"no-store",redirect:"error"}).then(response=>response.ok?response.json():Promise.reject(new Error("library")))
+        readPublic(libraryUrl),
+        readPublic(base+"/tournaments"),
+        readPublic(base+"/education/courses")
       ]);
       if(revision!==globalSearchRevision)return;
       const groups=[];
@@ -713,6 +741,22 @@
           open:{label:"جست‌وجو و امانت کتابخانه",run:()=>openSearchResult("book")}
         }))});
       }
+      if(tournaments.status==="fulfilled"){
+        const rows=(Array.isArray(tournaments.value)?tournaments.value:[]).filter(item=>searchMatch(terms,item.title,item.description,item.location));
+        if(rows.length)groups.push({title:"مسابقات بازیکده",items:rows.slice(0,6).map(item=>({
+          title:item.title||"مسابقه",
+          meta:["مسابقه",item.starts_at?new Date(item.starts_at).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}):"",item.location].filter(Boolean).join(" · "),
+          open:{label:"ثبت‌نام و جزئیات مسابقه",run:()=>openSearchResult("tournament")}
+        }))});
+      }
+      if(classes.status==="fulfilled"){
+        const rows=((classes.value&&Array.isArray(classes.value.items))?classes.value.items:[]).filter(item=>searchMatch(terms,item.title,item.subject,item.room));
+        if(rows.length)groups.push({title:"کلاس‌ها و دوره‌ها",items:rows.slice(0,6).map(item=>({
+          title:item.title||"دوره",
+          meta:["دوره",item.subject,item.room,item.first_session].filter(Boolean).join(" · "),
+          open:{label:"پیش‌ثبت‌نام دوره",run:()=>openSearchResult("class")}
+        }))});
+      }
       const guide=window.jaheshGuide;
       if(guide&&typeof guide.menus==="function"){
         const menuHits=(guide.menus()||[]).filter(item=>searchMatch(terms,item.title));
@@ -731,7 +775,7 @@
     }catch(error){
       if(revision!==globalSearchRevision)return;
       status.textContent=error?.message||"جست‌وجو ممکن نشد؛ دوباره تلاش کن.";
-    }finally{if(revision===globalSearchRevision)button.disabled=false;}
+    }finally{if(revision===globalSearchRevision){button.disabled=false;node("global-search-results").setAttribute("aria-busy","false");}}
   };
   const globalSearchForm=node("global-search-form");
   if(globalSearchForm)globalSearchForm.onsubmit=event=>{event.preventDefault();runGlobalSearch();};

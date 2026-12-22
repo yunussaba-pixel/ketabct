@@ -15,6 +15,24 @@
   const store = () => { try { return window.localStorage; } catch { return null; } };
   const saved = () => { const storage = store(); try { return storage ? storage.getItem(KEY) : null; } catch { return null; } };
   const remember = key => { const storage = store(); try { if (storage) storage.setItem(KEY, key); } catch {} };
+  const CONTRAST_KEY = "jahesh-contrast";
+  const contrastOn = () => { const storage = store(); try { return Boolean(storage && storage.getItem(CONTRAST_KEY) === "1"); } catch { return false; } };
+  let contrastButton = null;
+  function paintContrast() {
+    if (!contrastButton) return;
+    const on = document.documentElement.dataset.contrast === "high";
+    contrastButton.textContent = on ? "کنتراست بالا: روشن" : "کنتراست بالا: خاموش";
+    contrastButton.setAttribute("aria-pressed", String(on));
+  }
+  function applyContrast(on, options) {
+    if (on) document.documentElement.dataset.contrast = "high";
+    else delete document.documentElement.dataset.contrast;
+    if (options && options.persist) {
+      const storage = store();
+      try { if (storage) { if (on) storage.setItem(CONTRAST_KEY, "1"); else storage.removeItem(CONTRAST_KEY); } } catch {}
+    }
+    paintContrast();
+  }
 
   function apply(key, options) {
     const theme = byKey(key);
@@ -112,6 +130,12 @@
       grid.append(option);
     }
     card.append(head, grid);
+    contrastButton = document.createElement("button");
+    contrastButton.type = "button";
+    contrastButton.className = "secondary theme-contrast";
+    contrastButton.onclick = () => applyContrast(document.documentElement.dataset.contrast !== "high", {persist:true});
+    card.append(contrastButton);
+    paintContrast();
     sheet.append(card);
     sheet.addEventListener("click", event => { if (event.target === sheet) close(); });
     document.addEventListener("keydown", event => { if (event.key === "Escape" && sheet && !sheet.hidden) close(); });
@@ -121,6 +145,7 @@
   const fromUrl = () => { try { return new URLSearchParams(location.search).get("theme"); } catch { return null; } };
   const initial = saved() || fromUrl();
   apply(initial || "rose");
+  applyContrast(contrastOn());
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
   else build();
 
@@ -128,6 +153,8 @@
     apply: key => apply(key, {persist:true}),
     current: () => document.documentElement.dataset.theme || "rose",
     list: () => THEMES.map(theme => ({...theme})),
+    contrast: on => applyContrast(Boolean(on), {persist:true}),
+    contrastOn: () => document.documentElement.dataset.contrast === "high",
     open: () => open(),
     close: () => close()
   });

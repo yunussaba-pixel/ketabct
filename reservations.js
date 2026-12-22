@@ -295,6 +295,41 @@
     venue:"venue",contests:"contest",contest:"contest",events:"contest"}[query?.get("section")];
   if(initialKind){sectionKind=initialKind;node("kind").value=initialKind;node("kind").parentElement.hidden=true;document.getElementById("booking-title").textContent=labels[initialKind];paintTheme(initialKind);node("load").hidden=initialKind==="cinema";}
   const message=text=>{status.textContent=text;};
+  const draftKey="jahesh-reservation-draft";
+  const draftStore=()=>{try{if(typeof localStorage!=="undefined")return localStorage;if(typeof window!=="undefined"&&window.localStorage)return window.localStorage;}catch{}return null;};
+  const draftFields=["kind","resource","date","time","minutes","quantity","age","event-kind","contact-name","contact-phone","venue-note"];
+  const saveDraft=()=>{
+    if(!catalog||form.hidden)return;
+    const data={savedAt:Date.now()};
+    for(const name of draftFields){const field=node(name);if(field&&typeof field.value==="string"&&field.value)data[name]=field.value;}
+    data.audienceConsent=Boolean(node("audience-consent")?.checked);
+    data.contestConsent=Boolean(node("contest-consent")?.checked);
+    try{draftStore()?.setItem(draftKey,JSON.stringify(data));}catch{}
+  };
+  const clearDraft=()=>{try{draftStore()?.removeItem(draftKey);}catch{}};
+  const restoreDraft=()=>{
+    let data=null;
+    try{const raw=draftStore()?.getItem(draftKey);data=raw?JSON.parse(raw):null;}catch{}
+    if(!data||typeof data!=="object")return false;
+    if(!Number.isFinite(data.savedAt)||Date.now()-data.savedAt>24*3600000){clearDraft();return false;}
+    if(typeof data.kind==="string"&&data.kind!==node("kind").value){
+      const options=node("kind").options;
+      const known=!options||Array.from(options).some(option=>option.value===data.kind);
+      if(!known){clearDraft();return false;}
+      node("kind").value=data.kind;selectResources();
+    }
+    for(const name of draftFields){
+      if(name==="kind")continue;
+      const field=node(name);if(!field||typeof data[name]!=="string")continue;
+      field.value=data[name];
+    }
+    if(typeof data.audienceConsent==="boolean")node("audience-consent").checked=data.audienceConsent;
+    if(typeof data.contestConsent==="boolean")node("contest-consent").checked=data.contestConsent;
+    enforceGamenetDuration(true);enforceMinGuests(true);selectSeats();estimate();
+    return true;
+  };
+  form.addEventListener("change",saveDraft);
+  form.addEventListener("input",saveDraft);
   const reveal=()=>{const target=registration.hidden?status:registration;target.scrollIntoView?.({behavior:"smooth",block:"start"});if(registration.hidden)status.focus?.({preventScroll:true});};
   const selectStep=selected=>{container.classList.toggle("booking-selected",selected);node("back").hidden=!selected;node("load").hidden=selected||!sectionKind||sectionKind==="cinema";};
   node("back").onclick=()=>{if(busy||pending)return;selectedShowId=null;selectStep(false);registration.hidden=true;form.hidden=true;message("فیلم و سانس دلخواهت را انتخاب کن.");};
@@ -1229,6 +1264,8 @@
     if(qr){
       const image=document.createElement("img");image.className="cinema-ticket-qr";
       image.alt="کد QR بلیت سینما";image.src=qr;panel.append(image);
+      const save=text(panel,"a","ذخیرهٔ تصویر QR بلیت");save.className="secondary";
+      save.href=qr;save.download="jahesh-ticket-qr-"+String(ticket.tracking_code||"ticket").replace(/[^A-Za-z0-9-]/g,"")+".png";
     }
     const shareRows=["بلیت سینما جهش",ticket.film_title?"فیلم: "+ticket.film_title:"",ticket.hall_name?"سالن: "+ticket.hall_name:"",
       ticket.starts_at?"شروع: "+date(ticket.starts_at):"",ticket.quantity?"تعداد: "+number(ticket.quantity):"",
@@ -1377,7 +1414,8 @@
   async function execute(){
     busy=true;sync();let result;
     try{
-      result=await call(pending.path,pending.payload);pending=null;
+      result=await call(pending.path,pending.payload);const wasBooking=pending.path==="book";pending=null;
+      if(wasBooking)clearDraft();
       message(result.reservation_confirmed?"رزرو رسمی تأیید شده است.":"ثبت شد؛ وضعیت و شرایط پرداخت را در کارت زیر بررسی کن. هنوز قطعی نیست.");
       await refresh();
     }catch(error){
@@ -1388,7 +1426,7 @@
   node("load").onclick=async()=>{
     if(busy)return;busy=true;sync();
     message("در حال آماده‌سازی ادامه رزرو…");reveal();
-    try{catalog=await call("catalog");resumeBooking=false;form.hidden=false;selectResources();message(node("kind").value==="cinema"?"تعداد بلیت را انتخاب کن و ادامه بده.":node("kind").value==="contest"?"مسابقهٔ باز را انتخاب کن و سن شرکت‌کننده را وارد کن.":node("kind").value==="study"?"میز مطالعه و زمان دلخواه را انتخاب کن.":"روز، ساعت و مدت استفاده را انتخاب کن.");reveal();await refresh();}
+    try{catalog=await call("catalog");resumeBooking=false;form.hidden=false;selectResources();const restored=restoreDraft();message(restored?"پیش‌نویس رزرو قبلی بازیابی شد؛ بررسی و در صورت نیاز اصلاح کن.":node("kind").value==="cinema"?"تعداد بلیت را انتخاب کن و ادامه بده.":node("kind").value==="contest"?"مسابقهٔ باز را انتخاب کن و سن شرکت‌کننده را وارد کن.":node("kind").value==="study"?"میز مطالعه و زمان دلخواه را انتخاب کن.":"روز، ساعت و مدت استفاده را انتخاب کن.");reveal();await refresh();}
     catch(error){resumeBooking=error.status===401;if(error.status===403&&window.Eitaa?.WebApp?.initData)registration.hidden=false;message(error.message);if(error.status!==401)reveal();}finally{busy=false;sync();}
   };
   document.addEventListener("jahesh-before-account-change",event=>{

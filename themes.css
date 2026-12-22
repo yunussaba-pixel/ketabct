@@ -320,3 +320,17 @@ body,.app-shell,.topbar,.bottom-nav,.reservation-panel,.booking-stage,.tariff-ca
   background:var(--theme-accent);color:var(--theme-on-accent)}
 :root[data-theme]:not([data-theme="rose"]) .jahesh-host .host-topics button{
   background:var(--theme-surface-3);color:var(--public-ink);border-color:var(--theme-line)}
+
+/* --- حالت کنتراست بالا (انتخاب کاربر از برگهٔ پوسته) --- */
+:root[data-contrast="high"]{
+  --theme-page:#ffffff;--theme-surface:#ffffff;--theme-surface-2:#ffffff;--theme-surface-3:#ffffff;
+  --theme-ink:#000000;--theme-muted:#1a1a1a;--theme-line:#000000;--theme-accent:#000000;--theme-on-accent:#ffffff;
+  --theme-soft:#ffffff;--theme-deep:#000000;--theme-gold:#000000;
+  --public-ink:#000000;--public-muted:#1a1a1a;--public-line:#000000;--public-accent:#000000;--public-soft:#ffffff;--public-deep:#000000;--public-gold:#000000;
+  --ink:#000000;--muted:#1a1a1a;--line:#000000;--accent:#000000;--paper:#ffffff;
+  color-scheme:light;
+}
+:root[data-contrast="high"] body{background-image:none}
+:root[data-contrast="high"] .tile,:root[data-contrast="high"] .service-row,:root[data-contrast="high"] .reservation-panel,
+:root[data-contrast="high"] .channel-card,:root[data-contrast="high"] .news-card,:root[data-contrast="high"] .theme-option{
+  --tile-bg:#ffffff;--tile-ink:#000000;--tile-border:#000000;background:#ffffff;color:#000000;border-color:#000000}

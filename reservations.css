@@ -110,3 +110,9 @@
 /* --- نشان اعلان‌های خوانده‌نشده --- */
 .notification-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;margin-inline-start:6px;border-radius:999px;background:#b3261e;color:#fff;font-size:.78rem;font-weight:700;line-height:1;vertical-align:middle}
 .notification-badge[hidden]{display:none}
+
+/* --- حالت بارگذاری (اسکلت) --- */
+[aria-busy="true"]{position:relative;min-height:64px}
+[aria-busy="true"]::after{content:"";position:absolute;inset:0;border-radius:14px;pointer-events:none;background:linear-gradient(90deg,#eef3f2 25%,#f7faf9 37%,#eef3f2 63%);background-size:400% 100%;animation:jahesh-shimmer 1.2s ease infinite}
+@keyframes jahesh-shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){[aria-busy="true"]::after{animation:none}}
