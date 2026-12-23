@@ -857,13 +857,14 @@
       const result=await call("availability",{availability});
       if(revision!==availabilityRevision)return;
       if(!Array.isArray(result.items))throw new Error("پاسخ زمان‌های قابل درخواست معتبر نیست.");
-      node("slots-status").textContent=(result.items.length?"زمان را انتخاب کن. ":"زمان مجازی پیدا نشد؛ برنامه سانس‌ها، بازه جست‌وجو یا مدت را بررسی کن. ")+(result.live_session_notice||"")+" "+(result.notice||"");
+      node("slots-status").textContent=(result.items.length?"زمان را انتخاب کن. ":"زمان مجازی پیدا نشد؛ برنامه سانس‌ها، بازه جست‌وجو یا مدت را بررسی کن. ")+(result.items.some(slot=>slot.waitlist)?"زمان‌های نشان‌دار «فهرست انتظار» تکمیل‌اند و بدون پرداخت فوری ثبت می‌شوند. ":"")+(result.live_session_notice||"")+" "+(result.notice||"");
       node("slots").replaceChildren(...result.items.map(slot=>{
         const button=document.createElement("button");button.type="button";button.className="secondary";
-        button.textContent=new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false}).format(Number(slot.local_time.slice(0,2)))+":"+new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false}).format(Number(slot.local_time.slice(3)));
+        button.textContent=new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false}).format(Number(slot.local_time.slice(0,2)))+":"+new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false}).format(Number(slot.local_time.slice(3)))+(slot.waitlist?" · فهرست انتظار":"");
         button.setAttribute("aria-pressed",String(slot.local_time===node("time").value));
         button.dataset.slotTime=slot.local_time;
-        button.onclick=()=>{if(busy||pending||revision!==availabilityRevision)return;node("time").value=slot.local_time;estimate();node("slots-status").textContent="ساعت "+button.textContent+" انتخاب شد؛ برای نگه‌داشتن زمان، رزرو را ثبت کن.";};
+        if(slot.waitlist){button.dataset.slotWaitlist="true";button.classList.add("is-waitlist");button.title="ظرفیت تکمیل؛ این زمان در فهرست انتظار ثبت می‌شود.";}
+        button.onclick=()=>{if(busy||pending||revision!==availabilityRevision)return;node("time").value=slot.local_time;estimate();node("slots-status").textContent="ساعت "+button.textContent+" انتخاب شد؛ "+(slot.waitlist?"این زمان تکمیل است و بدون پرداخت فوری در فهرست انتظار ثبت می‌شود.":"برای نگه‌داشتن زمان، رزرو را ثبت کن.");};
         return button;
       }));
     }catch(error){if(revision===availabilityRevision)node("slots-status").textContent=error.message;}
@@ -969,6 +970,7 @@
     const due=mode==="none"?0:Math.ceil(total*percent/100);
     const balance=mode==="none"?0:Math.max(0,total-due);
     const waitlist=kind==="cinema"&&Number(row.remaining)<=0&&row.waitlist_enabled;
+    const slotWaitlist=timed&&["gamenet","cafe","venue","study"].includes(kind)&&[...node("slots").querySelectorAll("[data-slot-time]")].some(button=>button.dataset.slotTime===node("time").value&&button.dataset.slotWaitlist==="true");
     const schedule=timed?[libraryDate(node("date").value),node("time").value,number(node("minutes").value)+" دقیقه"].filter(Boolean).join(" · ")
       :date(row.starts_at)+" · "+(waitlist?"ظرفیت تکمیل؛ ثبت در فهرست انتظار":number(row.remaining)+" ظرفیت باقی‌مانده");
     node("estimate").textContent=row.label+"\n"+schedule+"\n"+
@@ -982,7 +984,8 @@
       ((kind==="venue"||kind==="cafe")&&mode==="deposit"&&percent>0&&percent<100?
         `\nبیعانهٔ ${number(percent)}٪ هنگام رزرو: ${number(due)} تومان\nماندهٔ قابل پرداخت هنگام حضور: ${number(balance)} تومان`:"")+
       (kind==="study"?"\nتداخل این میز هنگام ثبت و تأیید بررسی می‌شود؛ تأیید نهایی با اپراتور است.":"")+
-      (waitlist?"\nظرفیت این سانس تکمیل است؛ درخواست شما در فهرست انتظار ثبت می‌شود و پرداخت فوری ندارد.":"");
+      (waitlist?"\nظرفیت این سانس تکمیل است؛ درخواست شما در فهرست انتظار ثبت می‌شود و پرداخت فوری ندارد.":"")+
+      (slotWaitlist?"\nاین زمان تکمیل است؛ درخواست شما بدون پرداخت فوری در فهرست انتظار ثبت می‌شود و اپراتور پس از آزادشدن جا آن را بررسی می‌کند.":"");
   };
   const showArt=window.jaheshGameArt||{icon:()=>"",tone:()=>"#9d174d"};
   const paintShows=()=>{
@@ -1531,7 +1534,7 @@
       text(card,"p","مبلغ کل: "+number(item.estimate)+" · پرداخت لازم: "+number(item.amount)+" تومان");
       if(item.payment_authorized===false)text(card,"p","پیش‌درخواست در انتظار بررسی اپراتور است؛ فعلاً پرداخت نکن. ظرفیت هنوز نگه داشته نشده است.");
       if(["awaiting_payment","awaiting_operator"].includes(item.status)){
-        text(card,"p","مهلت بررسی: "+date(item.expires_at));
+        text(card,"p",detail.waitlist?"در فهرست انتظار؛ به‌محض آزادشدن جا اپراتور آن را بررسی می‌کند و پرداخت فوری ندارد.":"مهلت بررسی: "+date(item.expires_at));
         if(item.payment_authorized!==false&&item.amount>0&&!item.receipts.some(row=>["pending","confirmed"].includes(row.status))){
           if(item.card_number){
             text(card,"p","کارت مرکز · "+item.card_holder);
