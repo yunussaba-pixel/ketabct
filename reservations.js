@@ -1608,7 +1608,10 @@
     node("tracking-status").textContent="در حال دریافت آخرین وضعیت رزروها و بلیت‌ها…";
     const revision=listRevision;
     try{
-      if(await refresh(automatic))node("tracking-status").textContent="آخرین بررسی: "+date(new Date())+"؛ وضعیت فعلی از مرکز دریافت شد.";
+      if(await refresh(automatic)){
+        const ready=(lastItems||[]).filter(item=>(item.details||{}).waitlist_ready===true).length;
+        node("tracking-status").textContent="آخرین بررسی: "+date(new Date())+"؛ وضعیت فعلی از مرکز دریافت شد."+(ready?" "+number(ready)+" درخواست از فهرست انتظار آزاد شده و آماده بررسی است؛ برای قطعی‌سازی منتظر تأیید اپراتور بمان.":"");
+      }
     }catch(error){
       if(listRevision===revision+1){
         autoDelay=automatic?Math.min(autoDelay*2,120000):30000;
