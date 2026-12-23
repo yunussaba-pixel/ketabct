@@ -40,7 +40,7 @@
     <button id="reservation-share-group" class="secondary" type="button" hidden>اشتراک‌گذاری لینک رزرو گروهی</button>
     <p id="reservation-share-group-status" role="status" aria-live="polite"></p>
     <form id="reservation-form" hidden><div class="booking-flow" aria-label="مسیر رزرو"><span>۱ · انتخاب</span><span>۲ · مرور هزینه</span><span>۳ · ثبت درخواست</span></div>
-      <section class="booking-stage"><h2>انتخاب رزرو</h2><label>بخش<select id="reservation-kind"><option value="gamenet">بازیکده</option><option value="venue">کل بازیکده (سالن کامل)</option><option value="cafe">کافه</option><option value="cinema">سینما</option><option value="study">میز مطالعه</option><option value="contest">مسابقات کتاب‌خوانی</option></select></label>
+      <section class="booking-stage"><h2>انتخاب رزرو</h2><label>بخش<select id="reservation-kind"><option value="gamenet">بازیکده</option><option value="venue">کل بازیکده (سالن کامل)</option><option value="cafe">کافه</option><option value="cinema">سینما</option><option value="study">میز مطالعه</option><option value="table">میز مسابقه</option><option value="contest">مسابقات کتاب‌خوانی</option></select></label>
       <label><span id="reservation-resource-caption">گزینهٔ رزرو</span><select id="reservation-resource" required></select></label>
       <div id="reservation-guide" class="resource-guide" hidden></div>
       <div id="reservation-shows" class="show-grid" hidden></div>
@@ -140,7 +140,7 @@
     }
     paintGuide();
   };
-  const labels={gamenet:"بازیکده",venue:"کل بازیکده",cafe:"کافه",cinema:"سینما",study:"میز مطالعه",contest:"مسابقات کتاب‌خوانی"};
+  const labels={gamenet:"بازیکده",venue:"کل بازیکده",cafe:"کافه",cinema:"سینما",study:"میز مطالعه",table:"میز مسابقه",contest:"مسابقات کتاب‌خوانی"};
   const openGuide=payload=>{if(window.jaheshGuide)window.jaheshGuide.open(payload);};
   const paintGuide=()=>{
     const box=node("guide");
@@ -842,7 +842,7 @@
   const clearAvailability=()=>{
     availabilityRevision++;node("slots").replaceChildren();node("slots-status").textContent="روز و مدت را مشخص کن و «نمایش زمان‌ها» را بزن.";
     const kind=resource()?.kind;
-    node("availability").hidden=!["gamenet","cafe","study"].includes(kind);
+    node("availability").hidden=!["gamenet","cafe","study","table"].includes(kind);
     const consentLabel=node("audience-consent").parentElement;
     if(consentLabel)consentLabel.hidden=kind!=="gamenet"||!gameConsentVisible;
   };
@@ -851,7 +851,7 @@
     if(busy||pending||!["gamenet","cafe","study"].includes(kind))return;
     if(!node("date").value||!Number.isInteger(Number(node("minutes").value))||Number(node("minutes").value)<1){node("slots-status").textContent="روز و مدت معتبر را انتخاب کن.";return;}
     const revision=++availabilityRevision;
-    const availability={kind,...(["cafe","venue"].includes(kind)?{quantity:Number(node("quantity").value)}:{}),resource_id:resource().id,local_date:node("date").value,minutes:Number(node("minutes").value),window_start:node("search-start").value,window_end:node("search-end").value,audience_consent:kind==="gamenet"&&node("audience-consent").checked};
+    const availability={kind,...(["cafe","venue","table"].includes(kind)?{quantity:Number(node("quantity").value)}:{}),resource_id:resource().id,local_date:node("date").value,minutes:Number(node("minutes").value),window_start:node("search-start").value,window_end:node("search-end").value,audience_consent:kind==="gamenet"&&node("audience-consent").checked};
     node("search").disabled=true;node("slots").replaceChildren();node("slots-status").textContent="در حال بررسی زمان‌ها…";
     try{
       const result=await call("availability",{availability});
@@ -889,7 +889,7 @@
     const row=resource();node("consent").checked=false;
     node("slots").querySelectorAll("[data-slot-time]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.slotTime===node("time").value)));
     const kind=node("kind").value;
-    const timed=["gamenet","study","cafe","venue"].includes(kind);
+    const timed=["gamenet","study","cafe","venue","table"].includes(kind);
     const contest=kind==="contest";
     node("contest").hidden=!contest;
     node("venue-details").hidden=kind!=="venue";
@@ -909,6 +909,8 @@
         ? "هنوز رزرو کل بازیکده فعال نشده است؛ برای هماهنگی تولد یا دورهمی گروهی با مرکز تماس بگیر."
         : kind==="study"
         ? "هنوز میز مطالعه‌ای برای رزرو آنلاین تعریف نشده است؛ برای هماهنگی با مرکز تماس بگیر."
+        : kind==="table"
+        ? "هنوز میز مسابقه‌ای برای رزرو آنلاین تعریف نشده است؛ برای هماهنگی با مرکز تماس بگیر."
         : kind==="contest"
         ? "در حال حاضر مسابقهٔ کتاب‌خوانی باز برای ثبت‌نام وجود ندارد؛ خبر مسابقهٔ بعدی را از کانال مرکز بگیر."
         : "گزینه‌ای برای این بخش عرضه نشده است؛ با مرکز تماس بگیر.";
@@ -927,7 +929,7 @@
     }
     node("seat-summary").textContent="انتخاب شده: "+number(selectedSeats.size)+" از "+number(node("quantity").value)+" صندلی";
     const quantityText=node("quantity-label").firstChild;
-    if(quantityText&&quantityText.nodeType===3)quantityText.textContent=kind==="gamenet"||kind==="venue"?"تعداد نفر":"تعداد مهمان یا بلیت";
+    if(quantityText&&quantityText.nodeType===3)quantityText.textContent=kind==="gamenet"||kind==="venue"||kind==="table"?"تعداد نفر":"تعداد مهمان یا بلیت";
     if(kind!=="gamenet"){
       node("minutes").min=row.min_minutes||1;node("minutes").max=row.max_minutes||1440;
     }
@@ -939,7 +941,7 @@
         node("date").value=new Intl.DateTimeFormat("en-CA",{timeZone:catalog?.timezone||"Asia/Tehran",
           year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     }
-    node("quantity").max=kind==="cafe"||kind==="gamenet"||kind==="venue"?(row.capacity||(kind==="gamenet"?4:catalog.settings.max_cinema_quantity)):catalog.settings.max_cinema_quantity;
+    node("quantity").max=kind==="cafe"||kind==="gamenet"||kind==="venue"||kind==="table"?(row.capacity||(kind==="gamenet"?4:catalog.settings.max_cinema_quantity)):catalog.settings.max_cinema_quantity;
     node("quantity").min=String(Math.max(1,Number(row.min_guests)||1));
     const capacity=Number(node("quantity").max)||0;
     const quantityHelp=node("quantity-help");
@@ -948,6 +950,7 @@
       const spaceHint=capacity?"ظرفیت این فضا تا "+number(capacity)+" نفر است"+(floor?" و کف رزرو "+number(floor)+" دقیقه":"")+".":"";
       quantityHelp.textContent=contest||kind==="study"?""
         :kind==="venue"||kind==="cafe"?spaceHint
+        :kind==="table"?(capacity?"این میز تا "+number(capacity)+" نفر را می‌پذیرد.":"")
         :kind==="gamenet"?(capacity?"این جایگاه تا "+number(capacity)+" نفر را می‌پذیرد.":"")
         :capacity?"تا "+number(capacity)+" بلیت در هر درخواست.":"";
     }
@@ -963,6 +966,7 @@
     })();
     const perPerson=(kind==="venue"||kind==="cafe")&&row.pricing_mode==="per_person";
     const total=kind==="gamenet"?Math.round(tierRate*Number(node("minutes").value)/unitMinutes)
+      :kind==="table"?0
       :timed?Math.ceil(row.hourly_rate*Number(node("minutes").value)/60)*(perPerson?players:1)
       :row.price*Number(node("quantity").value);
     const mode=row.payment_mode||catalog.settings[kind+"_payment_mode"];
@@ -970,7 +974,7 @@
     const due=mode==="none"?0:Math.ceil(total*percent/100);
     const balance=mode==="none"?0:Math.max(0,total-due);
     const waitlist=kind==="cinema"&&Number(row.remaining)<=0&&row.waitlist_enabled;
-    const slotWaitlist=timed&&["gamenet","cafe","venue","study"].includes(kind)&&[...node("slots").querySelectorAll("[data-slot-time]")].some(button=>button.dataset.slotTime===node("time").value&&button.dataset.slotWaitlist==="true");
+    const slotWaitlist=timed&&["gamenet","cafe","venue","study","table"].includes(kind)&&[...node("slots").querySelectorAll("[data-slot-time]")].some(button=>button.dataset.slotTime===node("time").value&&button.dataset.slotWaitlist==="true");
     const schedule=timed?[libraryDate(node("date").value),node("time").value,number(node("minutes").value)+" دقیقه"].filter(Boolean).join(" · ")
       :date(row.starts_at)+" · "+(waitlist?"ظرفیت تکمیل؛ ثبت در فهرست انتظار":number(row.remaining)+" ظرفیت باقی‌مانده");
     node("estimate").textContent=row.label+"\n"+schedule+"\n"+
@@ -984,6 +988,7 @@
       ((kind==="venue"||kind==="cafe")&&mode==="deposit"&&percent>0&&percent<100?
         `\nبیعانهٔ ${number(percent)}٪ هنگام رزرو: ${number(due)} تومان\nماندهٔ قابل پرداخت هنگام حضور: ${number(balance)} تومان`:"")+
       (kind==="study"?"\nتداخل این میز هنگام ثبت و تأیید بررسی می‌شود؛ تأیید نهایی با اپراتور است.":"")+
+      (kind==="table"?"\nرزرو میز مسابقه بدون هزینه است؛ درخواست پس از تأیید اپراتور قطعی می‌شود.":"")+
       (waitlist?"\nظرفیت این سانس تکمیل است؛ درخواست شما در فهرست انتظار ثبت می‌شود و پرداخت فوری ندارد.":"")+
       (slotWaitlist?"\nاین زمان تکمیل است؛ درخواست شما بدون پرداخت فوری در فهرست انتظار ثبت می‌شود و اپراتور پس از آزادشدن جا آن را بررسی می‌کند.":"");
   };
@@ -1703,7 +1708,7 @@
   node("resource").addEventListener("change",()=>{enforceGamenetDuration(true);enforceMinGuests(true);selectSeats();paintShows();maybeLoadQuiz();estimate();});
   for(const key of ["resource","date","time","minutes","quantity","age"])node(key).addEventListener("change",estimate);
   node("age").addEventListener("input",()=>{const row=resource();node("age-group").textContent=row&&row.kind==="contest"?contestAgeHint(row):"";});
-  node("quantity").addEventListener("change",()=>{if(["cafe","venue"].includes(resource()?.kind))clearAvailability();estimate();});
+  node("quantity").addEventListener("change",()=>{if(["cafe","venue","table"].includes(resource()?.kind))clearAvailability();estimate();});
   node("minutes").addEventListener("input",()=>{clearAvailability();estimate();});
   node("minutes").addEventListener("change",()=>{
     const control=node("minutes"),kind=node("kind").value;
