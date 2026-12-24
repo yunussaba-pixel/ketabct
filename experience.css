@@ -126,10 +126,11 @@ dialog.xp-palette::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b1
 .xp-palette-search-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .xp-palette-search input{flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:var(--theme-ink,var(--public-ink,#27121b));font:inherit;font-size:calc(15px * var(--font-scale,1));outline:none}
 .xp-palette-search kbd{font:inherit;font-size:11px;color:var(--theme-muted,var(--public-muted,#765563));border:1px solid var(--theme-line,var(--public-line,#e2c9d2));border-radius:7px;padding:2px 7px}
-.xp-palette-list{display:grid;gap:4px;overflow:auto;padding:8px;overscroll-behavior:contain}
+.xp-palette-list{display:grid;grid-auto-rows:max-content;gap:4px;overflow:auto;padding:8px;overscroll-behavior:contain}
 .xp-palette-group{grid-column:1/-1;padding:8px 10px 2px;font-size:calc(10.5px * var(--font-scale,1));font-weight:800;color:var(--theme-muted,var(--public-muted,#765563))}
 .xp-palette-item{display:flex;align-items:center;gap:11px;width:100%;text-align:right;padding:10px 12px;border:1px solid transparent;border-radius:15px;
-  background:transparent;color:var(--theme-ink,var(--public-ink,#27121b));cursor:pointer;transition:background .15s ease,border-color .15s ease}
+  background:transparent;color:var(--theme-ink,var(--public-ink,#27121b));cursor:pointer;touch-action:manipulation;
+  transition:background .15s ease,border-color .15s ease}
 .xp-palette-item:hover,.xp-palette-item.is-active{background:var(--theme-soft,var(--public-soft,#fff0f4));
   border-color:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 32%,var(--theme-line,#e2c9d2))}
 .xp-palette-icon{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;
@@ -564,7 +565,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background-image:radial-gradient(200px circle at var(--xp-mx,50%) var(--xp-my,50%),#ffffff38,transparent 62%)}
 
 /* موج لمسی و جرقه */
-.xp-ripple-host{position:relative;overflow:hidden}
+.xp-ripple-host{position:relative;overflow:clip}
 .xp-ripple-host:is(.jahesh-host-launch,.xp-fab){position:fixed;overflow:visible}
 .xp-ripple{position:absolute;left:var(--xp-rx,50%);top:var(--xp-ry,50%);width:10px;height:10px;margin:-5px 0 0 -5px;
   border-radius:50%;background:currentColor;opacity:.28;pointer-events:none;transform:scale(0);
