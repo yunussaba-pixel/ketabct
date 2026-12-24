@@ -612,3 +612,69 @@ main.xp-view-in > section:not([hidden]){animation:xp-view-in .5s cubic-bezier(.2
 @media(hover:none),(pointer:coarse){
   .xp-hero-search kbd,.xp-palette-search kbd,.xp-palette-hint,.xp-palette-enter{display:none}
 }
+
+/* ============================================================
+   ارتقای ۲۰۲۶-۱۲-۲۵: متدهای نوین وب — View Transitions، اسکرول‌محور،
+   PWA، دسترس‌پذیری و احترام به ترجیحات کاربر
+   ============================================================ */
+
+/* متن مخصوص صفحه‌خوان */
+.xp-sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* انتقال نرم میان نماها با View Transitions API */
+::view-transition-old(root){animation:xp-vt-out .2s ease both}
+::view-transition-new(root){animation:xp-vt-in .32s cubic-bezier(.2,.7,.2,1) both}
+@keyframes xp-vt-out{to{opacity:0;transform:translateY(-6px) scale(.996)}}
+@keyframes xp-vt-in{from{opacity:0;transform:translateY(10px) scale(.996)}to{opacity:1;transform:none}}
+
+/* نوار پیشرفت اسکرول‌محور بومی؛ در پشتیبانی، JS دیگر transform نمی‌نویسد */
+@supports (animation-timeline: scroll()){
+  .xp-scroll-driven .xp-progress{transform:none;animation:xp-scroll-progress linear both;
+    animation-timeline:scroll(root block)}
+}
+@keyframes xp-scroll-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* حالت «کاهش انیمیشن» انتخابی کاربر (مستقل از تنظیم سیستم) */
+:root[data-motion="reduce"] *:not(.xp-progress),
+:root[data-motion="reduce"] *:not(.xp-progress)::before,
+:root[data-motion="reduce"] *:not(.xp-progress)::after{
+  animation-duration:.001ms!important;animation-iteration-count:1!important;
+  transition-duration:.001ms!important;scroll-behavior:auto!important}
+:root[data-motion="reduce"] ::view-transition-old(root),
+:root[data-motion="reduce"] ::view-transition-new(root){animation:none!important}
+:root[data-motion="reduce"] .xp-reveal{opacity:1!important}
+
+@media(prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+}
+
+/* پوستهٔ نصب‌شده (PWA) و ناحیهٔ امن بالای صفحه */
+.topbar{padding-top:calc(20px + env(safe-area-inset-top,0px))}
+@media (display-mode: standalone),(display-mode: minimal-ui){
+  .app-shell{min-height:100dvh}
+  .topbar{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+  .bottom-nav{padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+}
+
+/* ترجیح کنتراست بالای سیستم */
+@media(prefers-contrast:more){
+  :root[data-theme],:root:not([data-theme]){
+    --theme-page:#fff;--theme-surface:#fff;--theme-surface-2:#fff;--theme-surface-3:#fff;
+    --theme-ink:#000;--theme-muted:#1a1a1a;--theme-line:#000;--theme-accent:#000;--theme-on-accent:#fff;
+    --theme-soft:#fff;--theme-deep:#000;--theme-gold:#000;
+    --public-ink:#000;--public-muted:#1a1a1a;--public-line:#000;--public-accent:#000;--public-soft:#fff;
+    --ink:#000;--muted:#1a1a1a;--line:#000;--accent:#000;--paper:#fff;color-scheme:light}
+  body{background-image:none}
+}
+
+/* ترجیح کاهش شفافیت سیستم */
+@media(prefers-reduced-transparency:reduce){
+  *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+
+/* پرس‌وجوی ظرف برای فهرست «برای تو» در صفحه‌های باریک */
+.xp-foryou{container-type:inline-size}
+@container (max-width:300px){
+  .xp-foryou-list{grid-template-columns:1fr}
+}

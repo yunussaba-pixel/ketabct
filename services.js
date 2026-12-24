@@ -43,22 +43,36 @@
     lastCountedSection = section;
     try { window.JaheshPublic?.call?.("/views", { section }, { account: true })?.catch?.(() => {}); } catch {}
   };
-  const showView = name => {
-    views=Array.from(document.querySelectorAll("[data-view]"));
-    if (!views.some(view => view.dataset.view === name)) return;
-    if(name!=="booking"&&name!=="tournaments")delete document.documentElement.dataset.designScope;
-    if(name==="account")returnView=views.find(view=>!view.hidden&&view.dataset.view!=="account")?.dataset.view||returnView;
+  const VIEW_LABELS = {home:"خانه", services:"خدمات", booking:"رزرو", news:"خبرها", feedback:"نظر شما", account:"حساب من", tournaments:"مسابقات بازیکده", classes:"کلاس‌ها"};
+  const applyView = name => {
     views.forEach(view => {view.hidden = view.dataset.view !== name;});
     navigation.forEach(button => {
       if (button.dataset.go === name) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    document.getElementById("main").focus({preventScroll: true});
+    document.getElementById("main")?.focus?.({preventScroll: true});
     window.scrollTo({top: 0, behavior: "instant"});
+    const announcer = document.getElementById("view-announcer");
+    if (announcer) announcer.textContent = "نمای " + (VIEW_LABELS[name] || name) + " باز شد";
     document.dispatchEvent(new CustomEvent("jahesh-view-changed",{detail:{view:name}}));
     countView(name);
     const requests=document.getElementById("service-requests-panel");
     if(requests){requests.hidden=name!=="booking";if(name==="booking")views.find(view=>view.dataset.view==="booking")?.append(requests);}
+  };
+  const showView = name => {
+    views=Array.from(document.querySelectorAll("[data-view]"));
+    if (!views.some(view => view.dataset.view === name)) return;
+    if(name!=="booking"&&name!=="tournaments")delete document.documentElement.dataset.designScope;
+    if(name==="account")returnView=views.find(view=>!view.hidden&&view.dataset.view!=="account")?.dataset.view||returnView;
+    const reduceMotion = document.documentElement?.dataset?.motion === "reduce";
+    if (typeof document.startViewTransition === "function" && !reduceMotion) {
+      try {
+        const transition = document.startViewTransition(() => applyView(name));
+        if (transition && typeof transition.finished?.catch === "function") transition.finished.catch(() => {});
+        return;
+      } catch { applyView(name); return; }
+    }
+    applyView(name);
   };
   document.addEventListener("jahesh-open-designed-page",event=>showView(event.detail.key));
   document.addEventListener("click",event=>{

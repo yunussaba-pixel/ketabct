@@ -7,8 +7,16 @@
   "start_url": "./connect.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "categories": ["lifestyle", "entertainment", "education"],
   "background_color": "#301522",
   "theme_color": "#301522",
+  "shortcuts": [
+    {"name": "رزرو سینما", "short_name": "سینما", "url": "./connect.html?section=cinema", "icons": [{"src": "./icon-192.png", "sizes": "192x192"}]},
+    {"name": "جست‌وجوی کتاب", "short_name": "کتابخانه", "url": "./connect.html?section=library", "icons": [{"src": "./icon-192.png", "sizes": "192x192"}]},
+    {"name": "مسابقات بازیکده", "short_name": "مسابقات", "url": "./connect.html?section=tournaments", "icons": [{"src": "./icon-192.png", "sizes": "192x192"}]}
+  ],
   "icons": [
     {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},

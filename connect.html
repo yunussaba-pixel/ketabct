@@ -6,6 +6,11 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://developer.eitaa.com; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://*.app.lhr.life https://*.trycloudflare.com https://*.free.pinggy.net; frame-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream: https:; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#301522">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="جهش">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -17,7 +22,7 @@
   <script id="eitaa-web-app-sdk" src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
   <script src="./connect.js?v=7-tunnel-cache" defer></script>
 <script src="./public_web.js?v=20261224-family1" defer></script>
-<script src="./services.js?v=20261222-push1" defer></script>
+  <script src="./services.js?v=20261225-modern1" defer></script>
   <script src="./feedback.js?v=1" defer></script>
   <link rel="stylesheet" href="./ai_host.css?v=20261221-host6">
   <script src="./ai_host.js?v=20261221-host6" defer></script>
@@ -40,9 +45,9 @@
 <script src="./library_search.js?v=20261214-book-sheet4" defer></script>
 <script src="./library_browse.js?v=20261215-barcode1" defer></script>
   <link rel="stylesheet" href="./seating.css?v=20261222-teaser1">
-  <link rel="stylesheet" href="./themes.css?v=20261222-bundle1">
+  <link rel="stylesheet" href="./themes.css?v=20261225-modern1">
 <link rel="stylesheet" href="./motion.css?v=20261211-motion2">
-<link rel="stylesheet" href="./experience.css?v=20261224-experience11">
+<link rel="stylesheet" href="./experience.css?v=20261225-modern1">
 <link rel="stylesheet" href="./live.css?v=20261221-live2">
   <script src="./content.js?v=20261222-teaser1" defer></script>
   <script src="./feedback_motion.js?v=motion-2" defer></script>
@@ -52,8 +57,8 @@
   <script src="./builder.js?v=20261224-builder-enhance11" defer></script>
 <script src="./tournaments.js?v=20261222-arena3" defer></script>
   <script src="./classes.js?v=20261215-course-posters" defer></script>
-  <script src="./theme_switch.js?v=20261222-bundle1" defer></script>
-  <script src="./experience.js?v=20261224-experience12" defer></script>
+  <script src="./theme_switch.js?v=20261225-modern1" defer></script>
+  <script src="./experience.js?v=20261225-modern1" defer></script>
 <script src="./live.js?v=20261221-live2" defer></script>
 </head>
 <body>
@@ -86,6 +91,7 @@
     </div>
   </header>
   <main id="main" tabindex="-1">
+    <p id="view-announcer" class="xp-sr-only" role="status" aria-live="polite"></p>
     <p id="web-connectivity" class="notice" role="status" aria-live="polite" hidden>اینترنت قطع است؛ بخش‌های ذخیره‌شدهٔ همین صفحه در دسترس‌اند و درخواست‌ها ارسال نمی‌شوند.</p>
     <section data-view="tournaments" hidden aria-labelledby="tournaments-title">
       <button type="button" class="secondary" data-go="home">بازگشت به خانه</button>

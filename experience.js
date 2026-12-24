@@ -1118,10 +1118,11 @@
     if(!raw||typeof raw.closest!=="function")return null;
     return raw.closest("button,.tile,.service-row,.feature,.channel-card,a.primary,a.link-button");
   };
+  const haptic=(ms=6)=>{try{if(typeof navigator!=="undefined"&&typeof navigator.vibrate==="function"&&motionOK())navigator.vibrate(ms);}catch{}};
   doc.addEventListener("pointerdown",event=>{
     if(!motionOK())return;
     const target=interactiveTarget(event);
-    if(target)rippleAt(target,event.clientX,event.clientY);
+    if(target){rippleAt(target,event.clientX,event.clientY);haptic();}
   },{passive:true});
   doc.addEventListener("click",event=>{
     if(!motionOK())return;
@@ -1323,6 +1324,8 @@
   };
 
   /* ---------- نوار پیشرفت، دکمه‌های شناور ---------- */
+  const scrollDriven=(()=>{try{return typeof CSS!=="undefined"&&typeof CSS.supports==="function"&&CSS.supports("animation-timeline","scroll()");}catch{return false;}})();
+  if(scrollDriven)doc.documentElement.classList?.add?.("xp-scroll-driven");
   const progress=el("div","xp-progress");progress.setAttribute("aria-hidden","true");doc.body.append(progress);
   const paletteFab=el("button","xp-fab xp-fab-palette");paletteFab.type="button";
   paletteFab.setAttribute("aria-label","جست‌وجوی سریع");paletteFab.title="جست‌وجوی سریع (Ctrl+K)";
@@ -1336,9 +1339,11 @@
   const updateScroll=()=>{
     const docEl=doc.documentElement;
     const scrollTop=window.scrollY||docEl.scrollTop||0;
-    const max=(docEl.scrollHeight||0)-(innerHeight||0);
-    const ratio=max>0?Math.min(1,Math.max(0,scrollTop/max)):0;
-    progress.style.transform="scaleX("+ratio.toFixed(3)+")";
+    if(!scrollDriven){
+      const max=(docEl.scrollHeight||0)-(innerHeight||0);
+      const ratio=max>0?Math.min(1,Math.max(0,scrollTop/max)):0;
+      progress.style.transform="scaleX("+ratio.toFixed(3)+")";
+    }
     topFab.classList?.toggle?.("is-visible",scrollTop>420);
   };
   if(typeof window.addEventListener==="function"){

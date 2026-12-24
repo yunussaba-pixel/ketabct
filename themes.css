@@ -228,6 +228,17 @@ body,.app-shell,.topbar,.bottom-nav,.reservation-panel,.booking-stage,.tariff-ca
 .theme-swatch i{display:block;width:100%;height:22px;border-radius:7px;border:1px solid #00000014}
 .theme-option strong{font-size:calc(13px * var(--font-scale,1));font-weight:900}
 .theme-option small{color:var(--public-muted);font-size:calc(10.5px * var(--font-scale,1));font-weight:700}
+.theme-system{margin-top:12px;min-height:44px}
+.theme-system[aria-pressed="true"],.theme-contrast[aria-pressed="true"],.theme-motion[aria-pressed="true"]{
+  border-color:var(--public-accent);color:var(--public-accent);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--public-accent) 18%,transparent)}
+.theme-font{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.theme-font>strong{font-size:calc(12.5px * var(--font-scale,1));font-weight:900;color:var(--public-ink)}
+.theme-font-controls{display:flex;align-items:center;gap:8px}
+.theme-font-controls .secondary{width:auto;min-width:46px;min-height:42px;padding:6px 12px;font-weight:900}
+.theme-font-label{min-width:48px;text-align:center;font-size:calc(12px * var(--font-scale,1));font-weight:900;
+  color:var(--public-ink);font-variant-numeric:tabular-nums}
+.theme-contrast,.theme-motion{margin-top:10px;min-height:44px}
 
 /* --- اصلاح سطوحی که در فایل‌های قدیمی رنگ ثابت روشن داشتند --- */
 :root[data-theme]:not([data-theme="rose"]) .app-shell > .topbar{

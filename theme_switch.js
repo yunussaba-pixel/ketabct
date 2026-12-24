@@ -1,7 +1,12 @@
 "use strict";
-/* انتخابگر پوستهٔ وب‌اپ جهش: هفت پوستهٔ آماده، ذخیرهٔ انتخاب و بازگشت امن در هر شرایط. */
+/* انتخابگر پوستهٔ وب‌اپ جهش: هفت پوستهٔ آماده، تم خودکار سیستم، اندازهٔ نوشته‌ها،
+   کاهش انیمیشن و بازگشت امن در هر شرایط. */
 (() => {
   const KEY = "jahesh-theme";
+  const AUTO_KEY = "jahesh-theme-auto";
+  const FONT_KEY = "jahesh-font-scale";
+  const MOTION_KEY = "jahesh-motion";
+  const CONTRAST_KEY = "jahesh-contrast";
   const THEMES = [
     {key:"rose", name:"جهش", note:"رز و طلایی", colors:["#a5264d","#fff0f4","#2b1421"], meta:"#2b1421"},
     {key:"midnight", name:"شبانه", note:"تیره و آرام", colors:["#ff7fb0","#1e1529","#0d0812"], meta:"#0d0812"},
@@ -13,10 +18,16 @@
   ];
   const byKey = key => THEMES.find(item => item.key === key) || THEMES[0];
   const store = () => { try { return window.localStorage; } catch { return null; } };
-  const saved = () => { const storage = store(); try { return storage ? storage.getItem(KEY) : null; } catch { return null; } };
-  const remember = key => { const storage = store(); try { if (storage) storage.setItem(KEY, key); } catch {} };
-  const CONTRAST_KEY = "jahesh-contrast";
-  const contrastOn = () => { const storage = store(); try { return Boolean(storage && storage.getItem(CONTRAST_KEY) === "1"); } catch { return false; } };
+  const readRaw = key => { const storage = store(); try { return storage ? storage.getItem(key) : null; } catch { return null; } };
+  const writeRaw = (key, value) => { const storage = store(); try { if (storage) { if (value === null) storage.removeItem(key); else storage.setItem(key, value); } } catch {} };
+  const saved = () => readRaw(KEY);
+  const remember = key => writeRaw(KEY, key);
+  const systemDark = () => { try { return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches; } catch { return false; } };
+  const autoTheme = () => systemDark() ? "midnight" : "rose";
+  const autoOn = () => readRaw(AUTO_KEY) === "1";
+  const fromUrl = () => { try { return new URLSearchParams(location.search).get("theme"); } catch { return null; } };
+
+  const contrastOn = () => readRaw(CONTRAST_KEY) === "1";
   let contrastButton = null;
   function paintContrast() {
     if (!contrastButton) return;
@@ -27,12 +38,46 @@
   function applyContrast(on, options) {
     if (on) document.documentElement.dataset.contrast = "high";
     else delete document.documentElement.dataset.contrast;
-    if (options && options.persist) {
-      const storage = store();
-      try { if (storage) { if (on) storage.setItem(CONTRAST_KEY, "1"); else storage.removeItem(CONTRAST_KEY); } } catch {}
-    }
+    if (options && options.persist) writeRaw(CONTRAST_KEY, on ? "1" : null);
     paintContrast();
   }
+
+  /* --- اندازهٔ نوشته‌ها: مقیاس --font-scale روی ریشه --- */
+  const FONT_MIN = 0.9, FONT_MAX = 1.35, FONT_STEP = 0.05;
+  const clampFont = value => Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(value * 100) / 100));
+  const savedFont = () => { const raw = parseFloat(readRaw(FONT_KEY)); return Number.isFinite(raw) ? clampFont(raw) : 1; };
+  let fontScale = savedFont();
+  let fontLabel = null;
+  function paintFont() {
+    if (!fontLabel) return;
+    fontLabel.textContent = Math.round(fontScale * 100) + "٪";
+  }
+  function applyFont(value, options) {
+    fontScale = clampFont(Number(value) || 1);
+    try { document.documentElement.style.setProperty("--font-scale", String(fontScale)); } catch {}
+    if (options && options.persist) writeRaw(FONT_KEY, String(fontScale));
+    paintFont();
+    return fontScale;
+  }
+
+  /* --- کاهش انیمیشن: داده‌نمای data-motion روی ریشه --- */
+  const motionOn = () => readRaw(MOTION_KEY) === "1";
+  let motionButton = null;
+  function paintMotion() {
+    if (!motionButton) return;
+    const on = document.documentElement.dataset.motion === "reduce";
+    motionButton.textContent = on ? "کاهش انیمیشن: روشن" : "کاهش انیمیشن: خاموش";
+    motionButton.setAttribute("aria-pressed", String(on));
+  }
+  function applyMotion(on, options) {
+    if (on) document.documentElement.dataset.motion = "reduce";
+    else delete document.documentElement.dataset.motion;
+    if (options && options.persist) writeRaw(MOTION_KEY, on ? "1" : null);
+    paintMotion();
+  }
+
+  let autoMode = autoOn() || (!saved() && !fromUrl());
+  let systemButton = null;
 
   function apply(key, options) {
     const theme = byKey(key);
@@ -45,13 +90,22 @@
     return theme.key;
   }
 
+  function setAuto(on) {
+    autoMode = Boolean(on);
+    writeRaw(AUTO_KEY, autoMode ? "1" : null);
+    if (autoMode) { writeRaw(KEY, null); apply(autoTheme()); }
+    paint();
+  }
+
   let fab = null, sheet = null, grid = null;
   function paint() {
-    if (!grid) return;
-    const current = document.documentElement.dataset.theme || "rose";
-    for (const button of grid.querySelectorAll("[data-theme-key]")) {
-      button.setAttribute("aria-pressed", String(button.dataset.themeKey === current));
+    if (grid) {
+      const current = document.documentElement.dataset.theme || "rose";
+      for (const button of grid.querySelectorAll("[data-theme-key]")) {
+        button.setAttribute("aria-pressed", String(!autoMode && button.dataset.themeKey === current));
+      }
     }
+    if (systemButton) systemButton.setAttribute("aria-pressed", String(autoMode));
   }
 
   function close() {
@@ -103,6 +157,13 @@
     done.onclick = close;
     head.append(titles, done);
 
+    systemButton = document.createElement("button");
+    systemButton.type = "button";
+    systemButton.className = "secondary theme-system";
+    systemButton.textContent = "تم خودکار سیستم (روشن/تیره)";
+    systemButton.onclick = () => setAuto(true);
+    systemButton.setAttribute("aria-pressed", String(autoMode));
+
     grid = document.createElement("div");
     grid.className = "theme-grid";
     grid.setAttribute("role", "group");
@@ -126,35 +187,84 @@
       const sub = document.createElement("small");
       sub.textContent = theme.note;
       option.append(swatch, name, sub);
-      option.onclick = () => { apply(theme.key, {persist:true}); close(); };
+      option.onclick = () => { autoMode = false; writeRaw(AUTO_KEY, null); apply(theme.key, {persist:true}); close(); };
       grid.append(option);
     }
-    card.append(head, grid);
+    card.append(head, systemButton, grid);
+
+    const fontRow = document.createElement("div");
+    fontRow.className = "theme-font";
+    const fontTitle = document.createElement("strong");
+    fontTitle.textContent = "اندازهٔ نوشته‌ها";
+    const fontControls = document.createElement("div");
+    fontControls.className = "theme-font-controls";
+    const smaller = document.createElement("button");
+    smaller.type = "button"; smaller.className = "secondary"; smaller.textContent = "A−";
+    smaller.setAttribute("aria-label", "کوچک‌تر کردن نوشته‌ها");
+    smaller.onclick = () => applyFont(fontScale - FONT_STEP, {persist:true});
+    fontLabel = document.createElement("span");
+    fontLabel.className = "theme-font-label";
+    fontLabel.setAttribute("aria-live", "polite");
+    const bigger = document.createElement("button");
+    bigger.type = "button"; bigger.className = "secondary"; bigger.textContent = "A+";
+    bigger.setAttribute("aria-label", "بزرگ‌تر کردن نوشته‌ها");
+    bigger.onclick = () => applyFont(fontScale + FONT_STEP, {persist:true});
+    const reset = document.createElement("button");
+    reset.type = "button"; reset.className = "secondary theme-font-reset"; reset.textContent = "پیش‌فرض";
+    reset.onclick = () => applyFont(1, {persist:true});
+    fontControls.append(smaller, fontLabel, bigger, reset);
+    fontRow.append(fontTitle, fontControls);
+    card.append(fontRow);
+
     contrastButton = document.createElement("button");
     contrastButton.type = "button";
     contrastButton.className = "secondary theme-contrast";
     contrastButton.onclick = () => applyContrast(document.documentElement.dataset.contrast !== "high", {persist:true});
     card.append(contrastButton);
     paintContrast();
+
+    motionButton = document.createElement("button");
+    motionButton.type = "button";
+    motionButton.className = "secondary theme-motion";
+    motionButton.onclick = () => applyMotion(!motionOn(), {persist:true});
+    card.append(motionButton);
+    paintMotion();
+    paintFont();
+
     sheet.append(card);
     sheet.addEventListener("click", event => { if (event.target === sheet) close(); });
     document.addEventListener("keydown", event => { if (event.key === "Escape" && sheet && !sheet.hidden) close(); });
     document.body.append(fab, sheet);
   }
 
-  const fromUrl = () => { try { return new URLSearchParams(location.search).get("theme"); } catch { return null; } };
-  const initial = saved() || fromUrl();
-  apply(initial || "rose");
+  const initial = autoMode ? autoTheme() : (saved() || fromUrl() || "rose");
+  apply(initial);
   applyContrast(contrastOn());
+  applyFont(savedFont());
+  applyMotion(motionOn());
+  try {
+    if (typeof matchMedia === "function") {
+      const mq = matchMedia("(prefers-color-scheme: dark)");
+      const onChange = () => { if (autoMode) apply(autoTheme()); };
+      if (mq && typeof mq.addEventListener === "function") mq.addEventListener("change", onChange);
+      else if (mq && typeof mq.addListener === "function") mq.addListener(onChange);
+    }
+  } catch {}
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
   else build();
 
   window.JaheshTheme = Object.freeze({
-    apply: key => apply(key, {persist:true}),
+    apply: key => { autoMode = false; writeRaw(AUTO_KEY, null); return apply(key, {persist:true}); },
     current: () => document.documentElement.dataset.theme || "rose",
     list: () => THEMES.map(theme => ({...theme})),
     contrast: on => applyContrast(Boolean(on), {persist:true}),
     contrastOn: () => document.documentElement.dataset.contrast === "high",
+    auto: () => autoMode,
+    setAuto,
+    fontScale: () => fontScale,
+    setFontScale: value => applyFont(value, {persist:true}),
+    motion: on => applyMotion(Boolean(on), {persist:true}),
+    motionOn: () => document.documentElement.dataset.motion === "reduce",
     open: () => open(),
     close: () => close()
   });
