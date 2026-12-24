@@ -748,3 +748,20 @@ dialog,.theme-sheet-card,.xp-palette-list{scrollbar-width:thin;
 @media(prefers-reduced-motion:reduce){
   .theme-sheet,.theme-sheet-card{transition:none!important}
 }
+
+/* --- گام چهارم ارتقا (۲۰۲۶-۱۲-۲۵): دسترس‌پذیری رنگی و کشش صفحه در حالت نصب --- */
+
+/* حالت کنتراست اجباری ویندوز (forced-colors) */
+@media (forced-colors: active){
+  .tile,.service-row,.feature,.channel-card,.theme-option,.xp-foryou-card,.xp-daily,.news-card{
+    border:1px solid CanvasText}
+  .primary,.secondary,.xp-fab,.theme-fab,.skip-link,.xp-palette-item{forced-color-adjust:auto}
+  .skip-link{background:Highlight;color:HighlightText}
+  .xp-progress{background:Highlight;forced-color-adjust:none}
+  .xp-star{color:Highlight}
+}
+
+/* در حالت نصب‌شده، کشیدن بیش از حد صفحه جلوی حس اپ را نگیرد */
+@media (display-mode: standalone){
+  body{overscroll-behavior-y:contain}
+}

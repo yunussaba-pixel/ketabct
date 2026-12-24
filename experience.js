@@ -1233,6 +1233,8 @@
     paletteInput.placeholder="چه کاری انجام دهیم؟ مثلاً سینما، کتاب، رزرو…";
     paletteInput.setAttribute("aria-label","جست‌وجوی سریع");
     paletteInput.setAttribute("autocomplete","off");
+    paletteInput.setAttribute("enterkeyhint","search");
+    paletteInput.setAttribute("inputmode","search");
     search.append(searchIcon,paletteInput,el("kbd",null,"Esc"));
     paletteList=el("div","xp-palette-list");paletteList.setAttribute("role","listbox");paletteList.setAttribute("aria-label","کارهای سریع");
     const foot=el("div","xp-palette-foot");

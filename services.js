@@ -139,6 +139,7 @@
   };
   const list = document.getElementById("all-services");
   const filter = document.getElementById("service-filter");
+  filter?.setAttribute?.("enterkeyhint", "search");
   const filterEmpty = document.getElementById("service-filter-empty");
   const searchTerms = {
     games:"تعرفه قیمت رزرو پلی استیشن کنسول دستگاه",

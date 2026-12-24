@@ -152,6 +152,7 @@
     const epoch=++generation;
     if(refreshButton)refreshButton.disabled=true;
     if(!background&&statusNode)statusNode.textContent="در حال دریافت برنامه‌های تازهٔ مرکز…";
+    calendarHost?.setAttribute?.("aria-busy","true");
     try{
       const data=await fetchLive();
       if(epoch!==generation)return;
@@ -164,6 +165,7 @@
     }finally{
       loading=false;
       if(refreshButton)refreshButton.disabled=false;
+      calendarHost?.setAttribute?.("aria-busy","false");
       if(epoch===generation){clearTimeout(timer);timer=setTimeout(()=>{if(!document.hidden)load(true);},60000);}
     }
   }

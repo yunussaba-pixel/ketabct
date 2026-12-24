@@ -118,6 +118,7 @@
     const request = ++revision;
     if (refresh) refresh.disabled = true;
     status.textContent = "در حال دریافت برنامهٔ دوره‌ها و کارگاه‌ها…";
+    host?.setAttribute?.("aria-busy", "true");
     try {
       const data = preview() ? await jaheshPreviewRead("education/courses")
         : await read("/education/courses");
@@ -127,7 +128,7 @@
       loaded = true;
       status.textContent = data.items.length ? "" : "هنوز دوره یا کارگاه قابل ثبت‌نامی منتشر نشده است.";
     } catch (error) { if (request === revision) { host.replaceChildren(); status.textContent = error.message; loaded = false; } }
-    finally { if (request === revision && refresh) refresh.disabled = false; }
+    finally { if (request === revision) { if (refresh) refresh.disabled = false; host?.setAttribute?.("aria-busy", "false"); } }
   }
   if (refresh) refresh.onclick = () => load();
   document.addEventListener("jahesh-view-changed", event => { if (event.detail.view === "classes" && !loaded) load(); });

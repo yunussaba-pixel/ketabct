@@ -180,6 +180,7 @@
     currentId=id;
     const request=++revision;refresh.disabled=true;
     status.textContent="در حال دریافت تازه‌ترین اطلاعات مسابقات…";
+    host?.setAttribute?.("aria-busy","true");
     try{
       const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("tournaments",id?{event_id:id}:{}):await (async()=>{
       const endpoint=await connectionEndpoint();
@@ -197,7 +198,7 @@
       render(data.items,Boolean(id),mine);loaded=true;
       if(!data.items.length)status.textContent=id?"این مسابقه منتشر نشده یا نمایش آن متوقف شده است.":"هنوز مسابقه‌ای برای نمایش عمومی منتشر نشده است.";
     }catch(error){if(request===revision){host.replaceChildren();status.textContent=error.message;loaded=false;}}
-    finally{if(request===revision)refresh.disabled=false;}
+    finally{if(request===revision){refresh.disabled=false;host?.setAttribute?.("aria-busy","false");}}
   }
   refresh.onclick=()=>load(currentId);
   for(const node of [formatFilter,audienceFilter,ageFilter]){
