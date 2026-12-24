@@ -7,6 +7,7 @@
   if(document.getElementById("xp-root"))return;
 
   const doc=document;
+  if(typeof Object.hasOwn!=="function")Object.hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
   const reduceMotion=()=>{try{return typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;}catch{return false;}};
   const storage={
     read(key,fallback){try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}catch{return fallback;}},

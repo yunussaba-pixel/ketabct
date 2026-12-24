@@ -1,5 +1,6 @@
 "use strict";
 (() => {
+  if(typeof Object.hasOwn!=="function")Object.hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
   const mediaPath=/^\/api\/public-center\/media\/[0-9a-f-]{36}$/;
   let mediaOrigin="";
   const mediaUrl=value=>{

@@ -1,5 +1,6 @@
 "use strict";
 (() => {
+  if(typeof Object.hasOwn!=="function")Object.hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
   const fields={
     brand:["نام مرکز",".brand strong"],subtitle:["نام مجموعه",".brand small"],
     eyebrow:["متن بالای عنوان",'.welcome > span'],title:["عنوان اصلی","#home-title"],
