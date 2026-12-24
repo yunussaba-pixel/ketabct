@@ -129,3 +129,9 @@ button.ticket-qr-big{margin-top:6px}
 .ticket-qr-overlay-hint{margin:0;text-align:center;line-height:1.9;font-size:calc(12px * var(--font-scale,1));color:#aebbc6}
 .ticket-qr-overlay-close{min-width:150px}
 @media(min-width:720px){.ticket-qr-overlay-image{width:min(420px,46vw)}}
+
+/* --- پرداخت رزرو از کیف پول --- */
+.wallet-pay{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid #cfe4d6;border-radius:14px;background:#f1faf4}
+.wallet-pay p{margin:0;line-height:1.9}
+.wallet-pay-button{width:100%;min-height:48px;margin:0;border-radius:12px;font-weight:800}
+.wallet-pay-button:disabled{opacity:.55;cursor:not-allowed}

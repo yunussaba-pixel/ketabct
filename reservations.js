@@ -1552,6 +1552,21 @@
           text(card,"p",queueNote+freeNote+". به‌محض آزادشدن جا، اپراتور آن را بررسی می‌کند و پرداخت فوری ندارد."+readyNote);
         }else text(card,"p","مهلت بررسی: "+date(item.expires_at));
         if(item.payment_authorized!==false&&item.amount>0&&!item.receipts.some(row=>["pending","confirmed"].includes(row.status))){
+          const walletBalance=Number(item.wallet_balance);
+          if(Number.isFinite(walletBalance)&&walletBalance>0){
+            const walletBox=document.createElement("div");walletBox.className="wallet-pay";
+            text(walletBox,"p","اعتبار کیف پول شما: "+number(walletBalance)+" تومان. آیا می‌خواهید هزینه این رزرو را از اعتبار کیف پول پرداخت کنید؟");
+            const fullAmount=Number(item.estimate)||0,depositAmount=Number(item.amount)||0;
+            const addWalletButton=(label,amount,mode)=>{
+              const button=text(walletBox,"button",label);button.type="button";button.className="wallet-pay-button";button.dataset.reservationAction="";
+              button.disabled=walletBalance<amount;
+              button.onclick=()=>write(item.id+"/wallet",{wallet:{request_key:crypto.randomUUID(),mode}});
+            };
+            if(depositAmount>0&&depositAmount<fullAmount)addWalletButton("پرداخت بیعانه از کیف پول ("+number(depositAmount)+" تومان)",depositAmount,"deposit");
+            if(fullAmount>0)addWalletButton("پرداخت کامل از کیف پول ("+number(fullAmount)+" تومان)",fullAmount,"full");
+            if(walletBalance<Math.min(depositAmount||fullAmount,fullAmount||depositAmount))text(walletBox,"p","موجودی کیف پول برای پرداخت این رزرو کافی نیست؛ می‌توانید کیف پول را شارژ کنید یا کارت‌به‌کارت بپردازید.");
+            card.append(walletBox);
+          }
           if(item.card_number){
             text(card,"p","کارت مرکز · "+item.card_holder);
             const copy=text(card,"button",item.card_number+" · لمس برای کپی");
@@ -1584,7 +1599,12 @@
           cancel.onclick=()=>{if(!armed){armed=true;cancel.textContent="تأیید نهایی لغو";return;}write(item.id+"/cancel",{cancellation:{request_key:crypto.randomUUID()}});};
         }
       }
-      for(const receipt of item.receipts)text(card,"p","رسید "+receipt.reference+": "+({pending:"منتظر بررسی",confirmed:"تأیید اپراتور",rejected:"ردشده"}[receipt.status]||receipt.status));
+      for(const receipt of item.receipts){
+        const isWallet=receipt.channel==="wallet";
+        const label=isWallet?"پرداخت از کیف پول":receipt.reference;
+        const statusLabel=isWallet?"انجام شد":({pending:"منتظر بررسی",confirmed:"تأیید اپراتور",rejected:"ردشده"}[receipt.status]||receipt.status);
+        text(card,"p","رسید "+label+": "+statusLabel);
+      }
       if(item.kind==="cinema"&&item.ticket)renderTicket(card,item.ticket);
       return card;
     }));
@@ -1623,7 +1643,7 @@
   async function write(path,payload){
     if(busy||pending)return;
     try{identity();}catch(error){message(error.message);return;}
-    pending={path,payload,key:(payload.booking||payload.receipt||payload.cancellation).request_key};
+    pending={path,payload,key:(payload.booking||payload.receipt||payload.cancellation||payload.wallet).request_key};
     await execute();
   }
   async function writeBooking(booking){
@@ -1645,7 +1665,7 @@
     try{
       result=await call(pending.path,pending.payload);const wasBooking=pending.path==="book";pending=null;
       if(wasBooking)clearDraft();
-      message(result.reservation_confirmed?"رزرو رسمی تأیید شده است.":"ثبت شد؛ وضعیت و شرایط پرداخت را در کارت زیر بررسی کن. هنوز قطعی نیست.");
+      message(result.reservation_confirmed||result.status==="confirmed"?"رزرو رسمی تأیید شده است.":"ثبت شد؛ وضعیت و شرایط پرداخت را در کارت زیر بررسی کن. هنوز قطعی نیست.");
       await refresh();
     }catch(error){
       if(!error.unknown)pending=null;
