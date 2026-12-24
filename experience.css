@@ -606,3 +606,8 @@ main.xp-view-in > section:not([hidden]){animation:xp-view-in .5s cubic-bezier(.2
   .xp-reveal{opacity:1!important}
   .xp-ripple,.xp-sparkles{display:none!important}
 }
+
+/* میان‌برهای کیبورد روی دستگاه لمس بی‌معنی‌اند */
+@media(hover:none),(pointer:coarse){
+  .xp-hero-search kbd,.xp-palette-search kbd,.xp-palette-hint,.xp-palette-enter{display:none}
+}

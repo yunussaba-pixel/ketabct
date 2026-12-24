@@ -1178,19 +1178,19 @@
     }});
     return list;
   };
-  const paintActive=()=>{
+  const paintActive=(scroll=false)=>{
     paletteButtons.forEach((button,index)=>{
       const on=index===activeIndex;
       button.classList?.toggle?.("is-active",on);
       button.setAttribute("aria-selected",String(on));
     });
     const active=paletteButtons[activeIndex];
-    if(active&&typeof active.scrollIntoView==="function"){try{active.scrollIntoView({block:"nearest"});}catch{}}
+    if(scroll&&active&&typeof active.scrollIntoView==="function"){try{active.scrollIntoView({block:"nearest"});}catch{}}
   };
   const moveActive=delta=>{
     if(!paletteButtons.length)return;
     activeIndex=(activeIndex+delta+paletteButtons.length)%paletteButtons.length;
-    paintActive();
+    paintActive(true);
   };
   const renderPalette=()=>{
     if(!paletteList)return;
@@ -1211,7 +1211,7 @@
       textBox.append(el("strong",null,item.label),el("small",null,item.note));
       button.append(iconBox,textBox,el("span","xp-palette-enter","↵"));
       button.addEventListener("click",()=>{closePalette();item.run();});
-      button.addEventListener("pointermove",()=>{const index=paletteItems.indexOf(item);if(index>=0&&index!==activeIndex){activeIndex=index;paintActive();}});
+      button.addEventListener("pointermove",()=>{if(!pointerFine())return;const index=paletteItems.indexOf(item);if(index>=0&&index!==activeIndex){activeIndex=index;paintActive(false);}});
       paletteItems.push(item);paletteButtons.push(button);
       paletteList.append(button);
     }
@@ -1233,7 +1233,7 @@
     search.append(searchIcon,paletteInput,el("kbd",null,"Esc"));
     paletteList=el("div","xp-palette-list");paletteList.setAttribute("role","listbox");paletteList.setAttribute("aria-label","کارهای سریع");
     const foot=el("div","xp-palette-foot");
-    foot.append(el("span",null,"با ↑ ↓ انتخاب و با Enter باز کن"));
+    foot.append(el("span","xp-palette-hint","با ↑ ↓ انتخاب و با Enter باز کن"));
     const soundLabel=el("label","xp-sound");
     const soundInput=el("input");soundInput.type="checkbox";soundInput.checked=soundEnabled();
     soundInput.addEventListener("change",()=>{storage.write(SOUND_KEY,soundInput.checked);if(soundInput.checked)chime();});
