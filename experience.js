@@ -106,6 +106,7 @@
   };
   const toastHost=el("div","xp-toasts");
   toastHost.setAttribute("aria-live","polite");
+  toastHost.setAttribute("role","status");
   doc.body.append(toastHost);
   const toast=(text,{icon:iconText="✦",action=null,timeout=4200}={})=>{
     const node=el("div","xp-toast");

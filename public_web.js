@@ -873,7 +873,9 @@
           const offerUpdate=worker=>{
             if(!worker||!updateButton)return;
             updateButton.hidden=false;
-            updateButton.onclick=()=>{try{worker.postMessage({type:"SKIP_WAITING"});}catch{}};
+            const applyUpdate=()=>{try{worker.postMessage({type:"SKIP_WAITING"});}catch{}};
+            updateButton.onclick=applyUpdate;
+            try{window.JaheshExperience?.toast?.("نسخهٔ تازهٔ جهش آماده است.",{icon:"⬆",action:{label:"بازخوانی",run:applyUpdate},timeout:12000});}catch{}
           };
           if(registration.waiting)offerUpdate(registration.waiting);
           registration.addEventListener?.("updatefound",()=>{

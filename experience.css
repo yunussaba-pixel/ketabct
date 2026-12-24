@@ -705,3 +705,46 @@ h1,h2,.page-heading h1,.welcome h1{text-wrap:balance}
 @media(prefers-reduced-transparency:reduce){
   .skip-link{box-shadow:none}
 }
+
+/* --- گام سوم ارتقا (۲۰۲۶-۱۲-۲۵): پالایش بصری، دسترس‌پذیری و تاب‌آوری --- */
+
+/* جلوگیری از بزرگ‌نمایی خودکار فونت در iOS */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* انتخاب متن هم‌رنگ پوسته */
+::selection{background:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 26%,transparent);
+  color:var(--theme-ink,var(--public-ink,#27121b))}
+
+/* رنگ تأکیدی کنترل‌های بومی (چک‌باکس، رادیو، اسلایدر) و مکان‌نما */
+input,select,textarea,progress{accent-color:var(--theme-accent,var(--public-accent,#a5264d))}
+input,textarea{caret-color:var(--theme-accent,var(--public-accent,#a5264d))}
+
+/* شکست خط متعادل‌تر برای پاراگراف‌ها */
+p{text-wrap:pretty}
+
+/* اسکرول بدون کشیده‌شدن صفحهٔ پشت دیالوگ و برگه */
+dialog,.theme-sheet-card,.xp-palette-list{overscroll-behavior:contain}
+dialog,.theme-sheet-card,.xp-palette-list{scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 55%,transparent) transparent}
+
+/* ورود نرم برگهٔ پوسته با @starting-style (مرورگرهای نوین) */
+.theme-sheet{transition:opacity .2s ease}
+.theme-sheet-card{transition:transform .26s cubic-bezier(.2,.7,.2,1)}
+@starting-style{
+  .theme-sheet:not([hidden]){opacity:0}
+  .theme-sheet:not([hidden]) .theme-sheet-card{transform:translateY(20px)}
+}
+
+/* فاصلهٔ لنگر برای پرش به بخش‌ها زیر نوار بالا */
+#main,[data-view]{scroll-margin-top:calc(72px + env(safe-area-inset-top,0px))}
+
+/* احترام به ترجیح مصرف دادهٔ کمتر */
+@media(prefers-reduced-data:reduce){
+  .xp-hero-glow,.xp-sparkles,.xp-ripple{display:none!important}
+  body::before{display:none!important}
+}
+
+/* در کاهش حرکت، ترنزیشن ورود برگه هم حذف شود */
+@media(prefers-reduced-motion:reduce){
+  .theme-sheet,.theme-sheet-card{transition:none!important}
+}
