@@ -38,7 +38,7 @@
   function poster(node) {
     const image = element("img", undefined, "class-poster");
     image.alt = node.dataset.title || "پوستر دوره";
-    image.loading = "lazy"; image.hidden = true;
+    image.loading = "lazy"; image.decoding = "async"; image.hidden = true;
     (async () => {
       try {
         const response = await fetch((await base()) + `/education/courses/${node.dataset.course}/poster`,

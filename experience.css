@@ -678,3 +678,30 @@ main.xp-view-in > section:not([hidden]){animation:xp-view-in .5s cubic-bezier(.2
 @container (max-width:300px){
   .xp-foryou-list{grid-template-columns:1fr}
 }
+
+/* --- گام دوم ارتقا (۲۰۲۶-۱۲-۲۵): پرش به محتوا، پایداری نوارها در ترنزیشن،
+   رندر تنبل فهرست‌های بلند و تایپوگرافی متعادل --- */
+
+/* پیوند «پرش به محتوا» برای صفحه‌خوان و کیبورد */
+.skip-link{position:fixed;top:-64px;inset-inline-start:12px;z-index:500;display:inline-flex;align-items:center;
+  min-height:44px;padding:10px 16px;border-radius:12px;background:var(--theme-accent,#a5264d);
+  color:var(--theme-on-accent,#fff);font-weight:800;text-decoration:none;
+  box-shadow:0 10px 26px color-mix(in srgb,var(--theme-deep,#160b11) 30%,transparent);transition:top .18s ease}
+.skip-link:focus{top:calc(10px + env(safe-area-inset-top,0px))}
+
+/* نوار بالا و پایین در View Transition ثابت می‌مانند و محتوا نرم عوض می‌شود */
+.topbar{view-transition-name:topbar}
+.bottom-nav{view-transition-name:bottom-nav}
+::view-transition-group(topbar),::view-transition-group(bottom-nav){animation-duration:.2s}
+
+/* رندر تنبل برای فهرست‌های بلند و پویا؛ ارتفاع تقریبی از پرش اسکرول جلوگیری می‌کند */
+.library-search-results,.library-browse-results,#live-calendar,#web-global-search-results{
+  content-visibility:auto;contain-intrinsic-size:auto 360px}
+
+/* تایپوگرافی متعادل برای عنوان‌ها */
+h1,h2,.page-heading h1,.welcome h1{text-wrap:balance}
+
+/* احترام به ترجیح کاهش شفافیت برای پیوند پرش */
+@media(prefers-reduced-transparency:reduce){
+  .skip-link{box-shadow:none}
+}

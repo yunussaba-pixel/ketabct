@@ -26,6 +26,7 @@
   };
   const dispatch=(name,detail)=>{try{doc.dispatchEvent(new CustomEvent(name,detail===undefined?undefined:{detail}));}catch{}};
   const raf=typeof requestAnimationFrame==="function"?requestAnimationFrame:callback=>setTimeout(callback,16);
+  const idle=typeof requestIdleCallback==="function"?(fn,timeout=1200)=>requestIdleCallback(fn,{timeout}):fn=>fn();
   const placeAfter=(node,reference)=>{
     if(!node||!reference)return;
     if(typeof reference.after==="function"){reference.after(node);return;}
@@ -1391,11 +1392,13 @@
   decorateStars();
   decorateKeyHints();
   renderFavorites();
-  evaluateBadges({announce:false});
-  renderExplore();
-  renderForyou();
-  renderDaily();
-  setupReveal();
+  idle(()=>{
+    evaluateBadges({announce:false});
+    renderExplore();
+    renderForyou();
+    renderDaily();
+    setupReveal();
+  });
   const todayKey=dayKey();
   const lastVisit=storage.read(VISIT_KEY,null);
   if(typeof lastVisit==="string"&&lastVisit&&lastVisit!==todayKey){

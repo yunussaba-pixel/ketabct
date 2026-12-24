@@ -1,4 +1,4 @@
-const CACHE = "jahesh-public-v13";
+const CACHE = "jahesh-public-v14";
 const SHELL = ["./connect.html", "./manifest.webmanifest", "./icon-32.png",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 const BYPASS = ["/api/", "/web/", "/library/", "/reservations/", "/notifications", "/reminders"];
@@ -10,9 +10,14 @@ self.addEventListener("install", event => {
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
-    .then(() => self.clients.claim()));
+  event.waitUntil((async () => {
+    try {
+      if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
+    } catch {}
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("message", event => {
@@ -50,15 +55,34 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
   if (BYPASS.some(part => url.pathname.includes(part))) return;
   if (url.pathname.endsWith("/live")) return;
+
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("./connect.html")));
+    event.respondWith((async () => {
+      try {
+        const preloaded = await event.preloadResponse;
+        if (preloaded) return preloaded;
+      } catch {}
+      try { return await fetch(request); }
+      catch { return (await caches.match("./connect.html")) || Response.error(); }
+    })());
     return;
   }
-  event.respondWith(fetch(request).then(response => {
-    if (response && response.ok && response.type === "basic") {
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => {});
+
+  /* دارایی‌های نسخه‌دار (?v=): پاسخ کش‌شده فوری + تازه‌سازی در پس‌زمینه */
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    const network = fetch(request).then(response => {
+      if (response && response.ok && response.type === "basic") {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => {});
+      }
+      return response;
+    });
+    if (cached) {
+      network.catch(() => {});
+      return cached;
     }
-    return response;
-  }).catch(() => caches.match(request)));
+    try { return await network; }
+    catch { return Response.error(); }
+  })());
 });

@@ -1032,7 +1032,7 @@
       if(String(row.id)===node("resource").value)card.classList.add("is-selected");
       const art=document.createElement("span");art.className="show-art";
       if(typeof row.poster==="string"&&/^data:image\//.test(row.poster)){
-        const image=document.createElement("img");image.src=row.poster;image.alt="";image.loading="lazy";art.append(image);
+        const image=document.createElement("img");image.src=row.poster;image.alt="";image.loading="lazy";image.decoding="async";art.append(image);
       }else art.insertAdjacentHTML("afterbegin",showArt.icon("film"));
       const body=document.createElement("span");body.className="show-body";
       const title=document.createElement("strong");title.className="show-title";title.textContent=row.label||"فیلم";body.append(title);
@@ -1178,7 +1178,7 @@
       if(String(row.id)===node("resource").value)card.classList.add("is-selected");
       const art=document.createElement("span");art.className="show-art contest-art";
       if(typeof row.poster==="string"&&/^data:image\//.test(row.poster)){
-        const image=document.createElement("img");image.src=row.poster;image.alt="پوستر "+row.label;image.loading="lazy";art.append(image);
+        const image=document.createElement("img");image.src=row.poster;image.alt="پوستر "+row.label;image.loading="lazy";image.decoding="async";art.append(image);
       }else art.insertAdjacentHTML("afterbegin",showArt.icon("trophy"));
       const body=document.createElement("span");body.className="show-body";
       const title=document.createElement("strong");title.className="show-title";title.textContent=row.label||"مسابقه کتاب‌خوانی";body.append(title);

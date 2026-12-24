@@ -71,7 +71,7 @@
   }
   const image=(value,title)=>{
     if(typeof value!=="string"||!/^data:image\/(?:jpeg|png|webp);base64,/.test(value))return null;
-    const node=element("img");node.src=value;node.alt=title;node.loading="lazy";
+    const node=element("img");node.src=value;node.alt=title;node.loading="lazy";node.decoding="async";
     node.style.maxWidth="100%";node.style.maxHeight="320px";node.style.objectFit="contain";
     return node;
   };
