@@ -6,6 +6,7 @@
   let token="",expires="",busy=false,authMode=null,accountVisible=false,profile=null,profileRevision=0;
   let memberChallenge="";
   let profileCompleting=false;
+  let familyProfiles=[],activeFamilyId="";
   let entryMode="member",pendingProfile=null;
   let phoneChallenge="",phoneProof="",verifiedPhone="",phoneStage="start",phoneRetryAt=0;
   let pendingReferral="",referralFromLink="";
@@ -27,7 +28,7 @@
     <section id="web-account-panel" class="reservation-panel" hidden aria-label="ورود و ثبت‌نام">
     <h2>حساب من</h2><p id="web-account-intro">برای ادامه خدمات وارد حساب خودت شو یا ثبت‌نام کن.</p>
     <section id="web-profile-card" class="member-profile-card" aria-label="مشخصات پرونده" hidden>
-    <h3>پروفایل من</h3><p id="web-profile-full-name"></p>
+    <h3>پروفایل من</h3><div id="web-family-switcher" class="family-switcher" role="tablist" aria-label="انتخاب پروفایل" hidden></div><p id="web-profile-full-name"></p>
     <div id="web-loyalty" class="member-loyalty" hidden aria-label="باشگاه مشتریان"></div>
     <div id="web-profile-completion" hidden><p>برای تکمیل مشخصات پرونده، با مسئول مرکز در ارتباط باش. نیازی به ثبت‌نام دوباره نیست.</p>
     <a href="https://eitaa.com/ketab6332" target="_blank" rel="noopener noreferrer">گفت‌وگو با مرکز در ایتا</a></div></section>
@@ -135,6 +136,7 @@
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
     const loggedIn=isSignedIn();
+    if(!loggedIn){familyProfiles=[];activeFamilyId="";}
     node("member-details").hidden=loggedIn||entryMode!=="member";
     node("entry-methods").hidden=loggedIn;
     for(const mode of ["member","signup"])node("choose-"+mode).setAttribute("aria-pressed",String(entryMode===mode));
@@ -170,6 +172,7 @@
       else picture.removeAttribute("src");
       fallback.hidden=Boolean(profile?.avatar);fallback.textContent=profile?.first_name?.slice(0,1)||"ج";
     }
+    renderFamilySwitcher();
     node("account-intro").hidden=loggedIn;
     node("account-intro").textContent="عضو هستی؟ با کد ملی و همراه وارد شو. عضو جدیدی؟ ثبت‌نام را انتخاب کن.";
   };
@@ -507,6 +510,51 @@
       busy=false;node("benefit-form").querySelector("button[type=submit]").disabled=false;
     }
   });
+  const renderFamilySwitcher=()=>{
+    const switcher=node("family-switcher");
+    if(!switcher)return;
+    if(!isSignedIn()||familyProfiles.length<=1){switcher.hidden=true;switcher.replaceChildren();return;}
+    switcher.replaceChildren();
+    for(const item of familyProfiles){
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="family-chip"+(item.customer_id===activeFamilyId?" is-active":"");
+      button.setAttribute("role","tab");
+      button.setAttribute("aria-selected",item.customer_id===activeFamilyId?"true":"false");
+      button.textContent=item.is_self?"خودم":(item.first_name||item.display_name||"فرزند");
+      if(!item.is_self)button.title=(item.relationship_label||"فرزند")+" · "+(item.display_name||"");
+      button.onclick=()=>switchProfile(item.public_id);
+      switcher.append(button);
+    }
+    switcher.hidden=false;
+  };
+  const loadFamily=async()=>{
+    if(!isSignedIn())return;
+    try{
+      const data=await request("/profile/family",{});
+      familyProfiles=Array.isArray(data?.profiles)?data.profiles:[];
+      activeFamilyId=Number(data?.active_customer_id||0);
+      renderFamilySwitcher();
+    }catch{/* keep previous switcher state */}
+  };
+  const switchProfile=async (publicId)=>{
+    if(!publicId||busy)return;
+    const current=familyProfiles.find(item=>item.customer_id===activeFamilyId);
+    if(current&&current.public_id===publicId)return;
+    busy=true;
+    try{
+      const result=await request("/profile/switch",{public_id:publicId});
+      familyProfiles=Array.isArray(result?.profiles)?result.profiles:familyProfiles;
+      activeFamilyId=Number(result?.active_customer_id||0);
+      renderFamilySwitcher();
+      resetAssistant();
+      await loadProfile();
+      const active=familyProfiles.find(item=>item.customer_id===activeFamilyId);
+      message("پروفایل فعال: "+(active?.display_name||active?.first_name||""));
+    }catch(error){
+      message(error?.message||"تغییر پروفایل انجام نشد.");
+    }finally{busy=false;}
+  };
   const loadProfile=async()=>{
     if(!window.JaheshPublic.hasSession())return;
     const revision=++profileRevision;
@@ -519,6 +567,7 @@
         incomplete:data.profile_incomplete===true,
         avatar:typeof data.avatar==="string"&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(data.avatar)&&data.avatar.length<100000?data.avatar:""};
       render();node("profile-status").textContent="مشخصات پرونده به‌روز است.";
+      loadFamily();
       document.dispatchEvent(new CustomEvent("jahesh-profile-ready"));
       loadLoyalty();
       refreshNotificationBadge();
@@ -539,6 +588,7 @@
   const acceptSession=result=>{
     if(!/^[A-Za-z0-9_-]{43}$/.test(result.token)||!(Date.parse(result.expires_at)>Date.now()))throw new Error("پاسخ ورود معتبر نیست.");
     profile=null;profileRevision++;resetAssistant();
+    familyProfiles=Array.isArray(result.family)?result.family:[];activeFamilyId=Number(result.family?.[0]?.customer_id||0);
     token=result.token;expires=result.expires_at;authMode="web";memberChallenge="";
     phoneChallenge="";phoneProof="";verifiedPhone="";phoneStage="start";pendingReferral="";
     node("phone-code-form").elements.namedItem("code").value="";

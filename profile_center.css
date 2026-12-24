@@ -75,3 +75,13 @@ button.is-busy:not(.jahesh-host-launch):not(.xp-fab):not(.theme-fab)::after { co
 @media (prefers-reduced-motion: reduce) {
   .selfie-ring.is-ready, button.is-busy::after { animation: none; }
 }
+
+.family-switcher { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; padding: 8px; border-radius: 16px;
+  background: rgba(138, 37, 72, .07); border: 1px solid rgba(138, 37, 72, .16); }
+.family-chip { appearance: none; border: 1px solid rgba(138, 37, 72, .28); background: #fff; color: #301522;
+  border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  min-height: 40px; transition: background .15s ease, color .15s ease, border-color .15s ease; }
+.family-chip:hover { border-color: #8a2548; }
+.family-chip.is-active { background: #8a2548; color: #fff; border-color: #8a2548; box-shadow: 0 4px 12px rgba(138, 37, 72, .28); }
+.family-chip:focus-visible { outline: 3px solid #b66f08; outline-offset: 2px; }
+@media (max-width: 520px) { .family-switcher { gap: 6px; padding: 6px; } .family-chip { padding: 6px 12px; font-size: 12px; } }
