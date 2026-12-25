@@ -9,7 +9,25 @@
   const audienceFilter=document.getElementById("public-tournaments-audience");
   const ageFilter=document.getElementById("public-tournaments-age");
   const stages={registration:"ثبت‌نام و قرعه‌کشی",groups:"مرحله گروهی",knockout:"مرحله حذفی",final:"فینال",awards:"اختتامیه و جوایز"};
-  let revision=0,currentId=null,loaded=false;
+  let revision=0,currentId=null,loaded=false,loadedAt=0;
+  const deepId=()=>{
+    try{
+      if(typeof URLSearchParams==="undefined"||typeof location==="undefined")return null;
+      const value=new URLSearchParams(location.search||"").get("tournament");
+      const parsed=Number(value);
+      return Number.isFinite(parsed)&&parsed>0?parsed:null;
+    }catch{return null;}
+  };
+  const syncUrl=id=>{
+    try{
+      if(typeof history==="undefined"||typeof history.replaceState!=="function"||typeof URLSearchParams==="undefined"||typeof location==="undefined")return;
+      const params=new URLSearchParams(location.search||"");
+      if(id)params.set("tournament",String(id));else params.delete("tournament");
+      const query=params.toString();
+      history.replaceState(null,"",location.pathname+(query?"?"+query:"")+(location.hash||""));
+    }catch{}
+  };
+  const initialId=deepId();
   const CACHE_KEY="jahesh-cache-tournaments";
   const readCache=()=>{try{const raw=localStorage.getItem(CACHE_KEY);return raw?JSON.parse(raw):null;}catch{return null;}};
   const writeCache=items=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify(items));}catch{}};
@@ -169,7 +187,15 @@
       }
       const share=element("button","اشتراک‌گذاری این مسابقه","secondary");share.type="button";
       share.onclick=async()=>{
-        const text=[item.title,item.description,when(item.starts_at)+" تا "+when(item.ends_at),item.location||"مرکز جهش"].filter(Boolean).join("\n");
+        const link=(()=>{
+          try{
+            if(typeof URLSearchParams==="undefined"||typeof location==="undefined")return "";
+            const params=new URLSearchParams(location.search||"");
+            params.set("section","tournaments");params.set("tournament",String(item.id||""));
+            return location.origin+location.pathname+"?"+params.toString();
+          }catch{return "";}
+        })();
+        const text=[item.title,item.description,when(item.starts_at)+" تا "+when(item.ends_at),item.location||"مرکز جهش",link].filter(Boolean).join("\n");
         try{
           if(typeof navigator!=="undefined"&&typeof navigator.share==="function"){await navigator.share({title:item.title||"مسابقه",text});status.textContent="پنجرهٔ اشتراک‌گذاری باز شد.";return;}
           if(typeof navigator!=="undefined"&&navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);status.textContent="متن مسابقه رونوشت شد.";return;}
@@ -214,11 +240,17 @@
         detailBody.append(article);
       }
       card.append(detailBody);
+      if(detail&&typeof window!=="undefined"){
+        try{window.scrollTo({top:0,behavior:document.documentElement?.dataset?.motion==="reduce"?"auto":"smooth"});}catch{}
+        const title=card.querySelector?.(".tournament-title");
+        if(title){title.setAttribute?.("tabindex","-1");try{title.focus?.({preventScroll:true});}catch{}}
+      }
       host.append(card);
     }
   }
   async function load(id){
     currentId=id;
+    syncUrl(id);
     const request=++revision;refresh.disabled=true;
     status.textContent="در حال دریافت تازه‌ترین اطلاعات مسابقات…";
     host?.setAttribute?.("aria-busy","true");
@@ -239,6 +271,7 @@
       const mine=await myRegistrations();
       if(request!==revision)return;
       render(data.items,Boolean(id),mine);loaded=true;
+      loadedAt=Date.now();
       if(!data.items.length)status.textContent=id?"این مسابقه منتشر نشده یا نمایش آن متوقف شده است.":"هنوز مسابقه‌ای برای نمایش عمومی منتشر نشده است.";
     }catch(error){
       if(request===revision){
@@ -258,6 +291,15 @@
     if(node)node.onchange=()=>render(lastItems,lastDetail,lastMine);
   }
   document.addEventListener("jahesh-view-changed",event=>{
-    if(event.detail.view==="tournaments"&&!loaded)load(null);
+    if(event.detail.view==="tournaments"&&!loaded)load(currentId??initialId);
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key!=="Escape"||!currentId)return;
+    try{if(typeof document.querySelector==="function"&&document.querySelector("dialog[open], .theme-sheet:not([hidden])"))return;}catch{}
+    load(null);
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden||!loaded)return;
+    if(Date.now()-loadedAt>300000)load(currentId);
   });
 })();

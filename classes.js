@@ -6,7 +6,7 @@
   const refresh = document.getElementById("public-classes-refresh");
   const KINDS = { course: "دوره چندجلسه‌ای", workshop: "کارگاه" };
   const STAGES = { open: "ثبت‌نام باز", running: "در حال برگزاری" };
-  let revision = 0, loaded = false;
+  let revision = 0, loaded = false, loadedAt = 0;
   const CACHE_KEY = "jahesh-cache-classes";
   const readCache = () => { try { const raw = localStorage.getItem(CACHE_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; } };
   const writeCache = items => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(items)); } catch {} };
@@ -140,6 +140,7 @@
       writeCache(data.items);
       render(data.items);
       loaded = true;
+      loadedAt = Date.now();
       status.textContent = data.items.length ? "" : "هنوز دوره یا کارگاه قابل ثبت‌نامی منتشر نشده است.";
     } catch (error) {
       if (request === revision) {
@@ -154,4 +155,8 @@
   }
   if (refresh) refresh.onclick = () => load();
   document.addEventListener("jahesh-view-changed", event => { if (event.detail.view === "classes" && !loaded) load(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !loaded) return;
+    if (Date.now() - loadedAt > 300000) load();
+  });
 })();
