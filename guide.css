@@ -36,7 +36,7 @@ a.tile{display:block;text-decoration:none}
   background:linear-gradient(165deg,var(--public-soft,#fff),var(--theme-surface-2,#fff))}
 .guide-facts strong{font-size:calc(20px * var(--font-scale,1));font-weight:900;line-height:1.25;
   color:var(--public-accent,var(--accent))}
-.guide-facts span{font-size:calc(9.5px * var(--font-scale,1));line-height:1.7;
+.guide-facts span{font-size:calc(11px * var(--font-scale,1));line-height:1.7;
   color:var(--public-muted,var(--muted))}
 
 /* فهرست بالای صفحه */
@@ -148,8 +148,21 @@ a.tile{display:block;text-decoration:none}
 /* فراخوان و پانویس */
 .guide-cta{display:grid;gap:8px;margin:20px 0 0}
 .guide-foot{margin:22px 0 34px}
+.guide-foot .channel-card small{font-size:calc(11px * var(--font-scale,1))}
 .guide-meta{margin:10px 0 0;text-align:center;
-  font-size:calc(10.5px * var(--font-scale,1));color:var(--public-muted,var(--muted))}
+  font-size:calc(11px * var(--font-scale,1));color:var(--public-muted,var(--muted))}
+
+/* QR تور سریع */
+.guide-qr-card{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px;
+  border:1px solid var(--public-line,var(--line));border-radius:18px;
+  background:linear-gradient(165deg,var(--public-soft,#fff),var(--theme-surface-2,#fff))}
+.guide-qr-card img{flex:none;width:150px;height:150px;padding:6px;border-radius:12px;
+  border:1px solid var(--public-line,var(--line));background:#fff}
+.guide-qr-card div{flex:1 1 200px;display:grid;gap:6px}
+.guide-qr-card p{margin:0;font-size:calc(12px * var(--font-scale,1));line-height:2;
+  color:var(--public-muted,var(--muted))}
+.guide-qr-url{font-weight:800;text-align:right;color:var(--public-ink,var(--ink))!important;
+  font-size:calc(11.5px * var(--font-scale,1))!important}
 
 /* ظاهر شدن پله‌ای بخش‌ها — فقط وقتی جاوااسکریپت فعال است */
 .guide-js [data-guide-reveal]{opacity:0;transform:translateY(16px);
@@ -173,9 +186,12 @@ a.tile{display:block;text-decoration:none}
   .guide-tour-dot[aria-current="true"]{background:Highlight}
 }
 @media print{
-  .guide-progress,.guide-toc,.guide-cta,.channel-card,.guide-tour-controls,.guide-check-note{display:none!important}
+  .guide-progress,.guide-toc,.guide-cta,.channel-card,.guide-tour-controls,.guide-check-note,
+  .guide-hero .showcase-actions,.guide-share-status{display:none!important}
   .guide-tour-track{display:block;overflow:visible}
   .guide-tour-card{flex-basis:auto;box-shadow:none;break-inside:avoid;margin-bottom:8px}
   .guide-faq details{break-inside:avoid}
   .guide-js [data-guide-reveal]{opacity:1;transform:none}
+  .guide-qr-card{break-inside:avoid}
+  .guide-qr-card img{width:130px;height:130px}
 }

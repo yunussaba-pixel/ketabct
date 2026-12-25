@@ -203,4 +203,11 @@
       else flashLabel(tourButton, TOUR_LABEL, "کپی خودکار ممکن نشد؛ نشانی connect.html?tour=1 را دستی بفرست.", null);
     });
   }
+
+  const printButton = doc.querySelector("[data-guide-print]");
+  if (printButton) {
+    printButton.addEventListener("click", () => {
+      try { window.print(); } catch {}
+    });
+  }
 })();
