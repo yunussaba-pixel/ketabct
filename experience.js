@@ -1178,7 +1178,7 @@
     list.push({group:"حساب من",label:"ورود / حساب من",note:"پروفایل و باشگاه مشتریان",icon:"star",run:()=>dispatch("jahesh-account-open")});
     list.push({group:"ابزارها",label:"دستیار جهش",note:"پرسش دربارهٔ خدمات",icon:"message",run:()=>window.JaheshHost?.open?.()});
     list.push({group:"ابزارها",label:"تغییر پوسته",note:"هفت پوستهٔ آماده",icon:"star",run:()=>window.JaheshTheme?.open?.()});
-    list.push({group:"ابزارها",label:"تور آشنایی جهش",note:"چهار قدم کوتاه",icon:"home",run:openTour});
+    list.push({group:"ابزارها",label:"تور آشنایی جهش",note:"قدم‌های کوتاه آشنایی",icon:"home",run:openTour});
     list.push({group:"ابزارها",label:"آشنایی با جهش",note:"معرفی خدمات در پنج قدم",icon:"home",run:()=>{try{window.JaheshWelcome?.open?.({force:true});}catch{}}});
     list.push({group:"ابزارها",label:"سورپرایز من",note:"یک انتخاب تصادفی",icon:"game",run:surprise});
     list.push({group:"ابزارها",label:"راهنمای میان‌برها",note:"کلیدهای سریع",icon:"star",run:openShortcuts});
@@ -1290,7 +1290,9 @@
   let tour=null,tourIndex=0,tourSteps=[],tourCard=null,tourSpot=null,tourTarget=null,tourReturnFocus=null;
   const tourStepList=()=>[
     {selector:".showcase-hero",title:"خانهٔ جهش",text:"اینجا خلاصهٔ امروز، ساعت و میان‌برهای سریع را می‌بینی."},
+    {selector:".xp-mood",title:"حال‌وهوای من",text:"حوصله‌ات را بگو تا جهش همان لحظه پیشنهاد مناسب بدهد؛ سورپرایز و «نمی‌دونم چی کار کنم» هم همین‌جاست."},
     {selector:".service-grid",title:"همهٔ خدمات",text:"روی ستارهٔ هر کارت بزن تا جزو نشان‌شده‌هایت شود و همیشه دم دست باشد."},
+    {selector:".xp-explore",title:"سفر تو در جهش",text:"امتیاز، نشان‌ها، چالش هفته و حضور روزانه‌ات را اینجا ببین."},
     {selector:".jahesh-host-launch",title:"دستیار جهش",text:"هر سؤال دربارهٔ خدمات، امانت کتاب یا رزرو را از دستیار بپرس."},
     {selector:".bottom-nav",title:"همیشه در دسترس",text:"با نوار پایین سریع بین خانه، خدمات، رزرو، خبرها و نظرت جابه‌جا شو."}
   ];
