@@ -71,6 +71,7 @@
   const blocked = () => param("welcome") === "0";
   const forced = () => param("welcome") === "1";
   const targeted = () => Boolean(param("show") || param("tournament"));
+  const tourRequested = () => param("tour") === "1";
 
   let dialog = null, cardNode = null, badgeNode = null, titleNode = null, bodyNode = null,
       pointsHost = null, stepsHost = null, dotHost = null, prevButton = null, nextButton = null,
@@ -227,7 +228,7 @@
   };
   // نگه‌داشتن نام تابع برای خوانایی خوانندهٔ کد
   const stepCount = () => STEPS.length;
-  const willAutoOpen = () => !forced() && !seen() && !blocked() && !targeted();
+  const willAutoOpen = () => !forced() && !seen() && !blocked() && !targeted() && !tourRequested();
   window.JaheshWelcome = Object.freeze({ open, close, go, willAutoOpen, steps: stepCount(), version: VERSION });
   const boot = () => {
     for (const button of doc.querySelectorAll?.("[data-xp-open-welcome]") || []) {

@@ -1475,6 +1475,7 @@
   }
 
   /* ---------- راه‌اندازی ---------- */
+  const queryParam=name=>{try{return typeof URLSearchParams!=="undefined"?new URLSearchParams(location.search||"").get(name):null;}catch{return null;}};
   for(const button of doc.querySelectorAll("[data-xp-open-palette]")){button.setAttribute("aria-keyshortcuts","Control+K");button.addEventListener("click",openPalette);}
   recordDay();
   ensureWeek();
@@ -1504,8 +1505,13 @@
     /* اگر راهنمای آشنایی خودکار باز می‌شود، پیام خوش‌آمدگویی تکراری نشان نده */
     const timer=setTimeout(()=>{
       if(window.JaheshWelcome?.willAutoOpen?.())return;
+      if(queryParam("tour")==="1")return;
       toast("به جهش خوش آمدی! تور سریع را ببین تا با امکانات تازه آشنا شوی.",{icon:"✦",action:{label:"شروع تور",run:openTour},timeout:9000});
     },900);
+    timer?.unref?.();
+  }
+  if(queryParam("tour")==="1"&&queryParam("welcome")!=="1"){
+    const timer=setTimeout(()=>{try{openTour();}catch{}},650);
     timer?.unref?.();
   }
 
