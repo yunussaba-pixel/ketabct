@@ -1312,6 +1312,38 @@
     tour=null;tourCard=null;tourSpot=null;
     storage.write(TOUR_KEY,true);
   };
+  const placeTour=()=>{
+    if(!tour||!tourCard||!tourSpot)return;
+    const step=tourSteps[tourIndex];
+    if(!step)return;
+    const target=doc.querySelector(step.selector);
+    if(!target)return;
+    const rect=target.getBoundingClientRect(),pad=8;
+    tourSpot.style.left=Math.max(6,rect.left-pad)+"px";
+    tourSpot.style.top=Math.max(6,rect.top-pad)+"px";
+    tourSpot.style.width=Math.min(innerWidth-12,rect.width+pad*2)+"px";
+    tourSpot.style.height=Math.min(innerHeight-12,rect.height+pad*2)+"px";
+    const cardWidth=Math.min(330,innerWidth-24);
+    const cardHeight=tourCard.offsetHeight||170;
+    const left=Math.min(Math.max(12,rect.left+rect.width/2-cardWidth/2),Math.max(12,innerWidth-cardWidth-12));
+    let top=rect.bottom+14;
+    if(top+cardHeight>innerHeight-12){
+      const above=rect.top-cardHeight-14;
+      top=above>=12?above:Math.max(12,innerHeight-cardHeight-12);
+    }
+    top=Math.min(Math.max(12,top),Math.max(12,innerHeight-cardHeight-12));
+    tourCard.style.left=left+"px";tourCard.style.top=top+"px";tourCard.style.width=cardWidth+"px";
+  };
+  const revealTourTarget=target=>{
+    const rect=target.getBoundingClientRect(),margin=24;
+    if(rect.top>=margin&&rect.bottom<=innerHeight-margin)return;
+    const cardHeight=tourCard?tourCard.offsetHeight||170:170;
+    const block=rect.height+cardHeight+56<=innerHeight?"center":"start";
+    const smooth=!reduceMotion();
+    try{target.scrollIntoView({block,inline:"nearest",behavior:smooth?"smooth":"auto"});}
+    catch{try{target.scrollIntoView();}catch{}}
+    if(smooth)setTimeout(()=>{if(tour)placeTour();},380);
+  };
   const paintTour=()=>{
     const step=tourSteps[tourIndex];
     if(!step||!tourCard)return;
@@ -1319,11 +1351,6 @@
     if(!target){tourIndex++;if(tourIndex>=tourSteps.length){closeTour();return;}paintTour();return;}
     if(tourTarget&&tourTarget!==target)tourTarget.classList.remove("xp-tour-target");
     tourTarget=target;target.classList.add("xp-tour-target");
-    const rect=target.getBoundingClientRect(),pad=8;
-    tourSpot.style.left=Math.max(6,rect.left-pad)+"px";
-    tourSpot.style.top=Math.max(6,rect.top-pad)+"px";
-    tourSpot.style.width=Math.min(innerWidth-12,rect.width+pad*2)+"px";
-    tourSpot.style.height=Math.min(innerHeight-12,rect.height+pad*2)+"px";
     tourCard.replaceChildren();
     const title=el("h3",null,step.title),text=el("p",null,step.text);
     const foot=el("div","xp-tour-foot");
@@ -1335,12 +1362,8 @@
     next.addEventListener("click",()=>{tourIndex++;if(tourIndex>=tourSteps.length)closeTour();else paintTour();});
     foot.append(skip,previous,next);
     tourCard.append(title,text,foot);
-    const cardWidth=Math.min(330,innerWidth-24);
-    const cardHeight=tourCard.offsetHeight||170;
-    const left=Math.min(Math.max(12,rect.left+rect.width/2-cardWidth/2),innerWidth-cardWidth-12);
-    let top=rect.bottom+14;
-    if(top+cardHeight>innerHeight-12)top=Math.max(12,rect.top-cardHeight-14);
-    tourCard.style.left=left+"px";tourCard.style.top=top+"px";tourCard.style.width=cardWidth+"px";
+    revealTourTarget(target);
+    placeTour();
   };
   const openTour=()=>{
     tourSteps=tourStepList().filter(step=>doc.querySelector(step.selector));
@@ -1373,8 +1396,8 @@
   };
   if(typeof window.addEventListener==="function"){
     let pending=false;
-    window.addEventListener("scroll",()=>{if(pending)return;pending=true;raf(()=>{pending=false;updateScroll();});},{passive:true});
-    window.addEventListener("resize",()=>{updateScroll();if(tour)paintTour();});
+    window.addEventListener("scroll",()=>{if(pending)return;pending=true;raf(()=>{pending=false;updateScroll();if(tour)placeTour();});},{passive:true});
+    window.addEventListener("resize",()=>{updateScroll();if(tour)placeTour();});
   }
   updateScroll();
   doc.addEventListener("keydown",event=>{

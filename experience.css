@@ -172,7 +172,7 @@ dialog.xp-palette::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b1
   100%{opacity:0;transform:translateY(105vh) rotate(calc(var(--r,0deg) + 540deg))}}
 
 /* --- تور آشنایی --- */
-.xp-tour{position:fixed;inset:0;z-index:380;pointer-events:none}
+.xp-tour{position:fixed;inset:0;z-index:390;pointer-events:none}
 .xp-tour-spot{position:fixed;border-radius:18px;pointer-events:none;border:2px solid var(--theme-gold,#ffdf9d);
   box-shadow:0 0 0 9999px color-mix(in srgb,var(--theme-deep,#160b11) 66%,transparent);
   transition:left .28s cubic-bezier(.2,.7,.2,1),top .28s cubic-bezier(.2,.7,.2,1),width .28s cubic-bezier(.2,.7,.2,1),height .28s cubic-bezier(.2,.7,.2,1)}
@@ -188,7 +188,7 @@ dialog.xp-palette::backdrop{background:color-mix(in srgb,var(--theme-deep,#160b1
   background:transparent;color:var(--theme-ink,var(--public-ink,#27121b));font-weight:750;font-size:calc(12px * var(--font-scale,1));cursor:pointer}
 .xp-tour-btn.is-primary{border-color:transparent;background:var(--theme-accent,var(--public-accent,#a5264d));color:#fff}
 .xp-tour-skip{border:0;background:none;color:var(--theme-muted,var(--public-muted,#765563));font-size:calc(11.5px * var(--font-scale,1));cursor:pointer;padding:6px}
-.xp-tour-target{position:relative;z-index:385;outline:2px solid var(--theme-gold,#ffdf9d);outline-offset:4px;border-radius:20px}
+.xp-tour-target{outline:2px solid var(--theme-gold,#ffdf9d);outline-offset:4px;border-radius:20px;scroll-margin-block:16px}
 
 @media(max-width:520px){
   .xp-hero-meta{gap:6px}
