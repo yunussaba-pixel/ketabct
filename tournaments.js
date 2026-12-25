@@ -51,6 +51,28 @@
     return node;
   };
   const when=value=>new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(value));
+  const skeleton=(count=3)=>{
+    const list=[];
+    for(let i=0;i<count;i++){
+      const card=element("div",undefined,"xp-skeleton-card skeleton");
+      card.setAttribute?.("aria-hidden","true");
+      list.push(card);
+    }
+    return list;
+  };
+  const icsDate=value=>{const parsed=new Date(value);return Number.isFinite(parsed.getTime())?parsed.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z"):"";};
+  const icsText=value=>String(value||"").replace(/\\/g,"\\\\").replace(/[;,]/g,match=>"\\"+match).replace(/\r?\n/g,"\\n");
+  const calendarHref=item=>{
+    const start=icsDate(item.starts_at);if(!start)return "";
+    const end=icsDate(item.ends_at)||icsDate(new Date(new Date(item.starts_at).getTime()+3600000).toISOString());
+    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Jahesh//Web App//FA","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+      "UID:jahesh-tournament-"+String(item.id||0)+"-"+start+"@jahesh","DTSTAMP:"+icsDate(new Date().toISOString()),
+      "DTSTART:"+start,"DTEND:"+end,
+      "SUMMARY:"+icsText(item.title||"مسابقهٔ بازیکده"),
+      "DESCRIPTION:"+icsText(item.description||""),
+      "LOCATION:"+icsText(item.location||"مرکز جهش"),"END:VEVENT","END:VCALENDAR"];
+    return "data:text/calendar;charset=utf-8,"+encodeURIComponent(lines.join("\r\n"));
+  };
   const account=()=>typeof window!=="undefined"&&Boolean(window.JaheshPublic&&window.JaheshPublic.hasSession());
   async function myRegistrations(){
     if(!account())return new Set();
@@ -99,7 +121,7 @@
       return matchFormat&&matchAudience&&matchAge;
     });
     if(filtersBar)filtersBar.hidden=Boolean(detail)||!items.length;
-    if(!detail&&items.length)status.textContent=visible.length?"":"مسابقه‌ای با این فیلتر پیدا نشد.";
+    if(!detail&&items.length)status.textContent=visible.length?number(visible.length)+" مسابقه با این فیلتر نمایش داده شد.":"مسابقه‌ای با این فیلتر پیدا نشد.";
     host.replaceChildren();
     host.className="service-list "+(detail?"tournament-detail":"tournament-grid");
     if(detail){
@@ -145,6 +167,22 @@
         const join=element("button","ثبت‌نام اولیه در مسابقه","primary");join.type="button";
         join.onclick=()=>register(item);detailBody.append(join);
       }
+      const share=element("button","اشتراک‌گذاری این مسابقه","secondary");share.type="button";
+      share.onclick=async()=>{
+        const text=[item.title,item.description,when(item.starts_at)+" تا "+when(item.ends_at),item.location||"مرکز جهش"].filter(Boolean).join("\n");
+        try{
+          if(typeof navigator!=="undefined"&&typeof navigator.share==="function"){await navigator.share({title:item.title||"مسابقه",text});status.textContent="پنجرهٔ اشتراک‌گذاری باز شد.";return;}
+          if(typeof navigator!=="undefined"&&navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);status.textContent="متن مسابقه رونوشت شد.";return;}
+          status.textContent=text;
+        }catch(error){if(error?.name!=="AbortError")status.textContent="اشتراک‌گذاری انجام نشد.";}
+      };
+      detailBody.append(share);
+      const ics=calendarHref(item);
+      if(ics){
+        const add=document.createElement("a");
+        add.className="secondary";add.href=ics;add.download="jahesh-tournament-"+String(item.id||0)+".ics";add.textContent="افزودن به تقویم";
+        detailBody.append(add);
+      }
       const names=new Map((item.teams||[]).map(team=>[team.id,team.name]));
       if(item.bracket){
         detailBody.append(element("h3","جدول مسابقات","tournament-section-title"));
@@ -184,6 +222,7 @@
     const request=++revision;refresh.disabled=true;
     status.textContent="در حال دریافت تازه‌ترین اطلاعات مسابقات…";
     host?.setAttribute?.("aria-busy","true");
+    if(!host.children?.length)host.replaceChildren(...skeleton());
     try{
       const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("tournaments",id?{event_id:id}:{}):await (async()=>{
       const endpoint=await connectionEndpoint();

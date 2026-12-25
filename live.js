@@ -17,6 +17,7 @@
   const writeCache=value=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify(value));}catch{}};
 
   const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;};
+  const skeleton=(count=3)=>{const list=[];for(let i=0;i<count;i++){const card=element("div","xp-skeleton-card skeleton");card.setAttribute?.("aria-hidden","true");list.push(card);}return list;};
   const icsDate=value=>{const parsed=new Date(value);return Number.isFinite(parsed.getTime())?parsed.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z"):"";};
   const icsText=value=>String(value||"").replace(/\\/g,"\\\\").replace(/[;,]/g,match=>"\\"+match).replace(/\r?\n/g,"\\n");
   const calendarHref=item=>{
@@ -156,6 +157,7 @@
     if(refreshButton)refreshButton.disabled=true;
     if(!background&&statusNode)statusNode.textContent="در حال دریافت برنامه‌های تازهٔ مرکز…";
     calendarHost?.setAttribute?.("aria-busy","true");
+    if(!background&&!snapshot&&calendarHost&&!calendarHost.children?.length)calendarHost.replaceChildren(...skeleton());
     try{
       const data=await fetchLive();
       if(epoch!==generation)return;

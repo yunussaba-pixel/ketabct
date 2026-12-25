@@ -790,3 +790,19 @@ html.xp-offline .topbar{box-shadow:inset 0 -2px 0 #c2410c33;flex-wrap:wrap;row-g
   .offline-chip{border:1px solid CanvasText;forced-color-adjust:auto}
   .offline-chip::before{background:Highlight;forced-color-adjust:none}
 }
+
+/* --- گام ششم ارتقا (۲۰۲۶-۱۲-۲۵): بارگذاری اسکلتی و اعلان نتیجهٔ فیلتر --- */
+
+/* کارت‌های اسکلت هنگام نخستین دریافت فهرست‌ها (مسابقات، دوره‌ها، تقویم) */
+.xp-skeleton-card{
+  height:96px;border-radius:20px;border:1px solid var(--public-line);
+  background-color:color-mix(in srgb,var(--public-ink) 5%,transparent);
+  pointer-events:none}
+.xp-skeleton-card:nth-child(2){height:84px}
+.xp-skeleton-card:nth-child(3){height:74px}
+@media (prefers-reduced-data:reduce){
+  .xp-skeleton-card{animation:none!important}
+}
+@media (forced-colors: active){
+  .xp-skeleton-card{border:1px solid CanvasText;background-color:Canvas}
+}

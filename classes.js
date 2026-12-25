@@ -17,6 +17,15 @@
     if (className) node.className = className;
     return node;
   };
+  const skeleton = (count = 3) => {
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      const card = element("div", undefined, "xp-skeleton-card skeleton");
+      card.setAttribute?.("aria-hidden", "true");
+      list.push(card);
+    }
+    return list;
+  };
   const preview = () => typeof jaheshPreviewRead === "function";
   const secure = endpoint => /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint);
   const timeout = () => (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
@@ -122,6 +131,7 @@
     if (refresh) refresh.disabled = true;
     status.textContent = "در حال دریافت برنامهٔ دوره‌ها و کارگاه‌ها…";
     host?.setAttribute?.("aria-busy", "true");
+    if (!host.children?.length) host.replaceChildren(...skeleton());
     try {
       const data = preview() ? await jaheshPreviewRead("education/courses")
         : await read("/education/courses");
