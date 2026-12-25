@@ -63,6 +63,7 @@
   /* --- کاهش انیمیشن: داده‌نمای data-motion روی ریشه --- */
   const motionOn = () => readRaw(MOTION_KEY) === "1";
   let motionButton = null;
+  let simpleButton = null;
   function paintMotion() {
     if (!motionButton) return;
     const on = document.documentElement.dataset.motion === "reduce";
@@ -106,6 +107,7 @@
       }
     }
     if (systemButton) systemButton.setAttribute("aria-pressed", String(autoMode));
+    if (simpleButton) simpleButton.setAttribute("aria-pressed", String(Boolean(document.documentElement.classList?.contains?.("xp-simple"))));
   }
 
   function close() {
@@ -230,6 +232,28 @@
     card.append(motionButton);
     paintMotion();
     paintFont();
+
+    const a11y = document.createElement("div");
+    a11y.className = "theme-a11y";
+    const a11yTitle = document.createElement("strong");
+    a11yTitle.textContent = "دسترس‌پذیری و راهنما";
+    simpleButton = document.createElement("button");
+    simpleButton.type = "button";
+    simpleButton.className = "secondary theme-simple";
+    simpleButton.textContent = "نمای ساده (فقط خدمات اصلی)";
+    simpleButton.onclick = () => { try { window.JaheshExperience?.toggleSimple?.(); } catch {} paint(); };
+    const shortcutsButton = document.createElement("button");
+    shortcutsButton.type = "button";
+    shortcutsButton.className = "secondary theme-shortcuts";
+    shortcutsButton.textContent = "راهنمای میان‌برها";
+    shortcutsButton.onclick = () => { close(); try { window.JaheshExperience?.openShortcuts?.(); } catch {} };
+    const tourButton = document.createElement("button");
+    tourButton.type = "button";
+    tourButton.className = "secondary theme-tour";
+    tourButton.textContent = "تور آشنایی جهش";
+    tourButton.onclick = () => { close(); try { window.JaheshExperience?.openTour?.(); } catch {} };
+    a11y.append(a11yTitle, simpleButton, shortcutsButton, tourButton);
+    card.append(a11y);
 
     sheet.append(card);
     sheet.addEventListener("click", event => { if (event.target === sheet) close(); });

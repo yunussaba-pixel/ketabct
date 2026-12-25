@@ -7,6 +7,9 @@
   const KINDS = { course: "دوره چندجلسه‌ای", workshop: "کارگاه" };
   const STAGES = { open: "ثبت‌نام باز", running: "در حال برگزاری" };
   let revision = 0, loaded = false;
+  const CACHE_KEY = "jahesh-cache-classes";
+  const readCache = () => { try { const raw = localStorage.getItem(CACHE_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; } };
+  const writeCache = items => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(items)); } catch {} };
   const number = value => new Intl.NumberFormat("fa-IR").format(Number(value || 0));
   const element = (tag, text, className) => {
     const node = document.createElement(tag);
@@ -124,10 +127,19 @@
         : await read("/education/courses");
       if (request !== revision) return;
       if (!Array.isArray(data.items)) throw new Error("پاسخ برنامهٔ دوره‌ها معتبر نیست.");
+      writeCache(data.items);
       render(data.items);
       loaded = true;
       status.textContent = data.items.length ? "" : "هنوز دوره یا کارگاه قابل ثبت‌نامی منتشر نشده است.";
-    } catch (error) { if (request === revision) { host.replaceChildren(); status.textContent = error.message; loaded = false; } }
+    } catch (error) {
+      if (request === revision) {
+        const cached = readCache();
+        if (Array.isArray(cached) && cached.length) {
+          render(cached); loaded = true;
+          status.textContent = "آفلاین — آخرین فهرست ذخیره‌شدهٔ دوره‌ها نمایش داده می‌شود.";
+        } else { host.replaceChildren(); status.textContent = error.message; loaded = false; }
+      }
+    }
     finally { if (request === revision) { if (refresh) refresh.disabled = false; host?.setAttribute?.("aria-busy", "false"); } }
   }
   if (refresh) refresh.onclick = () => load();

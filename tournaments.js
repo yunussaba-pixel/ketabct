@@ -10,6 +10,9 @@
   const ageFilter=document.getElementById("public-tournaments-age");
   const stages={registration:"ثبت‌نام و قرعه‌کشی",groups:"مرحله گروهی",knockout:"مرحله حذفی",final:"فینال",awards:"اختتامیه و جوایز"};
   let revision=0,currentId=null,loaded=false;
+  const CACHE_KEY="jahesh-cache-tournaments";
+  const readCache=()=>{try{const raw=localStorage.getItem(CACHE_KEY);return raw?JSON.parse(raw):null;}catch{return null;}};
+  const writeCache=items=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify(items));}catch{}};
   const number=value=>new Intl.NumberFormat("fa-IR").format(Number(value||0));
   const audiences={mixed:"مختلط",male:"پسران / آقایان",female:"دختران / بانوان"};
   const ages={open:"آزاد",kids:"کودکان (تا ۹ سال)",teens:"نوجوانان (۱۰ تا ۱۷ سال)",youth:"جوانان (۱۸ تا ۲۹ سال)",adults:"بزرگسالان (۳۰ تا ۴۹ سال)",seniors:"پیشکسوتان (۵۰ سال به بالا)",custom:"بازهٔ سنی سفارشی"};
@@ -193,11 +196,22 @@
       })();
       if(request!==revision)return;
       if(!Array.isArray(data.items))throw new Error("پاسخ مسابقات معتبر نیست.");
+      if(!id)writeCache(data.items);
       const mine=await myRegistrations();
       if(request!==revision)return;
       render(data.items,Boolean(id),mine);loaded=true;
       if(!data.items.length)status.textContent=id?"این مسابقه منتشر نشده یا نمایش آن متوقف شده است.":"هنوز مسابقه‌ای برای نمایش عمومی منتشر نشده است.";
-    }catch(error){if(request===revision){host.replaceChildren();status.textContent=error.message;loaded=false;}}
+    }catch(error){
+      if(request===revision){
+        const cached=!id?readCache():null;
+        if(Array.isArray(cached)&&cached.length){
+          let mine=null;try{mine=await myRegistrations();}catch{}
+          if(request!==revision)return;
+          render(cached,false,mine);loaded=true;
+          status.textContent="آفلاین — آخرین فهرست ذخیره‌شدهٔ مسابقات نمایش داده می‌شود.";
+        }else{host.replaceChildren();status.textContent=error.message;loaded=false;}
+      }
+    }
     finally{if(request===revision){refresh.disabled=false;host?.setAttribute?.("aria-busy","false");}}
   }
   refresh.onclick=()=>load(currentId);

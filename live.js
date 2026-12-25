@@ -12,6 +12,9 @@
   const kindIcons={cinema:"#film",event:"#calendar",class:"#book",tournament:"#game"};
   const digits=new Intl.NumberFormat("fa-IR");
   let snapshot=null,filter="all",loading=false,timer=null,generation=0;
+  const CACHE_KEY="jahesh-cache-live";
+  const readCache=()=>{try{const raw=localStorage.getItem(CACHE_KEY);return raw?JSON.parse(raw):null;}catch{return null;}};
+  const writeCache=value=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify(value));}catch{}};
 
   const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;};
   const icsDate=value=>{const parsed=new Date(value);return Number.isFinite(parsed.getTime())?parsed.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z"):"";};
@@ -157,11 +160,17 @@
       const data=await fetchLive();
       if(epoch!==generation)return;
       snapshot=data||{};
+      writeCache(snapshot);
       render();
     }catch(error){
       if(epoch!==generation)return;
-      if(!snapshot&&statusNode)statusNode.textContent=error.message||"دریافت برنامه‌ها ممکن نشد؛ بعداً دوباره تلاش کن.";
-      else if(statusNode)statusNode.textContent="به‌روزرسانی ناموفق بود؛ برنامهٔ قبلی نمایش داده می‌شود.";
+      if(!snapshot){
+        const cached=readCache();
+        if(cached&&typeof cached==="object"){
+          snapshot=cached;render();
+          if(statusNode)statusNode.textContent="آفلاین — آخرین برنامهٔ ذخیره‌شده نمایش داده می‌شود.";
+        }else if(statusNode)statusNode.textContent=error.message||"دریافت برنامه‌ها ممکن نشد؛ بعداً دوباره تلاش کن.";
+      }else if(statusNode)statusNode.textContent="به‌روزرسانی ناموفق بود؛ برنامهٔ قبلی نمایش داده می‌شود.";
     }finally{
       loading=false;
       if(refreshButton)refreshButton.disabled=false;

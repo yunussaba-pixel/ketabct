@@ -1387,7 +1387,7 @@
   }
 
   /* ---------- راه‌اندازی ---------- */
-  for(const button of doc.querySelectorAll("[data-xp-open-palette]"))button.addEventListener("click",openPalette);
+  for(const button of doc.querySelectorAll("[data-xp-open-palette]")){button.setAttribute("aria-keyshortcuts","Control+K");button.addEventListener("click",openPalette);}
   recordDay();
   ensureWeek();
   ensureToday();

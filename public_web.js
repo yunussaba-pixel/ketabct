@@ -857,11 +857,14 @@
     };
   }
   const connectivity=node("connectivity");
+  const offlineChip=document.getElementById("web-offline-chip");
   const paintConnectivity=()=>{
     if(!connectivity)return;
     const offline=typeof navigator!=="undefined"&&navigator.onLine===false;
     connectivity.hidden=!offline;
     if(offline)connectivity.textContent="اینترنت قطع است؛ بخش‌های ذخیره‌شدهٔ همین صفحه در دسترس‌اند و درخواست‌ها ارسال نمی‌شوند.";
+    if(offlineChip)offlineChip.hidden=!offline;
+    document.documentElement?.classList?.toggle?.("xp-offline",offline);
   };
   window.addEventListener?.("offline",paintConnectivity);
   window.addEventListener?.("online",paintConnectivity);

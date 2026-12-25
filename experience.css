@@ -765,3 +765,25 @@ dialog,.theme-sheet-card,.xp-palette-list{scrollbar-width:thin;
 @media (display-mode: standalone){
   body{overscroll-behavior-y:contain}
 }
+
+/* --- گام پنجم ارتقا (۲۰۲۶-۱۲-۲۵): حالت آفلاین هوشمند و پنل دسترس‌پذیری --- */
+
+/* نشان «آفلاین» کنار برچسب بالای صفحه */
+.offline-chip{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:calc(10px * var(--font-scale,1));font-weight:800;
+  color:#8a3b12;background:#fdeadd;border:1px solid #f3c9a8;
+  border-radius:20px;padding:3px 10px;white-space:nowrap;
+  flex-shrink:0}
+.offline-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:#c2410c;flex-shrink:0}
+.offline-chip[hidden]{display:none!important}
+:root[data-theme]:not([data-theme="rose"]) .offline-chip{
+  color:var(--theme-ink,var(--public-ink));
+  background:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 16%,var(--theme-surface-2,#fff));
+  border-color:color-mix(in srgb,var(--theme-accent,var(--public-accent,#a5264d)) 38%,transparent)}
+:root[data-contrast="high"] .offline-chip{border-width:2px;background:#fff;color:#000}
+html.xp-offline .topbar{box-shadow:inset 0 -2px 0 #c2410c33}
+@media (forced-colors: active){
+  .offline-chip{border:1px solid CanvasText;forced-color-adjust:auto}
+  .offline-chip::before{background:Highlight;forced-color-adjust:none}
+}
