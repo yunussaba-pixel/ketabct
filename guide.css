@@ -167,6 +167,9 @@ a.tile{display:block;text-decoration:none}
   border-radius:12px;background:var(--public-accent,var(--accent));color:#fff;font-weight:800;
   font-size:calc(12px * var(--font-scale,1));cursor:pointer}
 .guide-qr-card button:focus-visible{outline:3px solid var(--public-accent,var(--accent));outline-offset:3px}
+.guide-qr-more{justify-self:start;font-size:calc(11.5px * var(--font-scale,1));font-weight:800;
+  color:var(--public-accent,var(--accent));text-decoration:none}
+.guide-qr-more:focus-visible{outline:3px solid var(--public-accent,var(--accent));outline-offset:3px}
 
 /* برگهٔ چاپی یک‌صفحه‌ای برای دیوار */
 .guide-print-sheet{display:none}
