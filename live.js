@@ -61,6 +61,8 @@
 
   function renderFilters(items){
     if(!filtersHost)return;
+    filtersHost.setAttribute?.("role","group");
+    filtersHost.setAttribute?.("aria-label","فیلتر نوع برنامه");
     filtersHost.replaceChildren();
     const kinds=["all",...new Set(items.map(item=>item.kind).filter(kind=>kindLabels[kind]))];
     if(kinds.length<2){filtersHost.hidden=true;return;}
@@ -70,7 +72,11 @@
       chip.type="button";chip.dataset.liveFilter=kind;
       chip.setAttribute("aria-pressed",String(kind===filter));
       if(kind===filter)chip.classList.add("is-active");
-      chip.onclick=()=>{filter=kind;renderCalendar(snapshot?.calendar||[]);renderFilters(snapshot?.calendar||[]);};
+      chip.onclick=()=>{
+        filter=kind;renderCalendar(snapshot?.calendar||[]);renderFilters(snapshot?.calendar||[]);
+        const rows=(snapshot?.calendar||[]).filter(item=>filter==="all"||item.kind===filter);
+        if(statusNode)statusNode.textContent=rows.length?digits.format(rows.length)+" برنامه در این دسته نمایش داده شد.":"برنامه‌ای در این دسته ثبت نشده است.";
+      };
       filtersHost.append(chip);
     }
   }

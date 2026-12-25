@@ -154,6 +154,7 @@
     contests:"مسابقه کتاب خوانی ثبت نام گروه سنی جایزه"
   };
   const searchText = value => value.toLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[‌‍\s]+/g," ").trim();
+  const faDigits = value => String(value).replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
   const applyServiceFilter = () => {
     const words = searchText(filter?.value || "").split(" ").filter(Boolean);
     let visible = 0;
@@ -164,7 +165,11 @@
       row.hidden = !words.every(word=>text.includes(word));
       if(!row.hidden)visible++;
     }
-    if(filterEmpty)filterEmpty.hidden = visible > 0;
+    if(filterEmpty){
+      if(!words.length){filterEmpty.hidden = true; filterEmpty.textContent = "خدمتی با این عبارت پیدا نشد. یک عبارت کوتاه‌تر امتحان کن.";}
+      else if(visible > 0){filterEmpty.hidden = false; filterEmpty.textContent = faDigits(visible) + " خدمت با این عبارت پیدا شد.";}
+      else {filterEmpty.hidden = false; filterEmpty.textContent = "خدمتی با این عبارت پیدا نشد. یک عبارت کوتاه‌تر امتحان کن.";}
+    }
   };
   Object.entries(services).forEach(([key, service]) => {
     const button = document.createElement("button");
