@@ -163,6 +163,38 @@ a.tile{display:block;text-decoration:none}
   color:var(--public-muted,var(--muted))}
 .guide-qr-url{font-weight:800;text-align:right;color:var(--public-ink,var(--ink))!important;
   font-size:calc(11.5px * var(--font-scale,1))!important}
+.guide-qr-card button{justify-self:start;min-height:44px;padding:8px 16px;border:1px solid transparent;
+  border-radius:12px;background:var(--public-accent,var(--accent));color:#fff;font-weight:800;
+  font-size:calc(12px * var(--font-scale,1));cursor:pointer}
+.guide-qr-card button:focus-visible{outline:3px solid var(--public-accent,var(--accent));outline-offset:3px}
+
+/* برگهٔ چاپی یک‌صفحه‌ای برای دیوار */
+.guide-print-sheet{display:none}
+.guide-sheet-head span{font-size:calc(11px * var(--font-scale,1));font-weight:800;color:var(--public-accent,var(--accent))}
+.guide-sheet-head h2{margin:2px 0 0;font-size:calc(22px * var(--font-scale,1));font-weight:900;line-height:1.6}
+.guide-sheet-head p{margin:4px 0 0;font-size:calc(11.5px * var(--font-scale,1));color:var(--public-muted,var(--muted))}
+.guide-sheet-grid{display:grid;grid-template-columns:1.15fr 1fr auto;gap:14px;margin-top:12px;align-items:start}
+.guide-sheet-grid h3{margin:0 0 6px;font-size:calc(13px * var(--font-scale,1));font-weight:900;color:var(--public-accent,var(--accent))}
+.guide-sheet-grid h3:not(:first-child){margin-top:12px}
+.guide-sheet-services,.guide-sheet-steps,.guide-sheet-rules{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.guide-sheet-services li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;
+  font-size:calc(11px * var(--font-scale,1));line-height:1.7}
+.guide-sheet-services span{color:var(--public-muted,var(--muted))}
+.guide-sheet-steps{counter-reset:sheet-step}
+.guide-sheet-steps li{counter-increment:sheet-step;position:relative;padding-inline-start:22px;
+  font-size:calc(11px * var(--font-scale,1));line-height:1.8}
+.guide-sheet-steps li::before{content:counter(sheet-step);position:absolute;inset-inline-start:0;top:2px;
+  display:grid;place-items:center;width:16px;height:16px;border-radius:50%;
+  background:var(--public-accent,var(--accent));color:#fff;font-size:10px;font-weight:800}
+.guide-sheet-rules li{position:relative;padding-inline-start:14px;font-size:calc(11px * var(--font-scale,1));line-height:1.8}
+.guide-sheet-rules li::before{content:"•";position:absolute;inset-inline-start:0;
+  color:var(--public-accent,var(--accent));font-weight:900}
+.guide-sheet-qr{display:grid;justify-items:center;gap:4px;text-align:center}
+.guide-sheet-qr img{width:128px;height:128px;padding:4px;border:1px solid var(--public-line,var(--line));
+  border-radius:10px;background:#fff}
+.guide-sheet-qr p{margin:0;font-size:calc(11px * var(--font-scale,1));line-height:1.7;color:var(--public-muted,var(--muted))}
+.guide-sheet-foot{margin:12px 0 0;padding-top:8px;border-top:1px dashed var(--public-line,var(--line));
+  font-size:calc(11px * var(--font-scale,1));color:var(--public-muted,var(--muted));text-align:center}
 
 /* ظاهر شدن پله‌ای بخش‌ها — فقط وقتی جاوااسکریپت فعال است */
 .guide-js [data-guide-reveal]{opacity:0;transform:translateY(16px);
@@ -186,6 +218,7 @@ a.tile{display:block;text-decoration:none}
   .guide-tour-dot[aria-current="true"]{background:Highlight}
 }
 @media print{
+  @page{margin:12mm}
   .guide-progress,.guide-toc,.guide-cta,.channel-card,.guide-tour-controls,.guide-check-note,
   .guide-hero .showcase-actions,.guide-share-status{display:none!important}
   .guide-tour-track{display:block;overflow:visible}
@@ -194,4 +227,8 @@ a.tile{display:block;text-decoration:none}
   .guide-js [data-guide-reveal]{opacity:1;transform:none}
   .guide-qr-card{break-inside:avoid}
   .guide-qr-card img{width:130px;height:130px}
+  .guide-sheet-mode .skip-link,.guide-sheet-mode .guide-progress,.guide-sheet-mode .topbar{display:none!important}
+  .guide-sheet-mode main > :not(.guide-print-sheet){display:none!important}
+  .guide-sheet-mode .guide-print-sheet{display:block}
+  .guide-print-sheet{break-inside:avoid}
 }

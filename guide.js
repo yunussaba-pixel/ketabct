@@ -210,4 +210,16 @@
       try { window.print(); } catch {}
     });
   }
+
+  const sheetButton = doc.querySelector("[data-guide-print-sheet]");
+  if (sheetButton) {
+    sheetButton.addEventListener("click", () => {
+      const rootNode = doc.documentElement;
+      const clearSheet = () => rootNode.classList.remove("guide-sheet-mode");
+      rootNode.classList.add("guide-sheet-mode");
+      try { window.addEventListener("afterprint", clearSheet, { once: true }); } catch {}
+      try { window.print(); } catch { clearSheet(); return; }
+      setTimeout(clearSheet, 30000);
+    });
+  }
 })();
