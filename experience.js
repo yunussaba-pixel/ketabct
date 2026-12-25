@@ -1318,6 +1318,12 @@
     try{if(back&&back.isConnected!==false&&typeof back.focus==="function")back.focus();}catch{}
   };
   const tourButtons=()=>tourCard?Array.from(tourCard.querySelectorAll("button")):[];
+  const tourTargetFor=step=>{
+    const node=step?doc.querySelector(step.selector):null;
+    if(!node)return null;
+    const rect=node.getBoundingClientRect();
+    return rect.width>0||rect.height>0?node:null;
+  };
   const moveTour=delta=>{
     if(!tour)return;
     const targetIndex=Math.min(tourSteps.length-1,Math.max(0,tourIndex+delta));
@@ -1328,7 +1334,7 @@
     if(!tour||!tourCard||!tourSpot)return;
     const step=tourSteps[tourIndex];
     if(!step)return;
-    const target=doc.querySelector(step.selector);
+    const target=tourTargetFor(step);
     if(!target)return;
     const rect=target.getBoundingClientRect(),pad=8;
     tourSpot.style.left=Math.max(6,rect.left-pad)+"px";
@@ -1359,7 +1365,7 @@
   const paintTour=()=>{
     const step=tourSteps[tourIndex];
     if(!step||!tourCard)return;
-    const target=doc.querySelector(step.selector);
+    const target=tourTargetFor(step);
     if(!target){tourIndex++;if(tourIndex>=tourSteps.length){closeTour();return;}paintTour();return;}
     if(tourTarget&&tourTarget!==target)tourTarget.classList.remove("xp-tour-target");
     tourTarget=target;target.classList.add("xp-tour-target");
@@ -1379,10 +1385,21 @@
     try{next.focus?.();}catch{}
   };
   const openTour=()=>{
-    tourSteps=tourStepList().filter(step=>doc.querySelector(step.selector));
-    if(!tourSteps.length)return;
-    try{tourReturnFocus=doc.activeElement||null;}catch{tourReturnFocus=null;}
-    buildTour();tourIndex=0;paintTour();
+    const start=()=>{
+      tourSteps=tourStepList().filter(step=>tourTargetFor(step));
+      if(!tourSteps.length)return;
+      try{tourReturnFocus=doc.activeElement||null;}catch{tourReturnFocus=null;}
+      buildTour();tourIndex=0;paintTour();
+    };
+    const home=doc.querySelector('[data-view="home"]');
+    if(home&&home.hidden){
+      try{doc.dispatchEvent(new CustomEvent("jahesh-open-designed-page",{detail:{key:"home"}}));}catch{}
+      let tries=0;
+      const wait=()=>{const node=doc.querySelector('[data-view="home"]');if(node&&node.hidden&&tries++<20){setTimeout(wait,50);return;}start();};
+      setTimeout(wait,50);
+      return;
+    }
+    start();
   };
 
   /* ---------- نوار پیشرفت، دکمه‌های شناور ---------- */
