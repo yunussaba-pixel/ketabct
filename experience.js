@@ -1287,7 +1287,7 @@
   const closePalette=()=>{try{if(typeof palette?.close==="function")palette.close();else palette?.removeAttribute?.("open");}catch{}};
 
   /* ---------- تور آشنایی ---------- */
-  let tour=null,tourIndex=0,tourSteps=[],tourCard=null,tourSpot=null,tourTarget=null;
+  let tour=null,tourIndex=0,tourSteps=[],tourCard=null,tourSpot=null,tourTarget=null,tourReturnFocus=null;
   const tourStepList=()=>[
     {selector:".showcase-hero",title:"خانهٔ جهش",text:"اینجا خلاصهٔ امروز، ساعت و میان‌برهای سریع را می‌بینی."},
     {selector:".service-grid",title:"همهٔ خدمات",text:"روی ستارهٔ هر کارت بزن تا جزو نشان‌شده‌هایت شود و همیشه دم دست باشد."},
@@ -1300,6 +1300,7 @@
     tour.setAttribute("role","dialog");tour.setAttribute("aria-modal","true");tour.setAttribute("aria-label","تور آشنایی جهش");
     tourSpot=el("div","xp-tour-spot");tourSpot.setAttribute("aria-hidden","true");
     tourCard=el("div","xp-tour-card");
+    tourCard.setAttribute("aria-live","polite");
     tour.append(tourSpot,tourCard);
     doc.body.append(tour);
     return tour;
@@ -1311,6 +1312,15 @@
     try{if(typeof tour.remove==="function")tour.remove();else tour.parentNode?.removeChild?.(tour);}catch{}
     tour=null;tourCard=null;tourSpot=null;
     storage.write(TOUR_KEY,true);
+    const back=tourReturnFocus;tourReturnFocus=null;
+    try{if(back&&back.isConnected!==false&&typeof back.focus==="function")back.focus();}catch{}
+  };
+  const tourButtons=()=>tourCard?Array.from(tourCard.querySelectorAll("button")):[];
+  const moveTour=delta=>{
+    if(!tour)return;
+    const targetIndex=Math.min(tourSteps.length-1,Math.max(0,tourIndex+delta));
+    if(targetIndex===tourIndex)return;
+    tourIndex=targetIndex;paintTour();
   };
   const placeTour=()=>{
     if(!tour||!tourCard||!tourSpot)return;
@@ -1364,10 +1374,12 @@
     tourCard.append(title,text,foot);
     revealTourTarget(target);
     placeTour();
+    try{next.focus?.();}catch{}
   };
   const openTour=()=>{
     tourSteps=tourStepList().filter(step=>doc.querySelector(step.selector));
     if(!tourSteps.length)return;
+    try{tourReturnFocus=doc.activeElement||null;}catch{tourReturnFocus=null;}
     buildTour();tourIndex=0;paintTour();
   };
 
@@ -1402,6 +1414,19 @@
   updateScroll();
   doc.addEventListener("keydown",event=>{
     const key=String(event.key||"").toLowerCase();
+    if(tour){
+      if(key==="escape"){event.preventDefault();closeTour();return;}
+      if(key==="arrowleft"){event.preventDefault();moveTour(1);return;}
+      if(key==="arrowright"){event.preventDefault();moveTour(-1);return;}
+      if(key==="tab"){
+        const buttons=tourButtons();
+        if(buttons.length){
+          const first=buttons[0],last=buttons[buttons.length-1],active=doc.activeElement;
+          if(event.shiftKey&&(active===first||!buttons.includes(active))){event.preventDefault();last.focus();return;}
+          if(!event.shiftKey&&(active===last||!buttons.includes(active))){event.preventDefault();first.focus();return;}
+        }
+      }
+    }
     if((event.ctrlKey||event.metaKey)&&key==="k"){
       event.preventDefault();
       if(palette&&palette.open)closePalette();else openPalette();
