@@ -836,15 +836,31 @@ html.xp-offline .topbar{box-shadow:inset 0 -2px 0 #c2410c33;flex-wrap:wrap;row-g
   padding:20px;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
   background:radial-gradient(ellipse at 96% 0%,color-mix(in srgb,var(--public-accent) 15%,transparent),transparent 62%),var(--public-soft,#fff);
   box-shadow:0 30px 90px #12333340}
+.xp-welcome-hero{position:relative;overflow:hidden;isolation:isolate;margin:-20px -20px 0;padding:16px 20px 20px;
+  border-radius:24px 24px 0 0;color:#fff8f2;
+  background:radial-gradient(ellipse at 10% 12%,var(--theme-hero-a,#814044),transparent 62%),
+    linear-gradient(145deg,var(--theme-hero-b,#2b1421),var(--theme-hero-c,#3d1e2e))}
 .xp-welcome-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.xp-welcome-badge{font-size:calc(11px * var(--font-scale,1));font-weight:800;color:var(--public-accent);
-  background:color-mix(in srgb,var(--public-accent) 12%,transparent);border-radius:20px;padding:4px 12px}
-.xp-welcome-skip{border:1px solid var(--public-line);background:transparent;color:var(--public-muted);border-radius:14px;
+.xp-welcome-badge{font-size:calc(11px * var(--font-scale,1));font-weight:800;color:#ffdf9d;
+  background:#ffffff1f;border:1px solid #ffffff33;border-radius:20px;padding:4px 12px}
+.xp-welcome-skip{border:1px solid #ffffff55;background:#ffffff14;color:#fff8f2;border-radius:14px;
   padding:8px 12px;min-height:40px;font-size:calc(11px * var(--font-scale,1));font-weight:700}
-.xp-welcome-art{display:grid;place-items:center;color:var(--public-accent)}
-.xp-welcome-art svg{width:74px;height:74px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.xp-welcome-title{margin:0;font-size:calc(19px * var(--font-scale,1));font-weight:900;line-height:1.8;text-wrap:balance}
-.xp-welcome-body{margin:0;color:var(--public-muted);font-size:calc(12.5px * var(--font-scale,1));line-height:2;text-wrap:pretty}
+.xp-welcome-art{position:absolute;z-index:-1;inset-inline-end:6px;top:2px;width:40%;aspect-ratio:1;
+  color:#ffdc9d;opacity:.36;pointer-events:none}
+.xp-welcome-art svg{position:absolute;width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;animation:xp-float 7s ease-in-out infinite}
+.xp-welcome-art svg:nth-child(1){inset-inline-start:0;top:0;transform:rotate(12deg)}
+.xp-welcome-art svg:nth-child(2){inset-inline-end:0;top:34%;transform:rotate(-14deg);animation-delay:-2.3s}
+.xp-welcome-art svg:nth-child(3){inset-inline-start:6%;bottom:-4%;transform:rotate(8deg);animation-delay:-4.6s}
+.xp-welcome-title{margin:10px 0 0;font-size:calc(19px * var(--font-scale,1));font-weight:900;line-height:1.8;text-wrap:balance}
+.xp-welcome-body{margin:0;color:#f7e5e9;font-size:calc(12.5px * var(--font-scale,1));line-height:2;text-wrap:pretty}
+.xp-welcome-bar{height:5px;margin:0 -20px;overflow:hidden;
+  background:color-mix(in srgb,var(--public-ink) 10%,transparent)}
+.xp-welcome-bar-fill{display:block;height:100%;width:20%;border-radius:0 6px 6px 0;
+  background:linear-gradient(90deg,var(--public-accent),var(--theme-gold,#e7b85f));
+  transition:width .28s cubic-bezier(.2,.7,.2,1)}
+.xp-welcome-count{margin:0;text-align:center;font-weight:800;
+  font-size:calc(10.5px * var(--font-scale,1));color:var(--public-muted)}
 .xp-welcome-points{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 0;padding:0}
 .xp-welcome-point{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;
   border:1px solid var(--public-line);border-radius:16px;padding:9px 11px;
@@ -853,13 +869,29 @@ html.xp-offline .topbar{box-shadow:inset 0 -2px 0 #c2410c33;flex-wrap:wrap;row-g
 .xp-welcome-point small{grid-column:2;font-size:calc(10.5px * var(--font-scale,1));color:var(--public-muted);line-height:1.9}
 .xp-welcome-icon{grid-row:span 2;display:grid;place-items:center;color:var(--public-accent)}
 .xp-welcome-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.xp-welcome-steps{margin:4px 0 0;padding-inline-start:20px;display:grid;gap:8px;color:var(--public-ink);
+.xp-welcome-steps{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px;color:var(--public-ink);
   font-size:calc(12.5px * var(--font-scale,1));line-height:2}
+.xp-welcome-step{position:relative;padding:11px 14px;padding-inline-start:48px;border-radius:16px;
+  border:1px solid var(--public-line);background:var(--public-soft,#fff)}
+.xp-welcome-step::before{content:attr(data-order);position:absolute;inset-inline-start:12px;top:12px;
+  width:26px;height:26px;display:grid;place-items:center;border-radius:50%;
+  background:var(--public-accent);color:#fff;font-weight:900;
+  font-size:calc(12px * var(--font-scale,1))}
 .xp-welcome-dots{display:flex;justify-content:center;gap:8px;margin-top:2px}
 .xp-welcome-dot{width:34px;height:8px;padding:0;border:0;border-radius:10px;background:color-mix(in srgb,var(--public-ink) 14%,transparent)}
 .xp-welcome-dot[aria-current="step"]{background:var(--public-accent)}
 .xp-welcome-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .xp-welcome-tour{background:transparent;border:1px dashed var(--public-line);color:var(--public-muted)}
+@keyframes xp-welcome-rise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes xp-welcome-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .xp-welcome-point,.xp-welcome-step{animation:xp-welcome-rise .34s cubic-bezier(.2,.7,.2,1) both}
+  .xp-welcome-point:nth-child(2),.xp-welcome-step:nth-child(2){animation-delay:.05s}
+  .xp-welcome-point:nth-child(3),.xp-welcome-step:nth-child(3){animation-delay:.1s}
+  .xp-welcome-point:nth-child(4){animation-delay:.15s}
+  .xp-welcome-card.is-swap .xp-welcome-title,
+  .xp-welcome-card.is-swap .xp-welcome-body{animation:xp-welcome-in .3s cubic-bezier(.2,.7,.2,1) both}
+}
 .xp-welcome-open{font-weight:800}
 /* پیوند «راهنمای کامل» در خانه؛ هدف لمسی درست برای لنگر */
 .guide-entry{display:inline-block;padding:11px 0;min-height:44px;border:0;background:none;
@@ -876,6 +908,12 @@ html.xp-offline .topbar{box-shadow:inset 0 -2px 0 #c2410c33;flex-wrap:wrap;row-g
   }
 }
 @media (forced-colors: active){
-  .xp-welcome-card{border:1px solid CanvasText;background:Canvas}
+  .xp-welcome-card{border:1px solid CanvasText;background:Canvas;color:CanvasText}
+  .xp-welcome-hero{background:Canvas;color:CanvasText;border-bottom:1px solid CanvasText}
+  .xp-welcome-badge,.xp-welcome-skip{background:Canvas;color:CanvasText;border:1px solid CanvasText}
+  .xp-welcome-body{color:CanvasText}
+  .xp-welcome-art{display:none}
+  .xp-welcome-bar{border:1px solid CanvasText}
+  .xp-welcome-bar-fill{background:Highlight}
   .xp-welcome-dot{border:1px solid CanvasText}
 }

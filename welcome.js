@@ -72,8 +72,11 @@
   const forced = () => param("welcome") === "1";
   const targeted = () => Boolean(param("show") || param("tournament"));
 
-  let dialog = null, badgeNode = null, titleNode = null, bodyNode = null, pointsHost = null,
-      stepsHost = null, dotHost = null, prevButton = null, nextButton = null, index = 0;
+  let dialog = null, cardNode = null, badgeNode = null, titleNode = null, bodyNode = null,
+      pointsHost = null, stepsHost = null, dotHost = null, prevButton = null, nextButton = null,
+      barNode = null, countNode = null, index = 0;
+
+  const faDigits = value => String(value).replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[digit]);
 
   const element = (tag, className, text) => {
     const node = doc.createElement(tag);
@@ -97,7 +100,8 @@
     dialog = doc.createElement("dialog");
     dialog.className = "xp-welcome";
     dialog.setAttribute("aria-labelledby", "xp-welcome-title");
-    const card = element("div", "xp-welcome-card");
+    cardNode = element("div", "xp-welcome-card");
+    const hero = element("div", "xp-welcome-hero");
     const head = element("div", "xp-welcome-head");
     badgeNode = element("span", "xp-welcome-badge");
     const skip = element("button", "xp-welcome-skip", "رد کردن");
@@ -107,10 +111,18 @@
     head.append(badgeNode, skip);
     const art = element("div", "xp-welcome-art");
     art.setAttribute("aria-hidden", "true");
-    art.innerHTML = '<svg viewBox="0 0 64 64"><use href="#star"/></svg>';
+    art.innerHTML = '<svg viewBox="0 0 64 64"><use href="#book"/></svg>' +
+      '<svg viewBox="0 0 64 64"><use href="#game"/></svg>' +
+      '<svg viewBox="0 0 64 64"><use href="#film"/></svg>';
     titleNode = element("h2", "xp-welcome-title");
     titleNode.id = "xp-welcome-title";
     bodyNode = element("p", "xp-welcome-body");
+    hero.append(head, art, titleNode, bodyNode);
+    const bar = element("div", "xp-welcome-bar");
+    bar.setAttribute("aria-hidden", "true");
+    barNode = element("span", "xp-welcome-bar-fill");
+    bar.append(barNode);
+    countNode = element("p", "xp-welcome-count");
     pointsHost = element("ul", "xp-welcome-points");
     stepsHost = element("ol", "xp-welcome-steps");
     dotHost = element("div", "xp-welcome-dots");
@@ -130,8 +142,8 @@
     tourButton.type = "button";
     tourButton.addEventListener("click", () => { close(); try { window.JaheshExperience?.openTour?.(); } catch {} });
     actions.append(prevButton, nextButton);
-    card.append(head, art, titleNode, bodyNode, pointsHost, stepsHost, dotHost, actions, tourButton);
-    dialog.append(card);
+    cardNode.append(hero, bar, countNode, pointsHost, stepsHost, dotHost, actions, tourButton);
+    dialog.append(cardNode);
     dialog.addEventListener("click", event => { if (event.target === dialog) close(); });
     dialog.addEventListener("cancel", () => remember());
     dialog.addEventListener("keydown", event => {
@@ -146,6 +158,8 @@
     if (badgeNode) badgeNode.textContent = step.badge;
     if (titleNode) titleNode.textContent = step.title;
     if (bodyNode) bodyNode.textContent = step.body;
+    if (countNode) countNode.textContent = "قدم " + faDigits(index + 1) + " از " + faDigits(STEPS.length);
+    if (barNode && barNode.style) barNode.style.width = Math.round(((index + 1) / STEPS.length) * 100) + "%";
     if (pointsHost) {
       pointsHost.replaceChildren();
       for (const point of step.points || []) {
@@ -183,6 +197,11 @@
     if (next === index) return;
     index = next;
     render();
+    if (cardNode) {
+      cardNode.className = "xp-welcome-card";
+      try { void cardNode.offsetWidth; } catch {}
+      cardNode.className = "xp-welcome-card is-swap";
+    }
     try { nextButton?.focus?.(); } catch {}
   };
   const open = options => {
@@ -191,6 +210,7 @@
     build();
     index = 0;
     render();
+    if (cardNode) cardNode.className = "xp-welcome-card";
     try {
       if (typeof dialog.showModal === "function") dialog.showModal();
       else dialog.setAttribute("open", "");
