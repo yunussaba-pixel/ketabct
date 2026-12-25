@@ -1,0 +1,68 @@
+/* --- صفحهٔ راهنمای جهش: خدمات، آموزش و قواعد (۲۰۲۶-۱۲-۲۵) ---
+   این صفحه فقط از کلاس‌های موجود سایت (tile، service-row، channel-card و…) استفاده می‌کند
+   و این فایل تنها چیزهای مخصوص «راهنما» را اضافه می‌کند. */
+
+/* پیوندهایی که کلاس دکمه‌ای گرفته‌اند (قواعد دکمه‌ها برای button نوشته شده بود) */
+a.primary,a.secondary{display:grid;place-items:center;text-align:center;text-decoration:none}
+
+/* فهرست بالای صفحه */
+.guide-toc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:2px 0 8px;padding:0}
+.guide-toc a{display:inline-grid;place-items:center;min-height:42px;padding:8px 14px;border-radius:16px;
+  border:1px solid var(--public-line,var(--line));
+  background:color-mix(in srgb,var(--public-accent,var(--accent)) 8%,transparent);
+  color:var(--public-accent,var(--accent));font-size:calc(11.5px * var(--font-scale,1));font-weight:800;
+  text-decoration:none}
+.guide-toc a:hover{background:color-mix(in srgb,var(--public-accent,var(--accent)) 16%,transparent)}
+
+/* بخش‌ها */
+.guide-section{margin:0 0 8px}
+.guide-section h2{margin:0;font-size:calc(19px * var(--font-scale,1));font-weight:900;line-height:1.8}
+.guide-section>.page-heading{padding:22px 0 14px}
+.guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.guide-grid .tile{min-height:0}
+
+/* سه قدم */
+.guide-steps{counter-reset:guide-step;list-style:none;display:grid;gap:10px;margin:0;padding:0}
+.guide-steps li{counter-increment:guide-step;position:relative;border:1px solid var(--public-line,var(--line));
+  border-radius:18px;padding:14px 16px;padding-inline-start:56px;background:var(--public-soft,#fff);
+  font-size:calc(12.5px * var(--font-scale,1));line-height:2}
+.guide-steps li::before{content:counter(guide-step);position:absolute;inset-inline-start:16px;top:16px;
+  width:26px;height:26px;display:grid;place-items:center;border-radius:50%;
+  background:var(--public-accent,var(--accent));color:#fff;
+  font-size:calc(12px * var(--font-scale,1));font-weight:900}
+
+/* حساب من */
+.guide-list{display:grid;gap:10px}
+.guide-list .service-row{border-radius:18px}
+
+/* قواعد کوتاه */
+.guide-rules{display:grid;gap:8px;margin:0;padding-inline-start:20px;line-height:2;
+  font-size:calc(12px * var(--font-scale,1));color:var(--public-muted,var(--muted))}
+.guide-rules li::marker{color:var(--public-accent,var(--accent))}
+
+/* پرسش‌های پرتکرار */
+.guide-faq{display:grid;gap:8px}
+.guide-faq details{border:1px solid var(--public-line,var(--line));border-radius:16px;
+  background:var(--public-soft,#fff);padding:0 14px}
+.guide-faq summary{display:flex;align-items:center;min-height:46px;padding:11px 0;cursor:pointer;
+  font-weight:800;font-size:calc(12.5px * var(--font-scale,1))}
+.guide-faq summary::marker{color:var(--public-accent,var(--accent))}
+.guide-faq p{margin:0 0 14px;font-size:calc(12px * var(--font-scale,1));line-height:2}
+
+/* فراخوان و پانویس */
+.guide-cta{display:grid;gap:8px;margin:20px 0 0}
+.guide-foot{margin:22px 0 34px}
+.guide-meta{margin:10px 0 0;text-align:center;
+  font-size:calc(10.5px * var(--font-scale,1));color:var(--public-muted,var(--muted))}
+
+@media (max-width:420px){
+  .guide-grid{grid-template-columns:1fr}
+}
+@media (forced-colors: active){
+  .guide-toc a,.guide-steps li,.guide-faq details{border:1px solid CanvasText;background:Canvas}
+  .guide-steps li::before{background:Highlight;color:HighlightText}
+}
+@media print{
+  .guide-toc,.guide-cta,.channel-card{display:none!important}
+  .guide-faq details{break-inside:avoid}
+}

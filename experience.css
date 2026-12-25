@@ -861,6 +861,11 @@ html.xp-offline .topbar{box-shadow:inset 0 -2px 0 #c2410c33;flex-wrap:wrap;row-g
 .xp-welcome-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .xp-welcome-tour{background:transparent;border:1px dashed var(--public-line);color:var(--public-muted)}
 .xp-welcome-open{font-weight:800}
+/* پیوند «راهنمای کامل» در خانه؛ هدف لمسی درست برای لنگر */
+.guide-entry{display:inline-block;padding:11px 0;min-height:44px;border:0;background:none;
+  color:var(--public-accent,var(--accent));font-size:calc(12px * var(--font-scale,1));font-weight:800;
+  text-decoration:none}
+.guide-entry:hover{text-decoration:underline}
 @media (max-width:420px){
   .xp-welcome-points{grid-template-columns:1fr}
 }
