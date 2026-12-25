@@ -19,6 +19,26 @@
     });
   }
 
+  /* پیوند مستقیم به یک کارت: qr.html#qr-cinema */
+  const highlightFromHash = () => {
+    const raw = (location.hash || "").slice(1);
+    if (!raw) return;
+    let id = raw;
+    try { id = decodeURIComponent(raw); } catch {}
+    const target = document.getElementById(id);
+    if (!target || !target.classList || !target.classList.contains("qr-card")) return;
+    document.querySelectorAll(".qr-card.is-highlight")
+      .forEach(card => card.classList.remove("is-highlight"));
+    target.classList.add("is-highlight");
+    if (typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "center" });
+    }
+  };
+  highlightFromHash();
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("hashchange", highlightFromHash);
+  }
+
   document.querySelectorAll("[data-qr-print-card]").forEach(button => {
     button.addEventListener("click", () => {
       const card = button.closest(".qr-card");

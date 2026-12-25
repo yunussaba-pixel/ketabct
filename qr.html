@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="./themes.css?v=20261225-modern5">
   <link rel="stylesheet" href="./motion.css?v=20261211-motion2">
   <link rel="stylesheet" href="./experience.css?v=20261225-modern12">
-  <link rel="stylesheet" href="./qr.css?v=20261226-qr2">
+  <link rel="stylesheet" href="./qr.css?v=20261226-qr3">
 </head>
 <body>
 <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
@@ -67,7 +67,7 @@
     </section>
 
     <div class="qr-grid">
-      <article class="qr-card">
+      <article class="qr-card" id="qr-cinema">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#film"/></svg></span>
         <h2>سینما جهش</h2>
         <p>سانس، صندلی و بلیت</p>
@@ -75,7 +75,7 @@
         <code dir="ltr">connect.html?section=cinema</code>
         <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
       </article>
-      <article class="qr-card">
+      <article class="qr-card" id="qr-library">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#book"/></svg></span>
         <h2>کتابخانه</h2>
         <p>جست‌وجوی کتاب، امانت و تمدید</p>
@@ -83,7 +83,7 @@
         <code dir="ltr">connect.html?section=library</code>
         <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
       </article>
-      <article class="qr-card">
+      <article class="qr-card" id="qr-cafe">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#cafe"/></svg></span>
         <h2>کافه و دورهمی</h2>
         <p>منو، قیمت و رزرو فضا</p>
@@ -91,7 +91,7 @@
         <code dir="ltr">connect.html?section=cafe</code>
         <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
       </article>
-      <article class="qr-card">
+      <article class="qr-card" id="qr-games">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#game"/></svg></span>
         <h2>بازیکده و کنسول‌ها</h2>
         <p>رزرو دستگاه و میز</p>
@@ -99,7 +99,7 @@
         <code dir="ltr">connect.html?section=games</code>
         <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
       </article>
-      <article class="qr-card">
+      <article class="qr-card" id="qr-classes">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#class"/></svg></span>
         <h2>کلاس‌ها و کارگاه‌ها</h2>
         <p>ظرفیت، زمان و شهریه</p>
@@ -107,7 +107,7 @@
         <code dir="ltr">connect.html?section=classes</code>
         <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
       </article>
-      <article class="qr-card">
+      <article class="qr-card" id="qr-tournaments">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#star"/></svg></span>
         <h2>مسابقات بازیکده</h2>
         <p>ثبت‌نام، جدول و گزارش</p>
@@ -115,7 +115,7 @@
         <code dir="ltr">connect.html?section=tournaments</code>
         <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
       </article>
-      <article class="qr-card">
+      <article class="qr-card" id="qr-space">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#space"/></svg></span>
         <h2>میز مطالعه</h2>
         <p>ساعت آرام برای تمرکز</p>
@@ -123,7 +123,7 @@
         <code dir="ltr">connect.html?section=space</code>
         <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
       </article>
-      <article class="qr-card">
+      <article class="qr-card" id="qr-guide">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#message"/></svg></span>
         <h2>راهنمای کامل جهش</h2>
         <p>خدمات، آموزش و پرسش‌های پرتکرار</p>
@@ -131,7 +131,7 @@
         <code dir="ltr">guide.html</code>
         <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
       </article>
-      <article class="qr-card">
+      <article class="qr-card" id="qr-tour">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#home"/></svg></span>
         <h2>تور سریع جهش</h2>
         <p>آشنایی شش‌قدمی با امکانات</p>
@@ -144,6 +144,6 @@
     <p class="qr-note">اگر نشانی سایت عوض شد، این فایل‌ها را با <code dir="ltr">tools/build_section_qr.py</code> دوباره بساز. برنامه، قیمت و ظرفیت هر بخش را پیش از رزرو در خود جهش ببین.</p>
   </main>
 </div>
-<script src="./qr.js?v=20261226-qr2" defer></script>
+<script src="./qr.js?v=20261226-qr3" defer></script>
 </body>
 </html>

@@ -170,6 +170,12 @@ a.tile{display:block;text-decoration:none}
 .guide-qr-more{justify-self:start;font-size:calc(11.5px * var(--font-scale,1));font-weight:800;
   color:var(--public-accent,var(--accent));text-decoration:none}
 .guide-qr-more:focus-visible{outline:3px solid var(--public-accent,var(--accent));outline-offset:3px}
+.guide-qr-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.guide-qr-links a{display:inline-grid;place-items:center;min-height:40px;padding:6px 12px;
+  border:1px solid var(--public-line,var(--line));border-radius:999px;
+  font-size:calc(11.5px * var(--font-scale,1));font-weight:800;
+  color:var(--public-accent,var(--accent));text-decoration:none}
+.guide-qr-links a:focus-visible{outline:3px solid var(--public-accent,var(--accent));outline-offset:3px}
 
 /* برگهٔ چاپی یک‌صفحه‌ای برای دیوار */
 .guide-print-sheet{display:none}
