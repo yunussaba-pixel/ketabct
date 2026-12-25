@@ -53,4 +53,42 @@
       cleanupTimer = setTimeout(clearSingle, 30000);
     });
   });
+
+  /* کپی نشانی مطلق هر بخش برای فرستادن در پیام یا کانال */
+  const status = document.getElementById("qr-status");
+  const flashStatus = message => { if (status) status.textContent = message; };
+
+  const copyText = async text => {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try { await navigator.clipboard.writeText(text); return true; } catch {}
+    }
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = typeof document.execCommand === "function" && document.execCommand("copy");
+      document.body.removeChild(area);
+      return !!ok;
+    } catch { return false; }
+  };
+
+  document.querySelectorAll("[data-qr-copy-link]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const card = button.closest(".qr-card");
+      const code = card && card.querySelector("code");
+      const raw = code ? (code.textContent || "").trim() : "";
+      if (!raw) return;
+      let url = raw;
+      try { url = new URL(raw, location.href).href; } catch {}
+      const ok = await copyText(url);
+      if (!button.dataset.label) button.dataset.label = button.textContent;
+      button.textContent = ok ? "کپی شد ✓" : "کپی ناموفق";
+      flashStatus(ok ? "نشانی این بخش کپی شد؛ برای عضو بفرست." : "کپی نشد؛ نشانی را دستی بردار: " + url);
+      setTimeout(() => { button.textContent = button.dataset.label; }, 2200);
+    });
+  });
 })();
