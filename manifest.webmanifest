@@ -15,7 +15,8 @@
   "shortcuts": [
     {"name": "رزرو سینما", "short_name": "سینما", "url": "./connect.html?section=cinema", "icons": [{"src": "./icon-192.png", "sizes": "192x192"}]},
     {"name": "جست‌وجوی کتاب", "short_name": "کتابخانه", "url": "./connect.html?section=library", "icons": [{"src": "./icon-192.png", "sizes": "192x192"}]},
-    {"name": "مسابقات بازیکده", "short_name": "مسابقات", "url": "./connect.html?section=tournaments", "icons": [{"src": "./icon-192.png", "sizes": "192x192"}]}
+    {"name": "مسابقات بازیکده", "short_name": "مسابقات", "url": "./connect.html?section=tournaments", "icons": [{"src": "./icon-192.png", "sizes": "192x192"}]},
+    {"name": "QR بخش‌ها برای چاپ", "short_name": "QR", "url": "./qr.html", "icons": [{"src": "./icon-192.png", "sizes": "192x192"}]}
   ],
   "icons": [
     {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},

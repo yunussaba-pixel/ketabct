@@ -20,6 +20,11 @@
   border:1px solid var(--public-line,var(--line));background:#fff}
 .qr-card code{font-size:calc(10.5px * var(--font-scale,1));color:var(--public-muted,var(--muted));
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;unicode-bidi:isolate}
+.qr-card-print{display:inline-grid;place-items:center;min-height:40px;margin-top:4px;padding:7px 14px;
+  border:1px solid var(--public-line,var(--line));border-radius:12px;background:var(--public-soft,#fff);
+  color:var(--public-accent,var(--accent));font-size:calc(11.5px * var(--font-scale,1));font-weight:800;
+  cursor:pointer}
+.qr-card-print:focus-visible{outline:3px solid var(--public-accent,var(--accent));outline-offset:2px}
 .qr-note{margin:14px 0 30px;font-size:calc(11px * var(--font-scale,1));line-height:1.9;
   color:var(--public-muted,var(--muted));text-align:center}
 .qr-note code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
@@ -33,10 +38,21 @@
 
 @media print{
   @page{margin:10mm}
-  .skip-link,.topbar,.qr-hero .showcase-actions,.qr-note{display:none!important}
+  .skip-link,.topbar,.qr-hero .showcase-actions,.qr-note,.qr-card-print{display:none!important}
   .qr-hero{background:#fff!important;color:#111!important;box-shadow:none!important;
     animation:none!important;padding:0 0 4mm}
   .qr-hero span,.qr-hero h1,.qr-hero p{color:#111!important}
   .qr-grid{grid-template-columns:repeat(3,1fr);gap:6mm}
   .qr-card{break-inside:avoid;box-shadow:none;background:#fff}
+
+  /* چاپ تک‌کارتی: فقط همان QR روی برگه می‌آید */
+  html.qr-single-mode .qr-hero{display:none!important}
+  html.qr-single-mode .qr-grid{grid-template-columns:1fr;justify-items:center}
+  html.qr-single-mode .qr-card:not(.is-print-target){display:none!important}
+  html.qr-single-mode .qr-card.is-print-target{width:min(100%,170mm);padding:12mm;border:0;
+    background:#fff;gap:6mm}
+  html.qr-single-mode .qr-card.is-print-target h2{font-size:22pt}
+  html.qr-single-mode .qr-card.is-print-target p{font-size:13pt}
+  html.qr-single-mode .qr-card.is-print-target img{width:100mm;height:100mm}
+  html.qr-single-mode .qr-card.is-print-target code{font-size:12pt}
 }

@@ -1,5 +1,5 @@
-const CACHE = "jahesh-public-v14";
-const SHELL = ["./connect.html", "./manifest.webmanifest", "./icon-32.png",
+const CACHE = "jahesh-public-v15";
+const SHELL = ["./connect.html", "./guide.html", "./qr.html", "./manifest.webmanifest", "./icon-32.png",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 const BYPASS = ["/api/", "/web/", "/library/", "/reservations/", "/notifications", "/reminders"];
 
