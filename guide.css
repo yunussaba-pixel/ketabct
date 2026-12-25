@@ -1,53 +1,143 @@
-/* --- صفحهٔ راهنمای جهش: خدمات، آموزش و قواعد (۲۰۲۶-۱۲-۲۵) ---
-   این صفحه فقط از کلاس‌های موجود سایت (tile، service-row، channel-card و…) استفاده می‌کند
-   و این فایل تنها چیزهای مخصوص «راهنما» را اضافه می‌کند. */
+/* --- صفحهٔ راهنمای جهش: معرفی خدمات و آموزش (۲۰۲۶-۱۲-۲۵، نسخهٔ ۲) ---
+   روی همان زبان طراحی سایت سوار است: showcase-hero، tile، service-row، feature،
+   channel-card و انیمیشن‌های motion.css. این فایل فقط چیزهای مخصوص «راهنما» را اضافه می‌کند. */
 
 /* پیوندهایی که کلاس دکمه‌ای گرفته‌اند (قواعد دکمه‌ها برای button نوشته شده بود) */
 a.primary,a.secondary{display:grid;place-items:center;text-align:center;text-decoration:none}
+a.tile{display:block;text-decoration:none}
+
+/* نوار پیشرفت خواندن زیر نوار بالا */
+.guide-progress{position:sticky;top:0;z-index:6;height:4px;
+  background:color-mix(in srgb,var(--public-accent,var(--accent)) 12%,transparent)}
+.guide-progress span{display:block;height:100%;width:0;
+  background:linear-gradient(90deg,var(--public-accent,var(--accent)),var(--theme-gold,#e7b85f));
+  transition:width .12s linear}
+
+/* هیرو: همان showcase-hero سایت، با دکمه‌های پیوندی */
+.guide-hero{margin-top:14px}
+.guide-hero .showcase-actions a{display:inline-grid;place-items:center;min-height:44px;padding:8px 16px;
+  border:1px solid #fff8f277;border-radius:12px;color:#fff8f2;font-weight:800;
+  font-size:calc(12px * var(--font-scale,1));text-decoration:none}
+.guide-hero .showcase-actions a:first-child{border-color:var(--theme-gold,#ffdf9d);
+  background:var(--theme-gold,#ffdf9d);color:var(--theme-hero-b,#301522)}
+.guide-hero .showcase-actions a:focus-visible{outline:3px solid #ffdf9d;outline-offset:3px}
+
+/* آمار کوتاه «جهش در یک نگاه» */
+.guide-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+  list-style:none;margin:14px 0 10px;padding:0}
+.guide-facts li{display:grid;justify-items:center;gap:1px;text-align:center;padding:12px 6px;
+  border:1px solid var(--public-line,var(--line));border-radius:18px;
+  background:linear-gradient(165deg,var(--public-soft,#fff),var(--theme-surface-2,#fff))}
+.guide-facts strong{font-size:calc(20px * var(--font-scale,1));font-weight:900;line-height:1.25;
+  color:var(--public-accent,var(--accent))}
+.guide-facts span{font-size:calc(9.5px * var(--font-scale,1));line-height:1.7;
+  color:var(--public-muted,var(--muted))}
 
 /* فهرست بالای صفحه */
-.guide-toc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:2px 0 8px;padding:0}
+.guide-toc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:2px 0 10px;padding:0}
 .guide-toc a{display:inline-grid;place-items:center;min-height:42px;padding:8px 14px;border-radius:16px;
   border:1px solid var(--public-line,var(--line));
   background:color-mix(in srgb,var(--public-accent,var(--accent)) 8%,transparent);
   color:var(--public-accent,var(--accent));font-size:calc(11.5px * var(--font-scale,1));font-weight:800;
-  text-decoration:none}
-.guide-toc a:hover{background:color-mix(in srgb,var(--public-accent,var(--accent)) 16%,transparent)}
+  text-decoration:none;transition:background-color .2s ease,transform .2s ease}
+.guide-toc a:hover{background:color-mix(in srgb,var(--public-accent,var(--accent)) 16%,transparent);
+  transform:translateY(-2px)}
 
 /* بخش‌ها */
-.guide-section{margin:0 0 8px}
+.guide-section{margin:0 0 6px}
 .guide-section h2{margin:0;font-size:calc(19px * var(--font-scale,1));font-weight:900;line-height:1.8}
 .guide-section>.page-heading{padding:22px 0 14px}
+.guide-lead{margin:12px 0 0;font-size:calc(12.5px * var(--font-scale,1));line-height:2.05;
+  color:var(--public-muted,var(--muted))}
 .guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .guide-grid .tile{min-height:0}
 
-/* سه قدم */
-.guide-steps{counter-reset:guide-step;list-style:none;display:grid;gap:10px;margin:0;padding:0}
-.guide-steps li{counter-increment:guide-step;position:relative;border:1px solid var(--public-line,var(--line));
-  border-radius:18px;padding:14px 16px;padding-inline-start:56px;background:var(--public-soft,#fff);
-  font-size:calc(12.5px * var(--font-scale,1));line-height:2}
-.guide-steps li::before{content:counter(guide-step);position:absolute;inset-inline-start:16px;top:16px;
-  width:26px;height:26px;display:grid;place-items:center;border-radius:50%;
-  background:var(--public-accent,var(--accent));color:#fff;
-  font-size:calc(12px * var(--font-scale,1));font-weight:900}
+/* آموزش گام‌به‌گام: نوار کارتی افقی با چسبیدن ملایم */
+.guide-tour{position:relative}
+.guide-tour-track{display:flex;gap:10px;list-style:none;margin:0;padding:2px 2px 10px;
+  overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch}
+.guide-tour-track::-webkit-scrollbar{display:none}
+.guide-tour-card{position:relative;flex:0 0 84%;scroll-snap-align:center;
+  display:grid;gap:6px;padding:18px 16px 16px;border-radius:22px;
+  border:1px solid var(--public-line,var(--line));
+  background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--public-accent,var(--accent)) 12%,transparent),transparent 60%),var(--theme-surface-2,#fff);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--theme-deep,#160b11) 10%,transparent)}
+.guide-tour-num{position:absolute;inset-inline-end:14px;top:12px;
+  font-size:calc(34px * var(--font-scale,1));font-weight:900;line-height:1;
+  color:color-mix(in srgb,var(--public-accent,var(--accent)) 22%,transparent)}
+.guide-tour-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:16px;
+  color:var(--public-accent,var(--accent));
+  background:color-mix(in srgb,var(--public-accent,var(--accent)) 12%,transparent)}
+.guide-tour-icon svg{width:26px;height:26px}
+.guide-tour-card h3{margin:2px 0 0;font-size:calc(15px * var(--font-scale,1));font-weight:900}
+.guide-tour-card p{margin:0;font-size:calc(12px * var(--font-scale,1));line-height:2;
+  color:var(--public-muted,var(--muted))}
+.guide-tour-tip{margin-top:4px!important;padding:8px 10px;border-radius:12px;
+  border:1px dashed var(--public-line,var(--line));
+  background:color-mix(in srgb,var(--public-accent,var(--accent)) 6%,transparent);
+  color:var(--public-ink,var(--ink))!important;font-size:calc(11px * var(--font-scale,1))!important}
+.guide-tour-controls{display:none;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.guide-tour.is-enhanced .guide-tour-controls{display:flex}
+.guide-tour-controls button{min-height:44px;padding:8px 14px;border-radius:14px;
+  border:1px solid var(--public-line,var(--line));background:var(--public-soft,#fff);
+  color:var(--public-accent,var(--accent));font-weight:800;
+  font-size:calc(11.5px * var(--font-scale,1))}
+.guide-tour-controls button:disabled{opacity:.45}
+.guide-tour-dots{display:flex;gap:6px}
+.guide-tour-dot{width:26px;height:8px;padding:0;border:0;border-radius:9px;
+  background:color-mix(in srgb,var(--public-ink,var(--ink)) 16%,transparent);cursor:pointer}
+.guide-tour-dot[aria-current="true"]{background:var(--public-accent,var(--accent))}
+
+/* چک‌لیست شروع */
+.guide-check{list-style:none;display:grid;gap:8px;margin:0;padding:0}
+.guide-check label{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 14px;
+  border:1px solid var(--public-line,var(--line));border-radius:16px;
+  background:var(--public-soft,#fff);cursor:pointer;
+  font-size:calc(12px * var(--font-scale,1));line-height:1.9}
+.guide-check input{width:22px;height:22px;flex-shrink:0;
+  accent-color:var(--public-accent,var(--accent))}
+.guide-check input:checked + span{text-decoration:line-through;
+  color:var(--public-muted,var(--muted))}
+.guide-check-note{margin:10px 0 0;min-height:20px;text-align:center;
+  font-size:calc(11px * var(--font-scale,1));font-weight:700;
+  color:var(--public-accent,var(--accent))}
 
 /* حساب من */
 .guide-list{display:grid;gap:10px}
 .guide-list .service-row{border-radius:18px}
 
 /* قواعد کوتاه */
-.guide-rules{display:grid;gap:8px;margin:0;padding-inline-start:20px;line-height:2;
-  font-size:calc(12px * var(--font-scale,1));color:var(--public-muted,var(--muted))}
-.guide-rules li::marker{color:var(--public-accent,var(--accent))}
+.guide-rules{list-style:none;display:grid;gap:8px;margin:0;padding:0}
+.guide-rules li{position:relative;padding:12px 14px;padding-inline-start:46px;
+  border:1px solid var(--public-line,var(--line));border-radius:16px;
+  background:var(--public-soft,#fff);
+  font-size:calc(12px * var(--font-scale,1));line-height:2;
+  color:var(--public-ink,var(--ink))}
+.guide-rules li::before{content:"!";position:absolute;inset-inline-start:14px;top:14px;
+  width:24px;height:24px;display:grid;place-items:center;border-radius:50%;
+  background:color-mix(in srgb,var(--public-accent,var(--accent)) 16%,transparent);
+  color:var(--public-accent,var(--accent));font-weight:900;
+  font-size:calc(13px * var(--font-scale,1))}
 
 /* پرسش‌های پرتکرار */
 .guide-faq{display:grid;gap:8px}
 .guide-faq details{border:1px solid var(--public-line,var(--line));border-radius:16px;
-  background:var(--public-soft,#fff);padding:0 14px}
-.guide-faq summary{display:flex;align-items:center;min-height:46px;padding:11px 0;cursor:pointer;
+  background:var(--public-soft,#fff);padding:0 14px;
+  transition:border-color .2s ease,background-color .2s ease}
+.guide-faq details[open]{border-color:color-mix(in srgb,var(--public-accent,var(--accent)) 45%,var(--public-line,var(--line)));}
+.guide-faq summary{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:46px;padding:11px 0;cursor:pointer;list-style:none;
   font-weight:800;font-size:calc(12.5px * var(--font-scale,1))}
-.guide-faq summary::marker{color:var(--public-accent,var(--accent))}
-.guide-faq p{margin:0 0 14px;font-size:calc(12px * var(--font-scale,1));line-height:2}
+.guide-faq summary::-webkit-details-marker{display:none}
+.guide-faq summary::after{content:"+";flex-shrink:0;width:26px;height:26px;
+  display:grid;place-items:center;border-radius:50%;
+  background:color-mix(in srgb,var(--public-accent,var(--accent)) 12%,transparent);
+  color:var(--public-accent,var(--accent));font-weight:900;
+  transition:transform .2s ease}
+.guide-faq details[open] summary::after{content:"−";transform:rotate(180deg)}
+.guide-faq p{margin:0 0 14px;font-size:calc(12px * var(--font-scale,1));line-height:2;
+  color:var(--public-muted,var(--muted))}
 
 /* فراخوان و پانویس */
 .guide-cta{display:grid;gap:8px;margin:20px 0 0}
@@ -55,14 +145,31 @@ a.primary,a.secondary{display:grid;place-items:center;text-align:center;text-dec
 .guide-meta{margin:10px 0 0;text-align:center;
   font-size:calc(10.5px * var(--font-scale,1));color:var(--public-muted,var(--muted))}
 
+/* ظاهر شدن پله‌ای بخش‌ها — فقط وقتی جاوااسکریپت فعال است */
+.guide-js [data-guide-reveal]{opacity:0;transform:translateY(16px);
+  transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+.guide-js [data-guide-reveal].is-in{opacity:1;transform:none}
+
 @media (max-width:420px){
   .guide-grid{grid-template-columns:1fr}
+  .guide-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guide-tour-card{flex-basis:88%}
+}
+@media (prefers-reduced-motion:reduce){
+  .guide-js [data-guide-reveal]{opacity:1;transform:none;transition:none}
+  .guide-toc a:hover{transform:none}
 }
 @media (forced-colors: active){
-  .guide-toc a,.guide-steps li,.guide-faq details{border:1px solid CanvasText;background:Canvas}
-  .guide-steps li::before{background:Highlight;color:HighlightText}
+  .guide-toc a,.guide-facts li,.guide-tour-card,.guide-check label,.guide-rules li,
+  .guide-faq details{border:1px solid CanvasText;background:Canvas}
+  .guide-tour-num{color:CanvasText}
+  .guide-tour-dot{border:1px solid CanvasText}
+  .guide-tour-dot[aria-current="true"]{background:Highlight}
 }
 @media print{
-  .guide-toc,.guide-cta,.channel-card{display:none!important}
+  .guide-progress,.guide-toc,.guide-cta,.channel-card,.guide-tour-controls,.guide-check-note{display:none!important}
+  .guide-tour-track{display:block;overflow:visible}
+  .guide-tour-card{flex-basis:auto;box-shadow:none;break-inside:avoid;margin-bottom:8px}
   .guide-faq details{break-inside:avoid}
+  .guide-js [data-guide-reveal]{opacity:1;transform:none}
 }

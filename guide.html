@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="format-detection" content="telephone=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#301522">
   <meta name="color-scheme" content="light dark">
   <meta name="mobile-web-app-capable" content="yes">
@@ -14,25 +14,26 @@
   <meta name="apple-mobile-web-app-title" content="جهش">
   <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-  <meta name="description" content="راهنمای جهش: معرفی خدمات مرکز، سه قدم ثبت درخواست، حساب من، قواعد کوتاه و پرسش‌های پرتکرار.">
+  <meta name="description" content="راهنمای جهش: معرفی خدمات مرکز، آموزش گام‌به‌گام رزرو، چک‌لیست شروع، قواعد کوتاه و پرسش‌های پرتکرار.">
   <link rel="canonical" href="https://yunussaba-pixel.github.io/ketabct/guide.html">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="جهش">
   <meta property="og:locale" content="fa_IR">
-  <meta property="og:title" content="راهنمای جهش — خدمات و آموزش">
-  <meta property="og:description" content="یک صفحه برای شناخت خدمات مرکز: هشت خدمت، سه قدم ثبت درخواست، حساب من و پرسش‌های پرتکرار.">
+  <meta property="og:title" content="راهنمای جهش — معرفی خدمات و آموزش">
+  <meta property="og:description" content="چه خدماتی داری، چطور رزرو کنی و کجا پیگیری کنی؛ یک راهنمای کوتاه و تصویری از جهش.">
   <meta property="og:url" content="https://yunussaba-pixel.github.io/ketabct/guide.html">
   <meta property="og:image" content="https://yunussaba-pixel.github.io/ketabct/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="راهنمای جهش — خدمات و آموزش">
-  <meta name="twitter:description" content="یک صفحه برای شناخت خدمات مرکز: هشت خدمت، سه قدم ثبت درخواست، حساب من و پرسش‌های پرتکرار.">
-  <title>راهنمای جهش — خدمات و آموزش</title>
+  <meta name="twitter:title" content="راهنمای جهش — معرفی خدمات و آموزش">
+  <meta name="twitter:description" content="چه خدماتی داری، چطور رزرو کنی و کجا پیگیری کنی؛ یک راهنمای کوتاه و تصویری از جهش.">
+  <title>راهنمای جهش — معرفی خدمات و آموزش</title>
   <link rel="preload" href="./Estedad-Variable.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./services.css?v=3-sahel">
   <link rel="stylesheet" href="./theme.css?v=showcase-2">
   <link rel="stylesheet" href="./themes.css?v=20261225-modern5">
+  <link rel="stylesheet" href="./motion.css?v=20261211-motion2">
   <link rel="stylesheet" href="./experience.css?v=20261225-modern10">
-  <link rel="stylesheet" href="./guide.css?v=20261225-guide1">
+  <link rel="stylesheet" href="./guide.css?v=20261225-guide2">
 </head>
 <body>
 <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
@@ -49,52 +50,126 @@
   <symbol id="message" viewBox="0 0 64 64"><path d="M11 10h42v34H27L12 55V10Zm10 13h22M21 33h15"/></symbol>
 </defs></svg>
 <div class="app-shell">
+  <div class="guide-progress" aria-hidden="true"><span id="guide-progress-bar"></span></div>
   <header class="topbar">
     <a class="brand" href="./connect.html" aria-label="بازگشت به جهش"><span class="brand-mark">ج</span><span><strong>جهش</strong><small>راهنمای خدمات و آموزش</small></span></a>
     <span class="release">راهنما</span>
   </header>
   <main id="main">
-    <section class="welcome" aria-labelledby="guide-title">
+
+    <section class="showcase-hero guide-hero" aria-labelledby="guide-title">
       <span>کتابخانه شهدای محمودآباد · جهش</span>
-      <h1 id="guide-title">راهنمای جهش؛ از آشنایی تا رزرو</h1>
-      <p>جهش پیشخوان خدمات مرکز است؛ برنامه‌ها، قیمت‌ها و ثبت‌درخواست‌ها یک‌جا. این صفحه کوتاه می‌گوید چه خدماتی داری، چطور درخواست بدهی و در حساب خودت چه می‌بینی.</p>
+      <h1 id="guide-title">همه‌چیز دربارهٔ جهش<br>در دو دقیقه</h1>
+      <p>چه خدماتی داری، چطور رزرو کنی و کجا پیگیری کنی — یک راهنمای کوتاه و تصویری.</p>
+      <div class="showcase-art" aria-hidden="true"><svg><use href="#book"/></svg><svg><use href="#game"/></svg><svg><use href="#film"/></svg></div>
+      <div class="showcase-actions">
+        <a href="./connect.html">شروع کن ←</a>
+        <a href="./connect.html?welcome=1">تور پنج‌قدمی</a>
+      </div>
     </section>
+
+    <ul class="guide-facts" aria-label="جهش در یک نگاه">
+      <li><strong>۸</strong><span>خدمت در یک پیشخوان</span></li>
+      <li><strong>۳</strong><span>قدم تا ثبت درخواست</span></li>
+      <li><strong>۱</strong><span>حساب برای همهٔ خدمات</span></li>
+      <li><strong>۲۴/۷</strong><span>از وب، بدون ایتا</span></li>
+    </ul>
 
     <nav aria-label="فهرست راهنما">
       <ul class="guide-toc">
-        <li><a href="#services">خدمات مرکز</a></li>
-        <li><a href="#how">سه قدم تا درخواست</a></li>
+        <li><a href="#about">جهش چیست؟</a></li>
+        <li><a href="#services">خدمات</a></li>
+        <li><a href="#how">آموزش گام‌به‌گام</a></li>
+        <li><a href="#start">چک‌لیست شروع</a></li>
         <li><a href="#account">حساب من</a></li>
         <li><a href="#rules">قواعد کوتاه</a></li>
         <li><a href="#faq">پرسش‌های پرتکرار</a></li>
       </ul>
     </nav>
 
-    <section class="guide-section" id="services" aria-labelledby="services-title">
-      <div class="page-heading"><span>چه خدماتی داری؟</span><h2 id="services-title">هشت خدمت، یک پیشخوان</h2>
-        <p>هر خدمت کارت خودش را دارد؛ برنامه، شرط و هزینه‌اش را همان‌جا ببین و اگر فعال بود، درخواستت را ثبت کن.</p></div>
+    <section class="guide-section" id="about" aria-labelledby="about-title" data-guide-reveal>
+      <div class="feature">
+        <span>
+          <small>جهش چیست؟</small>
+          <strong id="about-title">پیشخوان خدمات مرکز؛ یک‌جا، ساده، همیشه</strong>
+          <span class="feature-link">از کتاب تا بازی و سینما — با یک حساب</span>
+        </span>
+        <svg aria-hidden="true"><use href="#star"/></svg>
+      </div>
+      <p class="guide-lead">جهش ویترین خدمات کتابخانهٔ شهدای محمودآباد است: برنامه‌ها، قیمت‌ها و ثبت‌درخواست‌ها یک‌جا. لازم نیست برای هر بخش جای جدا بروی یا ایتا داشته باشی؛ همان حسابی که این‌جا می‌سازی، در همهٔ بخش‌ها کار می‌کند.</p>
+    </section>
+
+    <section class="guide-section" id="services" aria-labelledby="services-title" data-guide-reveal>
+      <div class="page-heading"><span>معرفی خدمات</span><h2 id="services-title">هشت خدمت، یک پیشخوان</h2>
+        <p>هر خدمت کارت خودش را دارد؛ روی هر کارت بزن تا مستقیم به همان بخش بروی.</p></div>
       <div class="guide-grid">
-        <div class="tile cinema"><svg aria-hidden="true"><use href="#film"/></svg><strong>سینما جهش</strong><small>سانس، صندلی و بلیت</small></div>
-        <div class="tile library"><svg aria-hidden="true"><use href="#book"/></svg><strong>کتابخانه</strong><small>جست‌وجوی کتاب، امانت و تمدید</small></div>
-        <div class="tile cafe"><svg aria-hidden="true"><use href="#cafe"/></svg><strong>کافه و دورهمی</strong><small>منو، قیمت و رزرو فضا</small></div>
-        <div class="tile events"><svg aria-hidden="true"><use href="#game"/></svg><strong>بازیکده و کنسول‌ها</strong><small>رزرو دستگاه و میز</small></div>
-        <div class="tile events"><svg aria-hidden="true"><use href="#class"/></svg><strong>کلاس‌ها و کارگاه‌ها</strong><small>ظرفیت، زمان و شهریه</small></div>
-        <div class="tile events"><svg aria-hidden="true"><use href="#star"/></svg><strong>مسابقات بازیکده</strong><small>ثبت‌نام، جدول و گزارش</small></div>
-        <div class="tile events"><svg aria-hidden="true"><use href="#calendar"/></svg><strong>رویدادها و اکران‌ها</strong><small>تقویم زندهٔ برنامه‌ها</small></div>
-        <div class="tile library"><svg aria-hidden="true"><use href="#space"/></svg><strong>میز مطالعه</strong><small>ساعت آرام برای تمرکز</small></div>
+        <a class="tile cinema" href="./connect.html?section=cinema"><svg aria-hidden="true"><use href="#film"/></svg><strong>سینما جهش</strong><small>سانس، صندلی و بلیت</small></a>
+        <a class="tile library" href="./connect.html?section=library"><svg aria-hidden="true"><use href="#book"/></svg><strong>کتابخانه</strong><small>جست‌وجوی کتاب، امانت و تمدید</small></a>
+        <a class="tile cafe" href="./connect.html?section=cafe"><svg aria-hidden="true"><use href="#cafe"/></svg><strong>کافه و دورهمی</strong><small>منو، قیمت و رزرو فضا</small></a>
+        <a class="tile events" href="./connect.html?section=games"><svg aria-hidden="true"><use href="#game"/></svg><strong>بازیکده و کنسول‌ها</strong><small>رزرو دستگاه و میز</small></a>
+        <a class="tile events" href="./connect.html?section=classes"><svg aria-hidden="true"><use href="#class"/></svg><strong>کلاس‌ها و کارگاه‌ها</strong><small>ظرفیت، زمان و شهریه</small></a>
+        <a class="tile events" href="./connect.html?section=tournaments"><svg aria-hidden="true"><use href="#star"/></svg><strong>مسابقات بازیکده</strong><small>ثبت‌نام، جدول و گزارش</small></a>
+        <a class="tile events" href="./connect.html"><svg aria-hidden="true"><use href="#calendar"/></svg><strong>رویدادها و اکران‌ها</strong><small>تقویم زندهٔ برنامه‌ها</small></a>
+        <a class="tile library" href="./connect.html?section=space"><svg aria-hidden="true"><use href="#space"/></svg><strong>میز مطالعه</strong><small>ساعت آرام برای تمرکز</small></a>
       </div>
     </section>
 
-    <section class="guide-section" id="how" aria-labelledby="how-title">
-      <div class="page-heading"><span>چطور کار می‌کند؟</span><h2 id="how-title">سه قدم تا ثبت درخواست</h2></div>
-      <ol class="guide-steps">
-        <li>وارد حساب شو؛ اگر عضو مرکز هستی با کد ملی و شمارهٔ همراه پرونده‌ات وصل می‌شود و اگر تازه‌ای، ثبت‌نام می‌کنی.</li>
-        <li>خدمت را انتخاب کن و زمان، سانس، میز یا کتاب دلخواه را ببین.</li>
-        <li>درخواست را تأیید کن و وضعیتش را در «حساب من» دنبال کن.</li>
-      </ol>
+    <section class="guide-section" id="how" aria-labelledby="how-title" data-guide-reveal>
+      <div class="page-heading"><span>آموزش گام‌به‌گام</span><h2 id="how-title">چهار قدم تا اولین رزرو</h2>
+        <p>با انگشت بکش یا دکمه‌ها را بزن؛ هر قدم را همان‌جا که هستی انجام بده.</p></div>
+      <div class="guide-tour" id="guide-tour">
+        <ol class="guide-tour-track" id="guide-tour-track" aria-label="قدم‌های آموزش">
+          <li class="guide-tour-card">
+            <span class="guide-tour-num" aria-hidden="true">۱</span>
+            <span class="guide-tour-icon" aria-hidden="true"><svg><use href="#message"/></svg></span>
+            <h3>وارد حساب شو</h3>
+            <p>کد ملی و شمارهٔ همراهت را در صفحهٔ ورود بزن. اگر عضو مرکز هستی، پرونده‌ات پیدا و به حسابت وصل می‌شود؛ اگر تازه‌ای، ثبت‌نام کن. کد تأیید پیامکی هم برای امنیت شماره است.</p>
+            <p class="guide-tour-tip">اگر شمارهٔ همراه نداری، ثبت‌نام بدون پیامک هم هست.</p>
+          </li>
+          <li class="guide-tour-card">
+            <span class="guide-tour-num" aria-hidden="true">۲</span>
+            <span class="guide-tour-icon" aria-hidden="true"><svg><use href="#home"/></svg></span>
+            <h3>خدمت را انتخاب کن</h3>
+            <p>از خانه یا نوار پایین، بخش دلخواهت را باز کن: سینما، بازیکده، کتابخانه، کافه، کلاس‌ها یا مسابقات. هر بخش برنامه، تعرفه و ظرفیت خودش را نشان می‌دهد.</p>
+            <p class="guide-tour-tip">جست‌وجوی سریع (Ctrl+K) میان بخش‌ها و کتاب‌ها می‌گردد.</p>
+          </li>
+          <li class="guide-tour-card">
+            <span class="guide-tour-num" aria-hidden="true">۳</span>
+            <span class="guide-tour-icon" aria-hidden="true"><svg><use href="#calendar"/></svg></span>
+            <h3>زمان و جزئیات را بردار</h3>
+            <p>در سینما سانس و صندلی، در بازیکده دستگاه و ساعت، در کتابخانه کتاب و تمدید، و در کافه فضا را انتخاب کن. قیمت و شرط هر مورد همان‌جا نوشته شده است.</p>
+            <p class="guide-tour-tip">اگر چیزی فعال نباشد، دکمهٔ ثبت هم غیرفعال است.</p>
+          </li>
+          <li class="guide-tour-card">
+            <span class="guide-tour-num" aria-hidden="true">۴</span>
+            <span class="guide-tour-icon" aria-hidden="true"><svg><use href="#star"/></svg></span>
+            <h3>ثبت و پیگیری کن</h3>
+            <p>درخواست را تأیید کن. وضعیت هر درخواست (در انتظار، تأییدشده، لغوشده) در «حساب من» است و اعلان‌هایش هم همان‌جا می‌آید.</p>
+            <p class="guide-tour-tip">ثبت درخواست به‌معنی رزرو قطعی نیست؛ وضعیت نهایی را از همان درخواست ببین.</p>
+          </li>
+        </ol>
+        <div class="guide-tour-controls">
+          <button type="button" data-guide-prev aria-label="قدم قبلی">قبلی</button>
+          <div class="guide-tour-dots" id="guide-tour-dots" role="group" aria-label="قدم‌های آموزش"></div>
+          <button type="button" data-guide-next aria-label="قدم بعدی">بعدی</button>
+        </div>
+      </div>
     </section>
 
-    <section class="guide-section" id="account" aria-labelledby="account-title">
+    <section class="guide-section" id="start" aria-labelledby="start-title" data-guide-reveal>
+      <div class="page-heading"><span>قبل از شروع</span><h2 id="start-title">چک‌لیست شروع سریع</h2>
+        <p>این‌ها را تیک بزن تا مطمئن شوی چیزی جا نمانده است.</p></div>
+      <ul class="guide-check">
+        <li><label><input type="checkbox" data-guide-check="national"><span>کد ملی‌ام را آماده دارم</span></label></li>
+        <li><label><input type="checkbox" data-guide-check="phone"><span>شمارهٔ همراهی دارم که پیامک می‌گیرد</span></label></li>
+        <li><label><input type="checkbox" data-guide-check="member"><span>عضو کتابخانه یا مرکز هستم (یا ثبت‌نام می‌کنم)</span></label></li>
+        <li><label><input type="checkbox" data-guide-check="choice"><span>بخش و زمان دلخواهم را انتخاب کرده‌ام</span></label></li>
+        <li><label><input type="checkbox" data-guide-check="account"><span>حسابم را باز کردم و وارد شدم</span></label></li>
+      </ul>
+      <p class="guide-check-note" id="guide-check-note" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="guide-section" id="account" aria-labelledby="account-title" data-guide-reveal>
       <div class="page-heading"><span>همه‌چیز یک‌جا</span><h2 id="account-title">در «حساب من» چه می‌بینی؟</h2></div>
       <div class="guide-list">
         <div class="service-row"><svg aria-hidden="true"><use href="#calendar"/></svg><span><strong>رزروها و بلیت‌های من</strong><small>زمان، مبلغ و وضعیت هر درخواست</small></span></div>
@@ -104,7 +179,7 @@
       </div>
     </section>
 
-    <section class="guide-section" id="rules" aria-labelledby="rules-title">
+    <section class="guide-section" id="rules" aria-labelledby="rules-title" data-guide-reveal>
       <div class="page-heading"><span>قبل از ثبت درخواست</span><h2 id="rules-title">قواعد کوتاه</h2></div>
       <ul class="guide-rules">
         <li>ثبت درخواست در جهش به‌معنی رزرو قطعی نیست؛ وضعیت نهایی را از همان درخواست ببین.</li>
@@ -115,7 +190,7 @@
       </ul>
     </section>
 
-    <section class="guide-section" id="faq" aria-labelledby="faq-title">
+    <section class="guide-section" id="faq" aria-labelledby="faq-title" data-guide-reveal>
       <div class="page-heading"><span>پرسش‌های پرتکرار</span><h2 id="faq-title">سؤال‌های رایج</h2></div>
       <div class="guide-faq">
         <details><summary>برای استفاده از جهش باید ایتا داشته باشم؟</summary>
@@ -145,5 +220,6 @@
     </footer>
   </main>
 </div>
+<script src="./guide.js?v=20261225-guide1" defer></script>
 </body>
 </html>
