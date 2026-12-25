@@ -637,7 +637,7 @@
       }else{
         payload={...pendingProfile,phone:verifiedPhone,verification:phoneProof,referral:pendingReferral||null};path="finish";
       }
-      busy=true;form.querySelector('button[type="submit"]').disabled=true;
+      busy=true;form.querySelector('button[type="submit"]').disabled=true;form.setAttribute("aria-busy","true");
       message(stage==="start"?"در حال ارسال کد…":stage==="code"?"در حال تأیید شماره…":"در حال تکمیل حساب…");
       try{
         const result=await request("/phone/"+path,payload,{account:true});
@@ -656,7 +656,7 @@
         message(error.message);
         if(phoneStage==="profile"&&[401,409].includes(error.status)){phoneProof="";phoneStage="start";render();}
       }finally{
-        busy=false;form.querySelector('button[type="submit"]').disabled=false;
+        busy=false;form.querySelector('button[type="submit"]').disabled=false;form.setAttribute("aria-busy","false");
         if(stage==="code")form.elements.namedItem("code").value="";
       }
     };
@@ -676,7 +676,7 @@
       const values=new FormData(form);
       const payload=stage==="start"?{national_id:values.get("national_id"),phone:values.get("phone"),consent:values.get("consent")==="on",purpose:"login"}:
         {challenge:memberChallenge,code:values.get("code")};
-      busy=true;form.querySelector('button[type="submit"]').disabled=true;
+      busy=true;form.querySelector('button[type="submit"]').disabled=true;form.setAttribute("aria-busy","true");
       message(stage==="start"?"در حال بررسی و ارسال کد…":"در حال تأیید کد و ورود…");
       try{
         if(stage==="start"){
@@ -695,7 +695,7 @@
         message(error.message+(error.unknown?" اگر حساب متصل شده، از فرم ورود استفاده کن؛ ارسال را بی‌بررسی تکرار نکن.":""));
         if(stage==="finish"&&error.httpStatus!==401){memberChallenge="";node("member-finish-form").hidden=true;node("member-start-form").hidden=false;node("member-restart").hidden=true;render();}
       }finally{
-        busy=false;form.querySelector('button[type="submit"]').disabled=false;
+        busy=false;form.querySelector('button[type="submit"]').disabled=false;form.setAttribute("aria-busy","false");
         if(stage==="finish")form.elements.namedItem("code").value="";
       }
     };

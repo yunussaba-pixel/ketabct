@@ -124,8 +124,17 @@
     node.append(close);
     toastHost.append(node);
     while(toastHost.children.length>3){const first=toastHost.firstElementChild;if(first&&typeof first.remove==="function")first.remove();else break;}
-    let timer=null;
-    if(timeout>0){timer=setTimeout(remove,timeout);timer?.unref?.();}
+    let timer=null,remaining=timeout,startedAt=0;
+    const arm=()=>{if(!(remaining>0))return;startedAt=Date.now();timer=setTimeout(remove,remaining);timer?.unref?.();};
+    const pause=()=>{if(!timer)return;clearTimeout(timer);timer=null;remaining=Math.max(0,remaining-(Date.now()-startedAt));};
+    const resume=()=>{if(!timer&&remaining>0)arm();};
+    if(timeout>0){
+      arm();
+      node.addEventListener("pointerenter",pause);
+      node.addEventListener("pointerleave",resume);
+      node.addEventListener("focusin",pause);
+      node.addEventListener("focusout",resume);
+    }
     return {node,remove,clear:()=>{if(timer)clearTimeout(timer);}};
   };
   const celebrate=()=>{

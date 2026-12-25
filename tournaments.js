@@ -47,6 +47,10 @@
     return ages[key]||key||"";
   };
   let filtersReady=false,lastItems=[],lastDetail=false,lastMine=new Set();
+  const FILTER_KEY="jahesh-tournament-filters";
+  const readFilters=()=>{try{const raw=localStorage.getItem(FILTER_KEY);return raw?JSON.parse(raw):null;}catch{return null;}};
+  const writeFilters=()=>{try{localStorage.setItem(FILTER_KEY,JSON.stringify({format:filterValue(formatFilter),audience:filterValue(audienceFilter),age:filterValue(ageFilter)}));}catch{}};
+  const restoreFilter=(node,value)=>{if(!node||!value)return;try{if(Array.from(node.children||[]).some(option=>option.value===value))node.value=value;}catch{}};
   const fillFilter=(node,map)=>{
     if(!node||typeof node.append!=="function")return;
     for(const [key,label] of Object.entries(map)){
@@ -61,6 +65,8 @@
     fillFilter(formatFilter,formats);
     fillFilter(audienceFilter,audiences);
     fillFilter(ageFilter,ages);
+    const saved=readFilters();
+    if(saved){restoreFilter(formatFilter,saved.format);restoreFilter(audienceFilter,saved.audience);restoreFilter(ageFilter,saved.age);}
   };
   const filterValue=node=>node&&node.value?String(node.value):"all";
   const element=(tag,text,className)=>{
@@ -290,7 +296,7 @@
   }
   refresh.onclick=()=>load(currentId);
   for(const node of [formatFilter,audienceFilter,ageFilter]){
-    if(node)node.onchange=()=>render(lastItems,lastDetail,lastMine);
+    if(node)node.onchange=()=>{writeFilters();render(lastItems,lastDetail,lastMine);};
   }
   document.addEventListener("jahesh-view-changed",event=>{
     if(event.detail.view==="tournaments"&&!loaded)load(currentId??initialId);
