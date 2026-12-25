@@ -29,8 +29,9 @@
   };
   const initialId=deepId();
   const CACHE_KEY="jahesh-cache-tournaments";
-  const readCache=()=>{try{const raw=localStorage.getItem(CACHE_KEY);return raw?JSON.parse(raw):null;}catch{return null;}};
-  const writeCache=items=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify(items));}catch{}};
+  const readCache=()=>{try{const raw=localStorage.getItem(CACHE_KEY);if(!raw)return null;const parsed=JSON.parse(raw);if(Array.isArray(parsed))return {at:0,items:parsed};if(parsed&&Array.isArray(parsed.items))return {at:Number(parsed.at)||0,items:parsed.items};return null;}catch{return null;}};
+  const writeCache=items=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify({at:Date.now(),items}));}catch{}};
+  const cacheStamp=at=>{try{return at?new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(at)):"";}catch{return "";}};
   const number=value=>new Intl.NumberFormat("fa-IR").format(Number(value||0));
   const audiences={mixed:"مختلط",male:"پسران / آقایان",female:"دختران / بانوان"};
   const ages={open:"آزاد",kids:"کودکان (تا ۹ سال)",teens:"نوجوانان (۱۰ تا ۱۷ سال)",youth:"جوانان (۱۸ تا ۲۹ سال)",adults:"بزرگسالان (۳۰ تا ۴۹ سال)",seniors:"پیشکسوتان (۵۰ سال به بالا)",custom:"بازهٔ سنی سفارشی"};
@@ -276,11 +277,12 @@
     }catch(error){
       if(request===revision){
         const cached=!id?readCache():null;
-        if(Array.isArray(cached)&&cached.length){
+        if(cached&&cached.items.length){
           let mine=null;try{mine=await myRegistrations();}catch{}
           if(request!==revision)return;
-          render(cached,false,mine);loaded=true;
-          status.textContent="آفلاین — آخرین فهرست ذخیره‌شدهٔ مسابقات نمایش داده می‌شود.";
+          render(cached.items,false,mine);loaded=true;
+          const stamp=cacheStamp(cached.at);
+          status.textContent="آفلاین — آخرین فهرست ذخیره‌شدهٔ مسابقات"+(stamp?" ("+stamp+")":"")+" نمایش داده می‌شود.";
         }else{host.replaceChildren();status.textContent=error.message;loaded=false;}
       }
     }

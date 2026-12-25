@@ -13,8 +13,9 @@
   const digits=new Intl.NumberFormat("fa-IR");
   let snapshot=null,filter="all",loading=false,timer=null,generation=0;
   const CACHE_KEY="jahesh-cache-live";
-  const readCache=()=>{try{const raw=localStorage.getItem(CACHE_KEY);return raw?JSON.parse(raw):null;}catch{return null;}};
-  const writeCache=value=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify(value));}catch{}};
+  const readCache=()=>{try{const raw=localStorage.getItem(CACHE_KEY);if(!raw)return null;const parsed=JSON.parse(raw);if(parsed&&typeof parsed==="object"&&parsed.snapshot&&typeof parsed.snapshot==="object")return {at:Number(parsed.at)||0,snapshot:parsed.snapshot};if(parsed&&typeof parsed==="object")return {at:0,snapshot:parsed};return null;}catch{return null;}};
+  const writeCache=value=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify({at:Date.now(),snapshot:value}));}catch{}};
+  const cacheStamp=at=>{try{return at?new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(at)):"";}catch{return "";}};
 
   const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;};
   const skeleton=(count=3)=>{const list=[];for(let i=0;i<count;i++){const card=element("div","xp-skeleton-card skeleton");card.setAttribute?.("aria-hidden","true");list.push(card);}return list;};
@@ -174,9 +175,10 @@
       if(epoch!==generation)return;
       if(!snapshot){
         const cached=readCache();
-        if(cached&&typeof cached==="object"){
-          snapshot=cached;render();
-          if(statusNode)statusNode.textContent="آفلاین — آخرین برنامهٔ ذخیره‌شده نمایش داده می‌شود.";
+        if(cached&&cached.snapshot&&typeof cached.snapshot==="object"){
+          snapshot=cached.snapshot;render();
+          const stamp=cacheStamp(cached.at);
+          if(statusNode)statusNode.textContent="آفلاین — آخرین برنامهٔ ذخیره‌شده"+(stamp?" ("+stamp+")":"")+" نمایش داده می‌شود.";
         }else if(statusNode)statusNode.textContent=error.message||"دریافت برنامه‌ها ممکن نشد؛ بعداً دوباره تلاش کن.";
       }else if(statusNode)statusNode.textContent="به‌روزرسانی ناموفق بود؛ برنامهٔ قبلی نمایش داده می‌شود.";
     }finally{

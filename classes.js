@@ -8,8 +8,9 @@
   const STAGES = { open: "ثبت‌نام باز", running: "در حال برگزاری" };
   let revision = 0, loaded = false, loadedAt = 0;
   const CACHE_KEY = "jahesh-cache-classes";
-  const readCache = () => { try { const raw = localStorage.getItem(CACHE_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; } };
-  const writeCache = items => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(items)); } catch {} };
+  const readCache = () => { try { const raw = localStorage.getItem(CACHE_KEY); if (!raw) return null; const parsed = JSON.parse(raw); if (Array.isArray(parsed)) return { at: 0, items: parsed }; if (parsed && Array.isArray(parsed.items)) return { at: Number(parsed.at) || 0, items: parsed.items }; return null; } catch { return null; } };
+  const writeCache = items => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), items })); } catch {} };
+  const cacheStamp = at => { try { return at ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(at)) : ""; } catch { return ""; } };
   const number = value => new Intl.NumberFormat("fa-IR").format(Number(value || 0));
   const element = (tag, text, className) => {
     const node = document.createElement(tag);
@@ -145,9 +146,10 @@
     } catch (error) {
       if (request === revision) {
         const cached = readCache();
-        if (Array.isArray(cached) && cached.length) {
-          render(cached); loaded = true;
-          status.textContent = "آفلاین — آخرین فهرست ذخیره‌شدهٔ دوره‌ها نمایش داده می‌شود.";
+        if (cached && cached.items.length) {
+          render(cached.items); loaded = true;
+          const stamp = cacheStamp(cached.at);
+          status.textContent = "آفلاین — آخرین فهرست ذخیره‌شدهٔ دوره‌ها" + (stamp ? " (" + stamp + ")" : "") + " نمایش داده می‌شود.";
         } else { host.replaceChildren(); status.textContent = error.message; loaded = false; }
       }
     }

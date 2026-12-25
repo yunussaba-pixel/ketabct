@@ -1143,9 +1143,15 @@
   const wow=()=>{celebrate();chime();sparkleBurst(innerWidth/2,innerHeight/2.4);toast("جهش در اوج است ✦",{icon:"✨",timeout:5000});};
 
   /* ---------- جست‌وجوی سریع (فرمان‌نما) ---------- */
-  let palette=null,paletteInput=null,paletteList=null,paletteButtons=[],paletteItems=[],activeIndex=0,paletteQuery="";
+  let palette=null,paletteInput=null,paletteList=null,paletteButtons=[],paletteItems=[],activeIndex=0,paletteQuery="",lastShareSection="";
   const share=async()=>{
-    const url=location.href;
+    let url=location.href;
+    try{
+      if(lastShareSection){
+        const base=url.split("#")[0].replace(/([?&])section=[^&]*&?/g,"$1").replace(/[?&]$/,"");
+        url=base+(base.includes("?")?"&":"?")+"section="+encodeURIComponent(lastShareSection);
+      }
+    }catch{}
     try{
       if(navigator.share){await navigator.share({title:"جهش — از کتاب تا بازی و سینما",text:"پیشخوان خدمات مرکز جهش",url});toast("لینک جهش به اشتراک گذاشته شد.",{icon:"↗"});return;}
       await navigator.clipboard.writeText(url);toast("لینک جهش کپی شد.",{icon:"✓"});
@@ -1188,6 +1194,7 @@
       button.setAttribute("aria-selected",String(on));
     });
     const active=paletteButtons[activeIndex];
+    try{paletteInput?.setAttribute?.("aria-activedescendant",active&&active.id?active.id:"");}catch{}
     if(scroll&&active&&typeof active.scrollIntoView==="function"){try{active.scrollIntoView({block:"nearest"});}catch{}}
   };
   const moveActive=delta=>{
@@ -1209,6 +1216,7 @@
       if(item.group!==lastGroup){lastGroup=item.group;paletteList.append(el("div","xp-palette-group",item.group));}
       const button=el("button","xp-palette-item");button.type="button";
       button.setAttribute("role","option");button.setAttribute("aria-selected","false");
+      button.id="xp-palette-opt-"+paletteButtons.length;
       const iconBox=el("span","xp-palette-icon");iconBox.append(icon(item.icon));
       const textBox=el("span","xp-palette-text");
       textBox.append(el("strong",null,item.label),el("small",null,item.note));
@@ -1235,8 +1243,11 @@
     paletteInput.setAttribute("autocomplete","off");
     paletteInput.setAttribute("enterkeyhint","search");
     paletteInput.setAttribute("inputmode","search");
+    paletteInput.setAttribute("role","combobox");
+    paletteInput.setAttribute("aria-controls","xp-palette-list");
+    paletteInput.setAttribute("aria-expanded","true");
     search.append(searchIcon,paletteInput,el("kbd",null,"Esc"));
-    paletteList=el("div","xp-palette-list");paletteList.setAttribute("role","listbox");paletteList.setAttribute("aria-label","کارهای سریع");
+    paletteList=el("div","xp-palette-list");paletteList.id="xp-palette-list";paletteList.setAttribute("role","listbox");paletteList.setAttribute("aria-label","کارهای سریع");
     const foot=el("div","xp-palette-foot");
     foot.append(el("span","xp-palette-hint","با ↑ ↓ انتخاب و با Enter باز کن"));
     const soundLabel=el("label","xp-sound");
@@ -1373,9 +1384,9 @@
   doc.addEventListener("jahesh-booking-section",event=>{
     const map={gamenet:"games",cinema:"cinema",cafe:"cafe",venue:"venue",study:"space",contest:"contests"};
     const key=map[event.detail?.kind];
-    if(key){markSeen(key);recordLast(key);}
+    if(key){markSeen(key);recordLast(key);lastShareSection=key;}
   });
-  doc.addEventListener("jahesh-view-changed",event=>{const view=event.detail?.view;if(view&&view!=="home"&&view!=="booking")markSeen(view);});
+  doc.addEventListener("jahesh-view-changed",event=>{const view=event.detail?.view;if(view&&view!=="home"&&view!=="booking")markSeen(view);if(view==="home")lastShareSection="";else if(view==="tournaments"||view==="classes")lastShareSection=view;});
   doc.addEventListener("jahesh-library-open",()=>{markSeen("library");recordLast("library");});
   doc.addEventListener("jahesh-tournaments-open",()=>markSeen("tournaments"));
   doc.addEventListener("jahesh-classes-open",()=>markSeen("classes"));
