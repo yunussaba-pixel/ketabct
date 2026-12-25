@@ -1179,6 +1179,7 @@
     list.push({group:"ابزارها",label:"دستیار جهش",note:"پرسش دربارهٔ خدمات",icon:"message",run:()=>window.JaheshHost?.open?.()});
     list.push({group:"ابزارها",label:"تغییر پوسته",note:"هفت پوستهٔ آماده",icon:"star",run:()=>window.JaheshTheme?.open?.()});
     list.push({group:"ابزارها",label:"تور آشنایی جهش",note:"چهار قدم کوتاه",icon:"home",run:openTour});
+    list.push({group:"ابزارها",label:"آشنایی با جهش",note:"معرفی خدمات در پنج قدم",icon:"home",run:()=>{try{window.JaheshWelcome?.open?.({force:true});}catch{}}});
     list.push({group:"ابزارها",label:"سورپرایز من",note:"یک انتخاب تصادفی",icon:"game",run:surprise});
     list.push({group:"ابزارها",label:"راهنمای میان‌برها",note:"کلیدهای سریع",icon:"star",run:openShortcuts});
     list.push({group:"ابزارها",label:"چی کار کنم؟",note:"تصمیم‌یار سریع",icon:"star",run:openDecide});
@@ -1433,7 +1434,11 @@
   storage.write(VISIT_KEY,todayKey);
   if(storage.read(WELCOME_KEY,false)!==true){
     storage.write(WELCOME_KEY,true);
-    const timer=setTimeout(()=>toast("به جهش خوش آمدی! تور سریع را ببین تا با امکانات تازه آشنا شوی.",{icon:"✦",action:{label:"شروع تور",run:openTour},timeout:9000}),900);
+    /* اگر راهنمای آشنایی خودکار باز می‌شود، پیام خوش‌آمدگویی تکراری نشان نده */
+    const timer=setTimeout(()=>{
+      if(window.JaheshWelcome?.willAutoOpen?.())return;
+      toast("به جهش خوش آمدی! تور سریع را ببین تا با امکانات تازه آشنا شوی.",{icon:"✦",action:{label:"شروع تور",run:openTour},timeout:9000});
+    },900);
     timer?.unref?.();
   }
 
