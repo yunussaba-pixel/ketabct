@@ -21,6 +21,12 @@ a.tile{display:block;text-decoration:none}
 .guide-hero .showcase-actions a:first-child{border-color:var(--theme-gold,#ffdf9d);
   background:var(--theme-gold,#ffdf9d);color:var(--theme-hero-b,#301522)}
 .guide-hero .showcase-actions a:focus-visible{outline:3px solid #ffdf9d;outline-offset:3px}
+.guide-hero .showcase-actions button{display:inline-grid;place-items:center;min-height:44px;padding:8px 16px;
+  border:1px solid #fff8f277;border-radius:12px;background:transparent;color:#fff8f2;font-weight:800;
+  font-size:calc(12px * var(--font-scale,1));cursor:pointer}
+.guide-hero .showcase-actions button:focus-visible{outline:3px solid #ffdf9d;outline-offset:3px}
+.guide-share-status{flex-basis:100%;font-size:calc(11px * var(--font-scale,1));color:#fff8f2d9}
+.guide-share-status:empty{display:none}
 
 /* آمار کوتاه «جهش در یک نگاه» */
 .guide-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;

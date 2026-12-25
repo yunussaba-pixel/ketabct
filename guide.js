@@ -140,4 +140,55 @@
     });
     paintNote();
   }
+
+  /* ---------- اشتراک‌گذاری راهنما ---------- */
+  const shareButton = doc.querySelector("[data-guide-share]");
+  const shareStatus = doc.getElementById("guide-share-status");
+  if (shareButton) {
+    const SHARE_LABEL = "اشتراک‌گذاری راهنما";
+    const shareTitle = "راهنمای جهش — معرفی خدمات و آموزش";
+    const shareText = "راهنمای کوتاه جهش: خدمات مرکز، آموزش رزرو و پاسخ پرسش‌های پرتکرار.";
+    let shareReset = 0;
+    const announce = (message, label) => {
+      if (shareStatus) shareStatus.textContent = message;
+      if (label) shareButton.textContent = label;
+      clearTimeout(shareReset);
+      shareReset = setTimeout(() => {
+        shareButton.textContent = SHARE_LABEL;
+        if (shareStatus) shareStatus.textContent = "";
+      }, 2600);
+    };
+    const copyLink = async url => {
+      try {
+        if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); return true; }
+      } catch {}
+      try {
+        const field = doc.createElement("textarea");
+        field.value = url;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        doc.body.append(field);
+        field.select();
+        const copied = doc.execCommand?.("copy");
+        field.remove();
+        return copied !== false;
+      } catch { return false; }
+    };
+    shareButton.addEventListener("click", async () => {
+      const url = location.href;
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({ title: shareTitle, text: shareText, url });
+          announce("راهنما به اشتراک گذاشته شد.", null);
+          return;
+        } catch (error) {
+          if (error?.name === "AbortError") return;
+        }
+      }
+      const copied = await copyLink(url);
+      if (copied) announce("لینک راهنما در حافظه کپی شد.", "کپی شد ✓");
+      else announce("کپی خودکار ممکن نشد؛ نشانی صفحه را از نوار مرورگر بردارید.", null);
+    });
+  }
 })();
