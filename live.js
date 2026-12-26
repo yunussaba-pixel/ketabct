@@ -264,6 +264,19 @@
       save.download="jahesh-event-"+String(item.show_id||item.kind||"event").replace(/[^A-Za-z0-9_-]/g,"")+".ics";
       links.push(save);
     }
+    const share=element("button","live-item-action live-item-share","دعوت از دوستان");
+    share.type="button";
+    share.onclick=async()=>{
+      const shareUrl=item.kind==="cinema"&&item.show_id
+        ?location.origin+location.pathname+"?section=cinema&show="+encodeURIComponent(String(item.show_id))
+        :location.href;
+      const text=[item.title||"برنامهٔ جهش",line].filter(Boolean).join(" — ");
+      try{
+        if(navigator.share){await navigator.share({title:item.title||"جهش",text,url:shareUrl});}
+        else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text+"\n"+shareUrl);share.textContent="کپی شد ✓";setTimeout(()=>{share.textContent="دعوت از دوستان";},2000);}
+      }catch{}
+    };
+    links.push(share);
     if(links.length){const actions=element("div","live-item-actions");for(const link of links)actions.append(link);body.append(actions);}
     card.append(icon,body);
     return card;

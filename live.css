@@ -83,3 +83,9 @@
 .live-scope-btn:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .live-week-note{margin:8px 0 0;padding:8px 12px;border:1px dashed var(--line);border-radius:14px;
   font-size:calc(10px * var(--font-scale,1));color:var(--muted)}
+.home-footer-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.home-footer-links>*{flex:1 1 140px}
+.live-item-share{cursor:pointer}
+.booking-steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 12px;padding:0}
+.booking-steps li{flex:1 1 110px;text-align:center;padding:7px 10px;border-radius:14px;border:1px solid var(--line);font-size:calc(10.5px * var(--font-scale,1));font-weight:700;color:var(--muted);background:#fff}
+.booking-steps li.is-active{background:var(--accent);border-color:var(--accent);color:#fff}
