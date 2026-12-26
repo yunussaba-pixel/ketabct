@@ -98,6 +98,55 @@
       "LOCATION:"+icsText(item.location||"مرکز جهش"),"END:VEVENT","END:VCALENDAR"];
     return "data:text/calendar;charset=utf-8,"+encodeURIComponent(lines.join("\r\n"));
   };
+  const inviteUrl=item=>{
+    try{
+      if(typeof URLSearchParams==="undefined"||typeof location==="undefined")return "";
+      const params=new URLSearchParams(location.search||"");
+      params.set("section","tournaments");params.set("tournament",String(item.id||""));
+      return location.origin+location.pathname+"?"+params.toString();
+    }catch{return "";}
+  };
+  let inviteTimer=0;
+  const closeInvite=()=>{
+    document.documentElement?.classList?.remove("tournament-invite-mode");
+    if(inviteTimer&&typeof clearTimeout==="function"){clearTimeout(inviteTimer);inviteTimer=0;}
+  };
+  const printInvite=(item,registration)=>{
+    const host=document.getElementById("tournament-invite");
+    if(!host)return;
+    host.textContent="";
+    const head=element("div",undefined,"tournament-invite-head");
+    head.append(element("span","کتابخانه شهدای محمودآباد · جهش","tournament-invite-kicker"));
+    head.append(element("h2",item.title||"مسابقهٔ بازیکده","tournament-invite-title"));
+    host.append(head);
+    if(item.description)host.append(element("p",item.description,"tournament-invite-desc"));
+    const facts=element("ul",undefined,"tournament-invite-facts");
+    facts.append(element("li","زمان: "+when(item.starts_at)+" تا "+when(item.ends_at)));
+    facts.append(element("li","مکان: "+(item.location||"مرکز جهش")));
+    if(item.format)facts.append(element("li","قالب: "+(formats[item.format]||item.format)));
+    if(registration){
+      facts.append(element("li","ثبت‌نام: "+number(registration.confirmed)+" نفر از حدنصاب "+number(registration.minimum)+" نفر"));
+      if(registration.status_label)facts.append(element("li","وضعیت: "+registration.status_label));
+    }
+    host.append(facts);
+    const foot=element("div",undefined,"tournament-invite-foot");
+    const qr=element("img");qr.src="./qr-tournaments.svg";qr.alt="QR مسابقات بازیکده";qr.width=150;qr.height=150;
+    foot.append(qr);
+    const side=element("div",undefined,"tournament-invite-side");
+    side.append(element("p","برای دیدن برنامه و ثبت‌نام، این کد را اسکن کن یا نشانی را در مرورگر بزن:","tournament-invite-hint"));
+    side.append(element("p",inviteUrl(item),"tournament-invite-url"));
+    foot.append(side);
+    host.append(foot);
+    document.documentElement?.classList?.add("tournament-invite-mode");
+    try{
+      if(typeof window!=="undefined"&&typeof window.print==="function")window.print();
+      else if(typeof print==="function")print();
+    }catch{}
+    if(typeof window!=="undefined"&&typeof window.addEventListener==="function"){
+      window.addEventListener("afterprint",closeInvite,{once:true});
+    }
+    if(typeof setTimeout==="function")inviteTimer=setTimeout(closeInvite,30000);
+  };
   const account=()=>typeof window!=="undefined"&&Boolean(window.JaheshPublic&&window.JaheshPublic.hasSession());
   async function myRegistrations(){
     if(!account())return new Set();
@@ -210,6 +259,9 @@
         }catch(error){if(error?.name!=="AbortError")status.textContent="اشتراک‌گذاری انجام نشد.";}
       };
       detailBody.append(share);
+      const invite=element("button","چاپ کارت دعوت","secondary");invite.type="button";
+      invite.onclick=()=>printInvite(item,registration);
+      detailBody.append(invite);
       const ics=calendarHref(item);
       if(ics){
         const add=document.createElement("a");

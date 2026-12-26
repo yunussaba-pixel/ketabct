@@ -34,7 +34,7 @@
   <script id="eitaa-web-app-sdk" src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
   <script src="./connect.js?v=7-tunnel-cache" defer></script>
 <script src="./public_web.js?v=20261225-modern10" defer></script>
-  <script src="./services.js?v=20261225-modern8" defer></script>
+<script src="./services.js?v=20261225-modern9" defer></script>
   <script src="./feedback.js?v=1" defer></script>
   <link rel="stylesheet" href="./ai_host.css?v=20261221-host6">
   <script src="./ai_host.js?v=20261221-host6" defer></script>
@@ -59,7 +59,7 @@
   <link rel="stylesheet" href="./seating.css?v=20261222-teaser1">
   <link rel="stylesheet" href="./themes.css?v=20261225-modern5">
 <link rel="stylesheet" href="./motion.css?v=20261211-motion2">
-<link rel="stylesheet" href="./experience.css?v=20261225-modern12">
+<link rel="stylesheet" href="./experience.css?v=20261225-modern13">
 <link rel="stylesheet" href="./live.css?v=20261221-live2">
   <script src="./content.js?v=20261222-teaser1" defer></script>
   <script src="./feedback_motion.js?v=motion-2" defer></script>
@@ -67,7 +67,7 @@
   <script src="./branding.js?v=20261209-webapp-look" defer></script>
   <script src="./home_design.js?v=20261224-builder-enhance11" defer></script>
   <script src="./builder.js?v=20261224-builder-enhance11" defer></script>
-<script src="./tournaments.js?v=20261225-modern10" defer></script>
+<script src="./tournaments.js?v=20261225-modern11" defer></script>
   <script src="./classes.js?v=20261225-modern9" defer></script>
   <script src="./theme_switch.js?v=20261225-modern5" defer></script>
   <script src="./experience.js?v=20261225-modern16" defer></script>
@@ -113,6 +113,7 @@
       <button type="button" class="secondary" data-go="home">بازگشت به خانه</button>
       <h1 id="tournaments-title">مسابقات بازیکده</h1>
       <p>برنامه مسابقات، مراحل برگزاری، نتایج و گزارش‌های تصویری منتشرشده مرکز</p>
+      <a class="section-qr-link" href="./qr.html#qr-tournaments">QR این بخش برای چاپ</a>
       <button type="button" class="secondary" id="public-tournaments-refresh">به‌روزرسانی مسابقات</button>
       <p id="public-tournaments-status" role="status" aria-live="polite"></p>
       <div id="public-tournaments-filters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px" hidden>
@@ -126,6 +127,7 @@
       <button type="button" class="secondary" data-go="home">بازگشت به خانه</button>
       <h1 id="classes-title">کلاس‌ها و کارگاه‌ها</h1>
       <p>دوره‌ها و کارگاه‌های ثبت‌نام‌باز مرکز؛ با پوستر، زمان آغاز، ظرفیت و شهریهٔ هر دوره</p>
+      <a class="section-qr-link" href="./qr.html#qr-classes">QR این بخش برای چاپ</a>
       <button type="button" class="secondary" id="public-classes-refresh">به‌روزرسانی دوره‌ها</button>
       <p id="public-classes-status" role="status" aria-live="polite"></p>
       <div id="public-classes-list" class="service-list"></div>
@@ -189,9 +191,10 @@
     </section>
     <details id="service-requests-panel" class="connection" hidden><summary>درخواست خدمات و پیگیری</summary><p>درخواست برای بررسی مسئول همین بخش ثبت می‌شود؛ این کار به‌تنهایی رزرو قطعی نیست.</p><button id="request-availability" type="button" class="secondary">بررسی دسترسی درخواست‌ها</button><div id="request-workspace" hidden><form id="service-request-form"><label for="request-section">بخش مربوط</label><select id="request-section"><option value="games">بازیکده</option><option value="cinema">سینما</option><option value="library">کتابخانه</option><option value="cafe">کافه</option><option value="classes">کلاس و کارگاه</option><option value="events">رویداد و مسابقه</option><option value="club">باشگاه</option><option value="space">مطالعه و سالن</option></select><label for="request-kind">نوع درخواست</label><select id="request-kind"><option value="inquiry">پرسش و هماهنگی</option><option value="reservation_request">درخواست بررسی رزرو (غیرقطعی)</option><option value="feedback">پیشنهاد یا انتقاد</option></select><label for="request-text">توضیحات (۵ تا ۱۰۰۰ نویسه)</label><textarea id="request-text" rows="4" minlength="5" maxlength="1000" required placeholder="خدمت دلخواه، تعداد نفرات و زمان پیشنهادی را توضیح بده؛ رمز، کد ملی یا اطلاعات کارت ننویس."></textarea><label for="request-consent"><input id="request-consent" type="checkbox" required> موافقم متن برای بررسی در مرکز ثبت شود؛ این کار رزرو قطعی نیست.</label><button id="submit-service-request" type="submit" class="primary">ثبت درخواست برای بررسی</button></form><button id="lookup-service-request" type="button" class="secondary" hidden>استعلام نتیجهٔ همین درخواست</button><button id="list-service-requests" type="button" class="secondary">درخواست‌های خودم و پاسخ مرکز</button><div id="service-request-list"></div></div><p id="service-request-status" role="status" aria-live="polite"></p><small>اگر نتیجه نامعلوم شد، ابتدا استعلام بگیر؛ فرم را دوباره ثبت نکن. پس از بستن صفحه، از «درخواست‌های خودم» پیگیری کن.</small></details>
     <details id="eitaa-connection-panel" class="connection" hidden><summary>آزمایش دریافت پیام</summary><p>تنها با انتخاب دکمه، یک پیام آزمایشی درخواست می‌شود.</p><button id="connect" type="button" data-gateway-manifest="true" class="secondary">دریافت پیام آزمایشی</button><p id="status" role="status" aria-live="polite"></p></details>
+    <section id="tournament-invite" class="tournament-invite" aria-hidden="true"></section>
   </main>
   <nav class="bottom-nav" aria-label="بخش‌های برنامک"><button type="button" data-go="home" aria-current="page"><svg aria-hidden="true"><use href="#home"/></svg>خانه</button><button type="button" data-go="services"><svg aria-hidden="true"><use href="#star"/></svg>خدمات</button><button type="button" data-go="booking"><svg aria-hidden="true"><use href="#calendar"/></svg>رزرو</button><button type="button" data-go="news"><svg aria-hidden="true"><use href="#book"/></svg>خبرها</button><button type="button" data-go="feedback"><svg aria-hidden="true"><use href="#message"/></svg>نظر شما</button></nav>
 </div>
-<dialog id="service-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><span id="dialog-label">خدمات جهش</span><button id="close-dialog" type="button" aria-label="بستن جزئیات">×</button></div><div id="dialog-art"><svg aria-hidden="true"><use id="dialog-symbol" href="#game"/></svg></div><h2 id="dialog-title"></h2><p id="dialog-description"></p><ul id="dialog-features"></ul><p id="dialog-state" class="notice"></p><button id="dialog-venue" type="button" class="secondary" hidden>رزرو کامل بازیکده (تولد، اردو، دورهمی)</button><button id="dialog-booking" type="button" class="primary">دیدن وضعیت رزرو</button></dialog>
+<dialog id="service-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><span id="dialog-label">خدمات جهش</span><button id="close-dialog" type="button" aria-label="بستن جزئیات">×</button></div><div id="dialog-art"><svg aria-hidden="true"><use id="dialog-symbol" href="#game"/></svg></div><h2 id="dialog-title"></h2><p id="dialog-description"></p><ul id="dialog-features"></ul><p id="dialog-state" class="notice"></p><a id="dialog-qr" class="dialog-qr" href="./qr.html">QR این بخش برای چاپ</a><button id="dialog-venue" type="button" class="secondary" hidden>رزرو کامل بازیکده (تولد، اردو، دورهمی)</button><button id="dialog-booking" type="button" class="primary">دیدن وضعیت رزرو</button></dialog>
 <noscript><p class="notice">برای نمایش همهٔ خدمات، جاوااسکریپت را فعال کنید. اطلاعیه‌های رسمی در کانال ایتای مرکز با شناسهٔ ketabct در دسترس‌اند.</p></noscript>
 </body></html>

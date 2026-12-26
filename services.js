@@ -111,6 +111,11 @@
     document.getElementById("dialog-title").textContent = service.title;
     document.getElementById("dialog-description").textContent = service.intro;
     document.getElementById("dialog-state").textContent = service.state;
+    const qrLink = document.getElementById("dialog-qr");
+    if (qrLink) {
+      const qrKeys = { cinema: "cinema", library: "library", cafe: "cafe", games: "games", classes: "classes", tournaments: "tournaments", space: "space" };
+      qrLink.href = qrKeys[key] ? "./qr.html#qr-" + qrKeys[key] : "./qr.html";
+    }
     document.getElementById("dialog-symbol").setAttribute("href", "#" + service.icon);
     document.getElementById("dialog-art").className = service.theme;
     document.getElementById("dialog-booking").hidden = !service.booking;
