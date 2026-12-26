@@ -133,7 +133,21 @@
     node("profile-toggle").setAttribute("aria-expanded",String(open));
     if(restoreFocus)node("profile-toggle").focus?.();
   };
-  const message=text=>{node("account-status").textContent=text;};
+  const memberStatusNode=()=>{
+    const existing=node("member-status");
+    if(existing)return existing;
+    const section=node("member-details");
+    if(!section||typeof document.createElement!=="function")return null;
+    const status=document.createElement("p");
+    status.id="web-member-status";status.setAttribute("role","alert");status.setAttribute("aria-live","assertive");
+    const form=node("member-start-form");
+    if(form&&form.parentNode)form.parentNode.insertBefore(status,form);else section.append(status);
+    return status;
+  };
+  const message=text=>{
+    const status=memberStatusNode(),section=node("member-details");
+    (status&&section&&!section.hidden?status:node("account-status")).textContent=text;
+  };
   let assistantRevision=0;
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
   const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
