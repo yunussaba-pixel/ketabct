@@ -38,6 +38,10 @@
     <button id="web-my-program-load" type="button" class="secondary">نمایش برنامهٔ من</button>
     <p id="web-my-program-status" role="status" aria-live="polite"></p>
     <div id="web-my-program-list" class="my-program-list"></div></section>
+    <section id="web-week-reminders" class="reservation-panel" hidden aria-label="یادآوری رویدادهای هفته">
+    <h3>یادآوری رویدادهای هفته</h3><p>برنامه‌های پیش‌روی مرکز در هفتهٔ آینده؛ برای هر مورد فایل تقویم را ذخیره کن تا یادآوری بگیری.</p>
+    <p id="web-week-reminders-status" role="status" aria-live="polite"></p>
+    <div id="web-week-reminders-list" class="my-program-list"></div></section>
     <section id="web-my-notifications" class="reservation-panel" hidden aria-label="اعلان‌های من">
     <h3>اعلان‌های من <span id="web-notifications-badge" class="notification-badge" hidden></span></h3><p>پیام‌ها و اطلاع‌رسانی‌های مرکز برای تو.</p>
     <button id="web-my-notifications-load" type="button" class="secondary">نمایش اعلان‌های من</button>
@@ -870,13 +874,16 @@
   window.addEventListener?.("online",paintConnectivity);
   paintConnectivity();
   if(typeof navigator!=="undefined"&&"serviceWorker" in navigator){
+    const hadController=Boolean(navigator.serviceWorker.controller);
     window.addEventListener("load",()=>{
       try{
         navigator.serviceWorker.register("./sw.js").then(registration=>{
+          let reloading=false;
+          const reloadNow=()=>{if(reloading)return;reloading=true;try{window.location.reload();}catch{}};
           const offerUpdate=worker=>{
-            if(!worker||!updateButton)return;
+            if(!updateButton)return;
             updateButton.hidden=false;
-            const applyUpdate=()=>{try{worker.postMessage({type:"SKIP_WAITING"});}catch{}};
+            const applyUpdate=()=>{try{worker?.postMessage?.({type:"SKIP_WAITING"});}catch{}reloadNow();};
             updateButton.onclick=applyUpdate;
             try{window.JaheshExperience?.toast?.("نسخهٔ تازهٔ جهش آماده است.",{icon:"⬆",action:{label:"بازخوانی",run:applyUpdate},timeout:12000});}catch{}
           };
@@ -887,7 +894,10 @@
               if(installing.state==="installed"&&navigator.serviceWorker.controller)offerUpdate(installing);
             });
           });
-          navigator.serviceWorker.addEventListener?.("controllerchange",()=>{try{window.location.reload();}catch{}});
+          navigator.serviceWorker.addEventListener?.("controllerchange",()=>{
+            if(!hadController||reloading)return;
+            offerUpdate(null);
+          });
         }).catch(()=>{});
       }catch{}
     });
