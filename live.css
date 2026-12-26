@@ -38,3 +38,40 @@
 .show-desc{display:block;margin-top:6px;font-size:calc(10px * var(--font-scale,1));line-height:1.9;color:var(--muted)}
 .show-trailer{display:inline-block;justify-self:start;font-size:calc(11px * var(--font-scale,1));font-weight:700;color:var(--accent);text-decoration:none;padding:6px 4px;min-height:36px}
 .show-trailer:hover{text-decoration:underline}
+
+/* --- برنامهٔ روزانه، چاپ برنامه و خروجی تقویم (۲۰۲۶-۱۲-۲۶) --- */
+.live-toolbar-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.live-print,.live-export-all{width:auto;min-height:42px;padding:8px 14px;font-size:calc(11px * var(--font-scale,1));
+  white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.live-day{display:grid;gap:10px}
+.live-day-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 4px}
+.live-day-date{font-size:calc(12px * var(--font-scale,1));font-weight:800;color:var(--ink)}
+.live-day-badge{font-size:calc(10px * var(--font-scale,1));font-weight:800;color:#fff;background:var(--accent);
+  border-radius:14px;padding:2px 10px}
+.live-day-count{font-size:calc(10px * var(--font-scale,1));color:var(--muted)}
+.live-day-items{display:grid;gap:12px}
+
+.live-print-sheet{display:none}
+.live-print-head{display:grid;gap:2px}
+.live-print-kicker{font-size:11px;font-weight:800;color:#177667}
+.live-print-title{margin:0;font-size:24px;font-weight:900}
+.live-print-stamp{margin:4px 0 0;font-size:11px;color:#555}
+.live-print-day{margin-top:10px;break-inside:avoid}
+.live-print-day-title{margin:0 0 4px;font-size:14px;font-weight:900;border-bottom:1px solid #ccc;padding-bottom:3px}
+.live-print-list{margin:0;padding:0;list-style:none}
+.live-print-row{display:flex;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px dashed #e2e2e2;font-size:12px}
+.live-print-time{min-width:52px;font-weight:800}
+.live-print-name{flex:1;font-weight:700}
+.live-print-kind{font-size:10px;color:#555}
+.live-print-foot{margin-top:12px;font-size:10px;color:#555}
+.live-print-empty{font-size:12px}
+
+@media print{
+  html.live-sheet-mode .topbar,html.live-sheet-mode .bottom-nav,
+  html.live-sheet-mode .xp-fab,html.live-sheet-mode .theme-fab,
+  html.live-sheet-mode .skip-link{display:none!important}
+  html.live-sheet-mode main > :not(.live-print-sheet){display:none!important}
+  html.live-sheet-mode .live-print-sheet{display:block;padding:14mm;color:#111}
+  html.live-sheet-mode .live-print-sheet *{color:#111}
+  html.live-sheet-mode .live-print-kicker{color:#177667}
+}
