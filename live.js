@@ -88,13 +88,75 @@
     if(href){exportAll.href=href;exportAll.hidden=false;}
     else{exportAll.hidden=true;}
   };
+  const scopeWeekButton=document.getElementById("live-scope-week");
+  const scopeAllButton=document.getElementById("live-scope-all");
+  const weekNote=document.getElementById("live-week-note");
+  const weekSection=document.getElementById("web-week-reminders");
+  const weekHost=document.getElementById("web-week-reminders-list");
+  const weekStatus=document.getElementById("web-week-reminders-status");
+  let scope="week";
+  const inWeek=item=>{
+    const time=new Date(item?.starts_at||"").getTime();
+    if(!Number.isFinite(time))return true;
+    const now=Date.now();
+    return time>=now&&time<=now+7*86400000;
+  };
+  const scopedRows=items=>(items||[]).filter(item=>(filter==="all"||item.kind===filter)&&(scope!=="week"||inWeek(item)));
+  const paintScope=()=>{
+    if(scopeWeekButton)scopeWeekButton.setAttribute("aria-pressed",String(scope==="week"));
+    if(scopeAllButton)scopeAllButton.setAttribute("aria-pressed",String(scope==="all"));
+  };
+  const paintWeekNote=hiddenCount=>{
+    if(!weekNote)return;
+    if(scope==="week"&&hiddenCount>0){
+      weekNote.hidden=false;
+      weekNote.textContent=digits.format(hiddenCount)+" برنامهٔ دیگر بعد از هفتهٔ پیشرو هست؛ برای دیدن همه «همه» را بزن.";
+    }else{
+      weekNote.hidden=true;
+      weekNote.textContent="";
+    }
+  };
+  const setScope=next=>{
+    scope=next==="all"?"all":"week";
+    paintScope();
+    renderCalendar(snapshot?.calendar||[]);
+    if(statusNode)statusNode.textContent=(snapshot?.calendar||[]).length?"بازهٔ نمایش: "+(scope==="week"?"هفتهٔ پیشرو":"همهٔ برنامه‌ها"):"";
+  };
+  const renderWeekReminders=items=>{
+    if(!weekSection||!weekHost)return;
+    const rows=(items||[]).filter(inWeek).slice().sort((first,second)=>new Date(first.starts_at||0)-new Date(second.starts_at||0));
+    weekHost.replaceChildren();
+    if(!rows.length){weekSection.hidden=true;if(weekStatus)weekStatus.textContent="";return;}
+    weekSection.hidden=false;
+    if(weekStatus)weekStatus.textContent=digits.format(rows.length)+" برنامه در هفتهٔ پیشرو.";
+    for(const item of rows){
+      const card=element("article","my-program-item");
+      card.append(element("strong","",item.title||"برنامه"));
+      const meta=[item.date_shamsi,item.time,item.place].filter(Boolean).join(" · ");
+      if(meta)card.append(element("small","live-item-meta",meta));
+      const actions=element("div","live-item-actions");
+      const href=calendarHref(item);
+      if(href){
+        const save=element("a","live-item-action","افزودن به تقویم");
+        save.href=href;
+        save.download="jahesh-week-"+String(item.show_id||item.kind||"event").replace(/[^A-Za-z0-9_-]/g,"")+".ics";
+        actions.append(save);
+      }
+      const open=element("button","live-item-action","دیدن در خبرها");
+      open.type="button";
+      open.onclick=()=>document.querySelector('[data-go="news"]')?.click();
+      actions.append(open);
+      card.append(actions);
+      weekHost.append(card);
+    }
+  };
   const closePrint=()=>{
     try{document.documentElement?.classList?.remove("live-sheet-mode");}catch{}
     if(printTimer){clearTimeout(printTimer);printTimer=null;}
   };
   const printProgram=()=>{
     if(!printSheet)return;
-    const rows=(snapshot?.calendar||[]).filter(item=>filter==="all"||item.kind===filter);
+    const rows=scopedRows(snapshot?.calendar||[]);
     printSheet.replaceChildren();
     const head=element("div","live-print-head");
     head.append(element("span","live-print-kicker","جهش · کتابخانه شهدای محمودآباد"));
@@ -165,7 +227,7 @@
       if(kind===filter)chip.classList.add("is-active");
       chip.onclick=()=>{
         filter=kind;renderCalendar(snapshot?.calendar||[]);renderFilters(snapshot?.calendar||[]);
-        const rows=(snapshot?.calendar||[]).filter(item=>filter==="all"||item.kind===filter);
+        const rows=scopedRows(snapshot?.calendar||[]);
         if(statusNode)statusNode.textContent=rows.length?digits.format(rows.length)+" برنامه در این دسته نمایش داده شد.":"برنامه‌ای در این دسته ثبت نشده است.";
       };
       filtersHost.append(chip);
@@ -210,9 +272,13 @@
   function renderCalendar(items){
     if(!calendarHost)return;
     calendarHost.replaceChildren();
-    const rows=items.filter(item=>filter==="all"||item.kind===filter);
+    const all=(items||[]).filter(item=>filter==="all"||item.kind===filter);
+    const rows=scope==="week"?all.filter(inWeek):all;
+    paintWeekNote(all.length-rows.length);
     if(!rows.length){
-      calendarHost.append(element("p","live-empty","برنامهٔ تازه‌ای برای نمایش ثبت نشده است؛ به‌زودی دوباره سر بزن."));
+      calendarHost.append(element("p","live-empty",scope==="week"
+        ?"برنامه‌ای در هفتهٔ پیشرو ثبت نشده است؛ «همه» را بزن تا همهٔ برنامه‌ها را ببینی."
+        :"برنامهٔ تازه‌ای برای نمایش ثبت نشده است؛ به‌زودی دوباره سر بزن."));
       paintExport(rows);
       return;
     }
@@ -260,6 +326,7 @@
     renderAnnouncements(snapshot?.announcements||[]);
     renderFilters(snapshot?.calendar||[]);
     renderCalendar(snapshot?.calendar||[]);
+    renderWeekReminders(snapshot?.calendar||[]);
     renderHome();
     if(statusNode)statusNode.textContent=snapshot?.generated_shamsi?`آخرین به‌روزرسانی: ${snapshot.generated_shamsi}`:"";
   }
@@ -298,6 +365,9 @@
 
   if(refreshButton)refreshButton.onclick=()=>load(false);
   if(printButton)printButton.onclick=printProgram;
+  if(scopeWeekButton)scopeWeekButton.onclick=()=>setScope("week");
+  if(scopeAllButton)scopeAllButton.onclick=()=>setScope("all");
+  paintScope();
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&snapshot)load(true);});
   load(false);
 })();

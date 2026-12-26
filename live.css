@@ -75,3 +75,11 @@
   html.live-sheet-mode .live-print-sheet *{color:#111}
   html.live-sheet-mode .live-print-kicker{color:#177667}
 }
+
+.live-scope{display:inline-flex;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff}
+.live-scope-btn{border:0;background:transparent;color:var(--ink);min-height:42px;padding:8px 12px;
+  font-size:calc(11px * var(--font-scale,1));font-weight:700;white-space:nowrap}
+.live-scope-btn[aria-pressed="true"]{background:var(--accent);color:#fff}
+.live-scope-btn:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.live-week-note{margin:8px 0 0;padding:8px 12px;border:1px dashed var(--line);border-radius:14px;
+  font-size:calc(10px * var(--font-scale,1));color:var(--muted)}
