@@ -2009,6 +2009,8 @@
           text(card,"p",result.membership_status==="inactive"?
             "عضویت غیرفعال است؛ درخواست تمدید ثبت نمی‌شود.":
             "وضعیت عضویت رسمی هنوز تأیید نشده؛ ابتدا وضعیت را تازه کنید.");
+        } else if(loan.barcode&&result.membership_status==="active"&&result.can_request_renewal!==true){
+          text(card,"p","برای تمدید، ابتدا وضعیت لحظه‌ای کتابخانه را تازه کنید («تازه‌سازی عضویت و امانت‌های من»).");
         } else if(loan.barcode&&result.membership_status==="active"){
           const pending=renewals.find(renewal=>renewal.barcode===loan.barcode&&["pending","claimed"].includes(renewal.status));
           if(pending){

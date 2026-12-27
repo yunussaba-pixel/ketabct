@@ -465,6 +465,11 @@
       return box;
     }
     if (!loan.barcode) return box;
+    if (result.can_request_renewal !== true) {
+      box.append(el("span", { class: "muted small",
+        text: "برای تمدید، ابتدا «خواندن تازه از سامانهٔ کتابخانه» را بزن تا وضعیت لحظه‌ای همین امانت خوانده شود." }));
+      return box;
+    }
     const consent = el("input", { type: "checkbox" });
     const button = el("button", { type: "button", class: "secondary", text: "درخواست تمدید" });
     const notice = el("span", { class: "profile-card-status", role: "status", "aria-live": "polite" });
@@ -533,7 +538,7 @@
       if (revision !== libraryRevision) return;
       const baseline = result.captured_at;
       let attempt = 0;
-      while (force && revision === libraryRevision && attempt < 8
+      while (force && revision === libraryRevision && attempt < 30
              && (result.fresh !== true || result.captured_at === baseline)) {
         attempt += 1;
         libraryStatus.textContent = "در حال دریافت پاسخ تازهٔ کتابخانه… (تلاش " + number(attempt) + ")";
