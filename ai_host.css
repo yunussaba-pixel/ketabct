@@ -144,3 +144,10 @@ body[data-host-surface="desktop"] :is(.jahesh-host,.jahesh-host-launch){
   .jahesh-host-launch:hover,.jahesh-host button:hover{transform:none}
   .jahesh-host.host-in,.jahesh-host .host-message{animation:none}
 }
+.jahesh-host .host-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+.jahesh-host .host-actions button,.jahesh-host .host-retry{
+  margin:0;padding:8px 14px;border-radius:999px;border:1px solid var(--host-line);
+  background:var(--host-tint);color:var(--host-dark);font:inherit;font-weight:700;cursor:pointer;
+}
+.jahesh-host .host-actions button:hover,.jahesh-host .host-retry:hover{background:var(--host-accent);color:#fff}
+.jahesh-host .host-retry{justify-self:flex-start;background:var(--host-paper)}

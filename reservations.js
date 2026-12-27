@@ -984,15 +984,18 @@
     const schedule=timed?[libraryDate(node("date").value),node("time").value,number(node("minutes").value)+" دقیقه"].filter(Boolean).join(" · ")
       :date(row.starts_at)+" · "+(waitlist?"ظرفیت تکمیل؛ ثبت در فهرست انتظار":number(row.remaining)+" ظرفیت باقی‌مانده");
     node("estimate").textContent=row.label+"\n"+schedule+"\n"+
-      "برآورد کل: "+number(total)+" تومان\n"+(mode==="none"?"بدون پیش‌پرداخت":"پرداخت لازم: "+number(due)+" تومان")+
+      "برآورد کل: "+number(total)+" تومان\n"+(mode==="none"?"بدون پیش‌پرداخت":mode==="deposit"&&percent>0&&percent<100?"پرداخت کامل (پیشنهادی): "+number(total)+" تومان · یا بیعانه: "+number(due)+" تومان":"پرداخت لازم: "+number(due)+" تومان")+
       (kind==="gamenet"?"\nنرخ برای "+number(players)+" نفر: "+number(tierRate)+" تومان "+unitLabel:"")+
       (kind==="gamenet"?"\nتعرفه تقویمی یا شرایط مرکز ممکن است برآورد را تغییر دهد؛ مبلغ ثبت‌شده مرکز ملاک است.":"")+
       (kind==="cafe"?(perPerson?"\nنرخ برای هر نفر محاسبه شده است؛ مبلغ بالا ضربدر تعداد مهمان شده است.":"\nنرخ برای کل میز یا سالن است، نه هر نفر. تعداد مهمان فقط برای بررسی ظرفیت است."):"")+
       (kind==="venue"?(perPerson?"\nنرخ برای هر نفر محاسبه شده است؛ مبلغ بالا ضربدر تعداد نفر شده است.":"\nنرخ برای کل بازیکده است، نه هر نفر. تعداد نفر فقط برای بررسی ظرفیت است.")+"\nبیعانه هنگام رزرو و مانده هنگام حضور تسویه می‌شود.":"")+
       (kind==="venue"&&perPerson&&Number(node("quantity").value)<Number(row.min_guests||1)?
         `\nبرای رزرو گروهی حداقل ${number(row.min_guests)} نفر لازم است؛ برای تعداد کمتر تعرفهٔ «اجارهٔ کامل فضا» را انتخاب کن.`:"")+
+      (mode==="deposit"&&percent>0&&percent<100?`\nپیشنهاد ما پرداخت کامل است: ${number(total)} تومان`:"")+
       ((kind==="venue"||kind==="cafe")&&mode==="deposit"&&percent>0&&percent<100?
         `\nبیعانهٔ ${number(percent)}٪ هنگام رزرو: ${number(due)} تومان\nماندهٔ قابل پرداخت هنگام حضور: ${number(balance)} تومان`:"")+
+      (mode==="deposit"&&percent>0&&percent<100&&kind!=="venue"&&kind!=="cafe"?
+        `\nیا اگر الان امکان پرداخت کامل نیست: بیعانهٔ ${number(percent)}٪ = ${number(due)} تومان هنگام رزرو، مانده ${number(balance)} تومان در محل`:"")+
       (kind==="study"?"\nتداخل این میز هنگام ثبت و تأیید بررسی می‌شود؛ تأیید نهایی با اپراتور است.":"")+
       (kind==="table"?"\nرزرو میز مسابقه بدون هزینه است؛ درخواست پس از تأیید اپراتور قطعی می‌شود.":"")+
       (waitlist?"\nظرفیت این سانس تکمیل است؛ درخواست شما در فهرست انتظار ثبت می‌شود و پرداخت فوری ندارد.":"")+
@@ -1562,8 +1565,8 @@
               button.disabled=walletBalance<amount;
               button.onclick=()=>write(item.id+"/wallet",{wallet:{request_key:crypto.randomUUID(),mode}});
             };
-            if(depositAmount>0&&depositAmount<fullAmount)addWalletButton("پرداخت بیعانه از کیف پول ("+number(depositAmount)+" تومان)",depositAmount,"deposit");
-            if(fullAmount>0)addWalletButton("پرداخت کامل از کیف پول ("+number(fullAmount)+" تومان)",fullAmount,"full");
+            if(fullAmount>0)addWalletButton("پرداخت کامل از کیف پول ("+number(fullAmount)+" تومان) — پیشنهادی",fullAmount,"full");
+            if(depositAmount>0&&depositAmount<fullAmount)addWalletButton("پرداخت بیعانه از کیف پول ("+number(depositAmount)+" تومان) و تسویه مانده در محل",depositAmount,"deposit");
             if(walletBalance<Math.min(depositAmount||fullAmount,fullAmount||depositAmount))text(walletBox,"p","موجودی کیف پول برای پرداخت این رزرو کافی نیست؛ می‌توانید کیف پول را شارژ کنید یا کارت‌به‌کارت بپردازید.");
             card.append(walletBox);
           }

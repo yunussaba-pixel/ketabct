@@ -67,7 +67,15 @@
   function showPreview(data){
     approval=data.approval;
     const parent=card();text(parent,"h3",data.title);
-    if(data.total!==undefined)text(parent,"p",`هزینه کل: ${money(data.total)} · مبلغ این مرحله: ${money(data.amount)}`);
+    if(data.total!==undefined){
+      const total=Number(data.total),amount=Number(data.amount);
+      if(amount>0&&amount<total){
+        text(parent,"p",`پیشنهاد ما پرداخت کامل است: ${money(total)}`);
+        text(parent,"p",`یا اگر الان امکان پرداخت کامل نیست: بیعانه ${money(amount)} همین حالا و تسویهٔ ${money(total-amount)} در محل.`);
+      }else{
+        text(parent,"p",`هزینه کل: ${money(total)} · مبلغ این مرحله: ${money(amount)}`);
+      }
+    }
     if(data.starts_at)text(parent,"p",moment(data.starts_at));
     if(data.local_date)text(parent,"p",moment(data.local_date)+" · "+data.local_time);
     if(data.seat_codes?.length)text(parent,"p","صندلی‌ها: "+data.seat_codes.join("، "));
@@ -192,7 +200,7 @@
   window.JaheshMemberAssistant={
     async ask(message){
       if(!active()||!host())return false;
-      if(busy)throw new Error("ابتدا منتظر نتیجه درخواست قبلی بمان.");
+      if(busy)return false;
       busy=true;const current=revision;
       try{const data=await call("chat",{message});if(data.kind==="guide")return false;if(current===revision&&active()){host().append(message,true);render(data);host().status.textContent="اطلاعات پرونده فقط در مرکز پردازش شد؛ نتیجه عملیات را در حساب خودت پیگیری کن.";}return true;}
       finally{busy=false;}

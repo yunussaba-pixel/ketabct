@@ -153,10 +153,12 @@
   resizeHandle.addEventListener("dblclick",()=>{panel.style.height="";try{localStorage.removeItem(HEIGHT_KEY);}catch{}});
   const HISTORY_KEY="jahesh-host-history";
   let history=[];
+  let lastAsked=null;
   try{const stored=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");if(Array.isArray(stored))history=stored.filter(item=>item&&typeof item.t==="string").slice(-20);}catch{history=[];}
   const persistHistory=()=>{try{localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(-20)));}catch{}};
   const clearHistory=()=>{
     history=[];
+    lastAsked=null;
     if(typeof messages.replaceChildren==="function")messages.replaceChildren();else messages.children.length=0;
     try{localStorage.removeItem(HISTORY_KEY);}catch{}
     panel.classList.remove("has-messages");
@@ -195,6 +197,31 @@
     panel.classList.toggle("has-messages",messages.children.length>0);
     messages.scrollTop=messages.scrollHeight;
     const bodyElement=panel.querySelector(".host-body");if(bodyElement)bodyElement.scrollTop=bodyElement.scrollHeight;
+  };
+  const openService=service=>{
+    if(service==="library"){document.dispatchEvent(new CustomEvent("jahesh-library-open"));return;}
+    document.dispatchEvent(new CustomEvent("jahesh-service-open",{detail:{service}}));
+  };
+  const appendActions=actions=>{
+    if(!Array.isArray(actions)||!actions.length)return;
+    const row=document.createElement("div");row.className="host-actions";
+    for(const action of actions){
+      if(!action||typeof action.label!=="string"||typeof action.service!=="string")continue;
+      const button=document.createElement("button");button.type="button";button.textContent=action.label;
+      button.onclick=()=>openService(action.service);
+      row.append(button);
+    }
+    if(row.children.length){messages.append(row);messages.scrollTop=messages.scrollHeight;}
+  };
+  const appendRetry=message=>{
+    const button=document.createElement("button");button.type="button";button.className="host-retry";
+    button.textContent="تلاش دوباره با هوش مصنوعی";
+    button.onclick=()=>{
+      input.value=message;
+      if(typeof form.requestSubmit==="function")form.requestSubmit();
+      else form.dispatchEvent(new Event("submit"));
+    };
+    messages.append(button);messages.scrollTop=messages.scrollHeight;
   };
   for(const item of history)append(item.t,!!item.q,false);
   let context=null;
@@ -242,7 +269,7 @@
       }else{
         headers["X-Jahesh-Request"]="1";
       }
-      const payloadFor=prefer=>JSON.stringify({message,visitor_id:visitor,...(requestContext?{context:requestContext}:{}),...(prefer?{prefer_ai:true}:{})});
+      const payloadFor=prefer=>JSON.stringify({message,visitor_id:visitor,...(requestContext?{context:requestContext}:{}),...(lastAsked?{previous_message:lastAsked}:{}),...(prefer?{prefer_ai:true}:{})});
       const deliver=prefer=>fetch(base+"/host/chat",{method:"POST",headers,credentials:"omit",redirect:"error",cache:"no-store",
         ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(90000)}:{}),
         body:payloadFor(prefer)});
@@ -281,7 +308,11 @@
       }
       const data=await response.json();
       if(typeof data.answer!=="string"||typeof data.notice!=="string")throw new Error("پاسخ مرکز معتبر نیست.");
-      append(message,true);append(data.answer);input.value="";status.textContent=data.notice;
+      lastAsked=message;
+      append(message,true);append(data.answer);appendActions(data.actions);
+      if(preferAI&&data.mode==="local_guide"&&/مدل|هوش مصنوعی/.test(data.notice||""))appendRetry(message);
+      input.value="";
+      status.textContent=(data.mode==="ai"?"هوش مصنوعی · ":"")+data.notice;
       if(publicSite&&data.quota)quota.textContent=data.quota.remaining.toLocaleString("fa-IR")+" پرسش باقی‌مانده امروز";
     }catch{status.textContent="اتصال به دستیار ممکن نشد؛ دوباره تلاش کنید یا از بخش خدمات استفاده کنید.";}
     finally{busy=false;send.disabled=askModel.disabled=false;panel.classList.remove("host-busy");}
