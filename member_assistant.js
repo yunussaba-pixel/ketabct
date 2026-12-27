@@ -198,11 +198,11 @@
     catch{if(current===revision)welcomeLoaded=false;}
   }
   window.JaheshMemberAssistant={
-    async ask(message){
+    async ask(message, options){
       if(!active()||!host())return false;
       if(busy)return false;
       busy=true;const current=revision;
-      try{const data=await call("chat",{message});if(data.kind==="guide")return false;if(current===revision&&active()){host().append(message,true);render(data);host().status.textContent="اطلاعات پرونده فقط در مرکز پردازش شد؛ نتیجه عملیات را در حساب خودت پیگیری کن.";}return true;}
+      try{const data=await call("chat",{message,prefer_ai:options?.preferAI===true});if(data.kind==="guide")return false;if(current===revision&&active()){host().append(message,true);render(data);host().status.textContent="اطلاعات پرونده فقط در مرکز پردازش شد؛ نتیجه عملیات را در حساب خودت پیگیری کن.";}return true;}
       finally{busy=false;}
     },welcome
   };

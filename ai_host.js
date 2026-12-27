@@ -254,7 +254,7 @@
     try{
       if(typeof window!=="undefined"&&window.JaheshMemberAssistant){
         try{
-          if(await window.JaheshMemberAssistant.ask(message)){input.value="";return;}
+          if(await window.JaheshMemberAssistant.ask(message,{preferAI})){input.value="";return;}
         }catch{
           status.textContent="پاسخ پرونده دریافت نشد. اگر درخواست ثبت یا تمدید فرستادی، پیش از تکرار آن، وضعیت را در حساب خودت بررسی کن.";
           return;
