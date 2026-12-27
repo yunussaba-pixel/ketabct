@@ -1474,6 +1474,102 @@
     window.addEventListener("online",()=>{toast("اینترنت دوباره وصل شد.",{icon:"✓"});chime();});
   }
 
+  /* ---------- همگام‌سازی وضعیت با حساب عضو (ایتا و وب) ---------- */
+  const rawWrite=storage.write.bind(storage);
+  let syncTimer=null,syncBusy=false,syncAgain=false,syncRetries=0,syncRetryTimer=null;
+  const syncSnapshot=()=>({
+    explore:{
+      seen:explore.seen.slice(),days:explore.days.slice(),badges:explore.badges.slice(),
+      weekKey:explore.weekKey||"",weekSeen:(explore.weekSeen||[]).slice(),
+      todayKey:explore.todayKey||"",todaySeen:(explore.todaySeen||[]).slice(),
+      bonusXp:explore.bonusXp||0,checkinDay:explore.checkinDay||""
+    },
+    favorites:favorites.slice()
+  });
+  const unionList=(first,second)=>{
+    const out=[],seen=new Set();
+    for(const item of [...(first||[]),...(second||[])]){
+      const text=String(item);
+      if(text&&!seen.has(text)){seen.add(text);out.push(text);}
+    }
+    return out;
+  };
+  const mergeState=(left,right)=>{
+    const a=(left&&left.explore)||{},b=(right&&right.explore)||{};
+    const weekKey=(a.weekKey||"")>=(b.weekKey||"")?(a.weekKey||""):(b.weekKey||"");
+    const weekSeen=a.weekKey===b.weekKey?unionList(a.weekSeen,b.weekSeen)
+      :(a.weekKey===weekKey?(a.weekSeen||[]):(b.weekSeen||[]));
+    const todayKey=(a.todayKey||"")>=(b.todayKey||"")?(a.todayKey||""):(b.todayKey||"");
+    const todaySeen=a.todayKey===b.todayKey?unionList(a.todaySeen,b.todaySeen)
+      :(a.todayKey===todayKey?(a.todaySeen||[]):(b.todaySeen||[]));
+    return {
+      explore:{
+        seen:unionList(a.seen,b.seen),
+        days:unionList(a.days,b.days).sort().slice(-90),
+        badges:unionList(a.badges,b.badges),
+        weekKey,weekSeen:weekSeen.slice(),
+        todayKey,todaySeen:todaySeen.slice(),
+        bonusXp:Math.max(Number(a.bonusXp)||0,Number(b.bonusXp)||0),
+        checkinDay:(a.checkinDay||"")>=(b.checkinDay||"")?(a.checkinDay||""):(b.checkinDay||"")
+      },
+      favorites:unionList(left&&left.favorites,right&&right.favorites)
+    };
+  };
+  const refreshExperienceUI=()=>{
+    try{renderExplore();}catch{}
+    try{paintStars();}catch{}
+    try{renderFavorites();}catch{}
+    try{renderForyou();}catch{}
+  };
+  const applyRemoteState=state=>{
+    if(!state||typeof state!=="object")return;
+    const merged=mergeState(syncSnapshot(),state),e=merged.explore;
+    explore.seen=e.seen;explore.days=e.days;explore.badges=e.badges;
+    explore.weekKey=e.weekKey;explore.weekSeen=e.weekSeen;
+    explore.todayKey=e.todayKey;explore.todaySeen=e.todaySeen;
+    explore.bonusXp=e.bonusXp;explore.checkinDay=e.checkinDay;
+    favorites=merged.favorites.filter(key=>Object.hasOwn(SERVICES,key));
+    rawWrite(EXPLORE_KEY,explore);rawWrite(FAV_KEY,favorites);
+    refreshExperienceUI();
+  };
+  const syncSession=()=>{
+    const api=window.JaheshPublic;
+    return Boolean(api&&typeof api.call==="function"&&typeof api.hasSession==="function"&&api.hasSession());
+  };
+  const syncNow=async()=>{
+    if(syncBusy){syncAgain=true;return;}
+    if(!syncSession())return;
+    syncBusy=true;syncAgain=false;
+    try{
+      const result=await window.JaheshPublic.call("/experience/state",{state:syncSnapshot()});
+      if(result&&typeof result==="object")applyRemoteState(result);
+    }catch{/* آفلاین یا هنوز آماده نیست؛ بعداً دوباره تلاش می‌شود */}
+    finally{syncBusy=false;if(syncAgain){syncAgain=false;scheduleSync(0);}}
+  };
+  const scheduleSync=(delay=1200)=>{
+    if(syncTimer)clearTimeout(syncTimer);
+    syncTimer=setTimeout(()=>{syncTimer=null;syncNow();},delay);
+    syncTimer?.unref?.();
+  };
+  storage.write=(key,value)=>{
+    rawWrite(key,value);
+    if(key===EXPLORE_KEY||key===FAV_KEY)scheduleSync();
+  };
+  const tryInitialSync=()=>{
+    if(syncSession()){syncNow();return;}
+    if(syncRetries<20){
+      syncRetries++;
+      syncRetryTimer=setTimeout(tryInitialSync,1500);
+      syncRetryTimer?.unref?.();
+    }
+  };
+  doc.addEventListener("jahesh-web-session-ready",()=>{syncRetries=0;syncNow();});
+  doc.addEventListener("jahesh-member-session-reset",()=>{if(syncTimer)clearTimeout(syncTimer);syncAgain=false;});
+  if(typeof window.addEventListener==="function"){
+    window.addEventListener("focus",()=>{if(syncSession()&&!syncBusy)scheduleSync(400);});
+  }
+  tryInitialSync();
+
   /* ---------- راه‌اندازی ---------- */
   const queryParam=name=>{try{return typeof URLSearchParams!=="undefined"?new URLSearchParams(location.search||"").get(name):null;}catch{return null;}};
   for(const button of doc.querySelectorAll("[data-xp-open-palette]")){button.setAttribute("aria-keyshortcuts","Control+K");button.addEventListener("click",openPalette);}
