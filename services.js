@@ -36,14 +36,14 @@
   document.addEventListener("jahesh-booking-section", event => { lastBookingKind = event.detail?.kind || ""; });
   const viewSection = name => name === "booking"
     ? (lastBookingKind || "other")
-    : ({ home: "home", tournaments: "tournaments", account: "account", classes: "classes" }[name] || "other");
+    : ({ home: "home", tournaments: "tournaments", account: "account", classes: "classes", club: "club" }[name] || "other");
   const countView = name => {
     const section = viewSection(name);
     if (!section || section === lastCountedSection) return;
     lastCountedSection = section;
     try { window.JaheshPublic?.call?.("/views", { section }, { account: true })?.catch?.(() => {}); } catch {}
   };
-  const VIEW_LABELS = {home:"خانه", services:"خدمات", booking:"رزرو", news:"خبرها", feedback:"نظر شما", account:"حساب من", tournaments:"مسابقات بازیکده", classes:"کلاس‌ها"};
+  const VIEW_LABELS = {home:"خانه", services:"خدمات", booking:"رزرو", news:"خبرها", feedback:"نظر شما", account:"حساب من", tournaments:"مسابقات بازیکده", classes:"کلاس‌ها", club:"باشگاه من"};
   const applyView = name => {
     views.forEach(view => {view.hidden = view.dataset.view !== name;});
     navigation.forEach(button => {
@@ -227,6 +227,13 @@
     setDesignScope("booking");
   });
   document.addEventListener("jahesh-library-open",()=>openService("library",document.querySelector('[data-service="library"]')));
+  document.addEventListener("click", event => {
+    const button = event.target?.closest?.("[data-club-open]");
+    if (!button) return;
+    if (dialog.open) dialog.close();
+    showView("club");
+  });
+  document.addEventListener("jahesh-club-open", () => showView("club"));
   document.addEventListener("jahesh-account-open",()=>showView("account"));
   document.addEventListener("jahesh-account-return",()=>{showView(returnView==="home"?"services":returnView);document.dispatchEvent(new CustomEvent("jahesh-resume-service"));});
   document.querySelector(".brand").addEventListener("click", event => {event.preventDefault(); showView("home");});

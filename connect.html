@@ -34,7 +34,7 @@
   <script id="eitaa-web-app-sdk" src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
   <script src="./connect.js?v=8-tunnel-refresh" defer></script>
 <script src="./public_web.js?v=20261228-libmember2" defer></script>
-<script src="./services.js?v=20261228-libmember2" defer></script>
+<script src="./services.js?v=20261229-club1" defer></script>
   <script src="./feedback.js?v=1" defer></script>
 <link rel="stylesheet" href="./ai_host.css?v=20261227-host7">
 <script src="./ai_host.js?v=20261228-host9" defer></script>
@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="./catalog_guide.css?v=20261216-guide7">
   <link rel="stylesheet" href="./theme.css?v=showcase-2">
 <link rel="stylesheet" href="./profile_center.css?v=profile-7">
+<link rel="stylesheet" href="./club.css?v=20261228-club1">
   <link rel="stylesheet" href="./branding.css?v=20261209-webapp-look">
   <link rel="stylesheet" href="./tariffs.css?v=20261210-book-cards">
   <script src="./calendar_core.js?v=20261122-public-booking" defer></script>
@@ -66,6 +67,7 @@
   <script src="./content.js?v=20261222-teaser1" defer></script>
   <script src="./feedback_motion.js?v=motion-2" defer></script>
 <script src="./profile_center.js?v=profile-8" defer></script>
+<script src="./club.js?v=20261228-club1" defer></script>
   <script src="./branding.js?v=20261209-webapp-look" defer></script>
   <script src="./home_design.js?v=20261224-builder-enhance11" defer></script>
   <script src="./builder.js?v=20261224-builder-enhance11" defer></script>
@@ -134,7 +136,8 @@
       <p id="public-classes-status" role="status" aria-live="polite"></p>
       <div id="public-classes-list" class="service-list"></div>
     </section>
-    <section data-view="account" hidden aria-label="حساب من"><button type="button" class="secondary" data-go="home">بازگشت به خانه</button><aside id="web-account" aria-label="ورود و حساب من"></aside></section>
+    <section data-view="account" hidden aria-label="حساب من"><button type="button" class="secondary" data-go="home">بازگشت به خانه</button><button type="button" class="secondary" data-club-open>باشگاه من</button><aside id="web-account" aria-label="ورود و حساب من"></aside></section>
+    <section data-view="club" hidden aria-labelledby="club-title"><div class="page-heading"><span>باشگاه من</span><h1 id="club-title">باشگاه من</h1><p>لیگ ماهانهٔ بازیکده، مأموریت‌ها، صف زنده، قرعه‌کشی و پیشنهاد کتابدار؛ همه در یک نگاه.</p><button type="button" class="secondary" data-go="home">بازگشت به خانه</button></div><div id="club-hub" class="club-hub"></div></section>
     <section data-view="home" aria-labelledby="home-title">
       <div class="welcome showcase-hero">
         <span>کتابخانه شهدای محمودآباد · جهش</span>
@@ -174,6 +177,7 @@
         <button class="tile events" data-service="tournaments"><svg aria-hidden="true"><use href="#game"/></svg><strong>مسابقات بازیکده</strong><small>ثبت‌نام، جدول و نتایج</small></button>
         <button class="tile events" data-service="contests"><svg aria-hidden="true"><use href="#book"/></svg><strong>مسابقات کتاب‌خوانی</strong><small>ثبت‌نام آنلاین و گروه سنی</small></button>
         <button class="tile library" data-service="space"><svg aria-hidden="true"><use href="#space"/></svg><strong>میز مطالعه</strong><small>ساعت آرام درس و کار</small></button>
+        <button class="tile club" type="button" data-club-open><svg aria-hidden="true"><use href="#star"/></svg><strong>باشگاه من</strong><small>لیگ، مأموریت، صف و جایزه</small></button>
       </div>
       <a class="channel-card" href="https://eitaa.com/ketabct" target="_blank" rel="noopener noreferrer"><span class="channel-icon">↗</span><span><strong>از برنامه‌های مرکز جا نمونی</strong><small>خبرها، اکران‌ها و طرح‌های ویژه در کانال مرکز</small></span><b>عضویت ←</b></a>
       <div class="home-footer-links">
