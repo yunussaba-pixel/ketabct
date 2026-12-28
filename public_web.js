@@ -215,11 +215,21 @@
     if(raw)body.init_data=raw;
     const headers={"Content-Type":"application/json"};
     if(!account&&!raw)headers.Authorization="Bearer "+token;
+    const send=target=>fetch(target.slice(0,-8)+(raw?"":"/web")+path,{method:"POST",headers,
+      body:JSON.stringify(body),credentials:"omit",redirect:"error",cache:"no-store",
+      ...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(path.endsWith("/member-link/start")||path.endsWith("/phone/start")?45000:20000)}:{})});
+    const freshEndpoint=async()=>{
+      if(typeof connectionEndpoint==="function"&&typeof connectionEndpoint.invalidate==="function")connectionEndpoint.invalidate();
+      if(typeof discoverGateway==="function"){try{const discovered=await discoverGateway();if(discovered)return discovered;}catch{}}
+      return connectionEndpoint();
+    };
     let response,data;
     try{
-      response=await fetch(endpoint.slice(0,-8)+(raw?"":"/web")+path,{method:"POST",headers,
-        body:JSON.stringify(body),credentials:"omit",redirect:"error",cache:"no-store",
-        ...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(path.endsWith("/member-link/start")||path.endsWith("/phone/start")?45000:20000)}:{})});
+      response=await send(endpoint);
+      if(path.startsWith("/assistant/")&&[502,503,504].includes(response.status)){
+        const fresh=await freshEndpoint().catch(()=>null);
+        if(fresh&&fresh!==endpoint)response=await send(fresh);
+      }
       data=await response.json();
     }catch{throw Object.assign(new Error(account?"ارتباط با مرکز قطع شد؛ کد تازه خودکار ارسال نمی‌شود. پس از اتصال دوباره بررسی کن.":"ارتباط قطع شد؛ نتیجه ممکن است ثبت شده باشد. ابتدا پیگیری کن؛ دوباره پرداخت نکن."),{unknown:true});}
     if(!response.ok){

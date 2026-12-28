@@ -245,25 +245,44 @@
     if(!centreOnline&&!status.textContent)status.textContent="دستیار آنلاین مرکز در این لحظه در دسترس نیست؛ «راهنمای سریع» محلی کار می‌کند و خدمات از بخش‌های همین صفحه باز است.";
   };
   launch.addEventListener("click",checkCentre);
+  const freshEndpoint=async()=>{
+    if(typeof connectionEndpoint==="function"&&typeof connectionEndpoint.invalidate==="function")connectionEndpoint.invalidate();
+    if(typeof discoverGateway==="function"){
+      try{const discovered=await discoverGateway();if(discovered)return discovered;}catch{}
+    }
+    return connectionEndpoint();
+  };
   form.onsubmit=async event=>{
     event.preventDefault();if(busy||!input.value.trim())return;
     const message=input.value.trim(),requestContext=context;
     const preferAI=event.submitter!==askModel;
     busy=true;send.disabled=askModel.disabled=true;panel.classList.add("host-busy");
     status.textContent="در حال دریافت راهنمایی…";
+    const watchdog=typeof setTimeout==="function"?setTimeout(()=>{
+      if(!busy)return;
+      busy=false;send.disabled=askModel.disabled=false;panel.classList.remove("host-busy");
+      status.textContent="پاسخ در زمان مقرر نرسید؛ اتصال مرکز را بررسی کن و دوباره بپرس.";
+    },75000):0;
     try{
       if(typeof window!=="undefined"&&window.JaheshMemberAssistant){
-        try{
-          if(await window.JaheshMemberAssistant.ask(message,{preferAI})){input.value="";return;}
-        }catch{
-          status.textContent="پاسخ پرونده دریافت نشد. اگر درخواست ثبت یا تمدید فرستادی، پیش از تکرار آن، وضعیت را در حساب خودت بررسی کن.";
+        let handled=false,failed=false;
+        for(let attempt=0;attempt<2&&!handled&&!failed;attempt++){
+          try{
+            handled=await window.JaheshMemberAssistant.ask(message,{preferAI});
+          }catch{
+            failed=attempt===1;
+          }
+        }
+        if(handled){input.value="";return;}
+        if(failed){
+          status.textContent="پاسخ پرونده دریافت نشد؛ ارتباط با مرکز برقرار نشد. اگر درخواست ثبت یا تمدید فرستادی، پیش از تکرار آن، وضعیت را در حساب خودت بررسی کن.";
           return;
         }
       }
       let base="";
       const headers={"Content-Type":"application/json"};
       if(publicSite){
-        const endpoint=await connectionEndpoint();
+        const endpoint=await freshEndpoint();
         if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست.");
         base=endpoint.slice(0,-8);
       }else{
@@ -278,7 +297,7 @@
           let response=await deliver(prefer);
           if(publicSite&&[502,503,504].includes(response.status)){
             await new Promise(resolve=>setTimeout(resolve,1200));
-            const endpoint=await connectionEndpoint();
+            const endpoint=await freshEndpoint();
             if(/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint)){
               base=endpoint.slice(0,-8);
               response=await deliver(prefer);
@@ -288,7 +307,7 @@
         }catch(error){
           if(!publicSite)throw error;
           await new Promise(resolve=>setTimeout(resolve,1200));
-          const endpoint=await connectionEndpoint();
+          const endpoint=await freshEndpoint();
           if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw error;
           base=endpoint.slice(0,-8);
           return deliver(prefer);
@@ -315,6 +334,6 @@
       status.textContent=(data.mode==="ai"?"هوش مصنوعی · ":"")+data.notice;
       if(publicSite&&data.quota)quota.textContent=data.quota.remaining.toLocaleString("fa-IR")+" پرسش باقی‌مانده امروز";
     }catch{status.textContent="اتصال به دستیار ممکن نشد؛ دوباره تلاش کنید یا از بخش خدمات استفاده کنید.";}
-    finally{busy=false;send.disabled=askModel.disabled=false;panel.classList.remove("host-busy");}
+    finally{if(watchdog&&typeof clearTimeout==="function")clearTimeout(watchdog);busy=false;send.disabled=askModel.disabled=false;panel.classList.remove("host-busy");}
   };
 })();

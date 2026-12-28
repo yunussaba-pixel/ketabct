@@ -10,13 +10,14 @@ async function connectionEndpoint() {
   if (!pendingGatewayDiscovery) {
     pendingGatewayDiscovery = discoverGatewayWithRetry()
       .then(endpoint => {
-        cachedGatewayEndpoint = {endpoint, expiresAt: Date.now() + 90000};
+        cachedGatewayEndpoint = {endpoint, expiresAt: Date.now() + 30000};
         return endpoint;
       })
       .finally(() => { pendingGatewayDiscovery = null; });
   }
   return pendingGatewayDiscovery;
 }
+connectionEndpoint.invalidate = () => { cachedGatewayEndpoint = null; };
 async function discoverGatewayWithRetry() {
   try {
     return await discoverGateway();
