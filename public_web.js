@@ -16,6 +16,21 @@
   const temporaryStorage=()=>{try{return sessionStorage;}catch{return null;}};
   let referralInfo={code:"",count:0};
   let lastLoyalty=null;
+  let libraryMembershipVisible=true;
+  const hasLibraryMembership=data=>Boolean(data&&(
+    data.library_member===true||data.library_active===true||
+    ["active","inactive"].includes(data.library_membership_status)));
+  const applyLibraryMembershipVisibility=data=>{
+    const hidden=hasLibraryMembership(data);
+    libraryMembershipVisible=!hidden;
+    if(typeof document.querySelectorAll==="function"){
+      for(const button of document.querySelectorAll("[data-library-membership]"))button.hidden=hidden;
+    }
+    const panel=document.getElementById("reservation-library-membership");
+    if(panel){panel.hidden=hidden;if(hidden)panel.open=false;}
+    document.dispatchEvent(new CustomEvent("jahesh-library-membership-visibility",{
+      detail:{visible:!hidden,hasMembership:hidden,status:data?.library_membership_status||"none"}}));
+  };
   const homeReminderKey="jahesh-home-reminder-dismissed";
   const snapshotStoreKey="jahesh-offline-snapshot";
   const dayStamp=(date=new Date())=>date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
@@ -158,7 +173,7 @@
   };
   let assistantRevision=0;
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
-  const clear=()=>{token="";expires="";profile=null;referralInfo={code:"",count:0};profileRevision++;resetAssistant();hideReminder();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
+  const clear=()=>{token="";expires="";profile=null;referralInfo={code:"",count:0};lastLoyalty=null;applyLibraryMembershipVisibility(null);profileRevision++;resetAssistant();hideReminder();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
     const loggedIn=isSignedIn();
@@ -374,7 +389,8 @@
         referralInfo={code:card.referral_code.slice(0,64),count:Number(card.referral_count||0)};
       lastLoyalty=summary;
       renderLoyalty(summary);
-    }catch{box.hidden=true;box.replaceChildren();}
+      applyLibraryMembershipVisibility(summary);
+    }catch{lastLoyalty=null;box.hidden=true;box.replaceChildren();applyLibraryMembershipVisibility(null);}
   };
   // Home reminder: one dismissible strip that surfaces the two things a member must not miss —
   // a library due date that is close or past, and a reservation waiting today.
@@ -818,7 +834,7 @@
   document.getElementById("eitaa-web-app-sdk")?.addEventListener?.("load",resumeProfile,{once:true});
   const acceptSession=result=>{
     if(!/^[A-Za-z0-9_-]{43}$/.test(result.token)||!(Date.parse(result.expires_at)>Date.now()))throw new Error("پاسخ ورود معتبر نیست.");
-    profile=null;profileRevision++;resetAssistant();
+    profile=null;lastLoyalty=null;applyLibraryMembershipVisibility(null);profileRevision++;resetAssistant();
     familyProfiles=Array.isArray(result.family)?result.family:[];activeFamilyId=Number(result.family?.[0]?.customer_id||0);
     token=result.token;expires=result.expires_at;authMode="web";memberChallenge="";
     phoneChallenge="";phoneProof="";verifiedPhone="";phoneStage="start";pendingReferral="";

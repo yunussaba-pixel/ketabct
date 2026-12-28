@@ -202,7 +202,8 @@
     button.addEventListener("click", () => openService(button.dataset.service, button));
   });
   document.addEventListener("click", event => {
-    if (!event.target?.closest?.("[data-library-membership]")) return;
+    const button = event.target?.closest?.("[data-library-membership]");
+    if (!button || button.hidden) return;
     document.dispatchEvent(new CustomEvent("jahesh-library-membership-open"));
   });
   document.addEventListener("jahesh-booking-service",event=>openService(event.detail.key,event.detail.trigger));
