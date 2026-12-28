@@ -390,8 +390,14 @@
   const passesSection = data => {
     const passes = data.passes || {};
     const body = el("div", { class: "club-body" });
+    if (passes.wallet_balance !== undefined) {
+      body.append(el("p", { class: "club-me",
+        text: `اعتبار کیف پول: ${number(passes.wallet_balance)} تومان` }));
+    }
     if (passes.items?.length) {
       for (const item of passes.items) {
+        const price = Number(item.price || 0);
+        const balance = Number(passes.wallet_balance || 0);
         const card = el("div", { class: "club-pass" },
           el("strong", { text: item.title }),
           el("p", { class: "club-pass-price", text: `${number(item.price)} تومان` }));
@@ -403,13 +409,23 @@
           }
           card.append(list);
         }
-        const button = el("button", { type: "button", class: "primary", text: "درخواست خرید" });
-        button.addEventListener("click", () => act(async () => {
+        const buy = el("button", { type: "button", class: "primary", text: "خرید با کیف پول" });
+        if (price <= 0 || balance < price) {
+          buy.setAttribute("disabled", "");
+          buy.title = price <= 0 ? "این بسته مبلغ پرداخت ندارد." : "اعتبار کیف پول کافی نیست.";
+        }
+        buy.addEventListener("click", () => act(async () => {
+          const result = await api.call("/club/passes/buy", { pass_id: item.id });
+          return `بسته فعال شد؛ اعتبار باقی‌ماندهٔ کیف پول: ${number(result.wallet_balance)} تومان.`;
+        }));
+        const request = el("button", { type: "button", class: "secondary",
+          text: "درخواست خرید در پذیرش" });
+        request.addEventListener("click", () => act(async () => {
           const result = await api.call("/club/passes/request", { pass_id: item.id });
           return result.repeated ? "درخواست این بسته قبلاً ثبت شده و در انتظار پذیرش است."
             : "درخواستت ثبت شد؛ برای پرداخت و فعال‌سازی به پذیرش مراجعه کن.";
         }));
-        card.append(button);
+        card.append(buy, request);
         body.append(card);
       }
     } else {
