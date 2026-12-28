@@ -105,7 +105,6 @@
     factOnce("نوبت چاپ",book.edition);
     factOnce("زبان",book.language);
     factOnce("شابک",book.isbn);
-    factOnce("بارکد نسخه",book.barcode);
     factOnce("کتابخانه",book.library_name);
     factOnce("رده",book.shelf_label||book.main_class||book.category);
     factOnce("شمارهٔ راهنما",book.call_number);

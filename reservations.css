@@ -135,3 +135,18 @@ button.ticket-qr-big{margin-top:6px}
 .wallet-pay p{margin:0;line-height:1.9}
 .wallet-pay-button{width:100%;min-height:48px;margin:0;border-radius:12px;font-weight:800}
 .wallet-pay-button:disabled{opacity:.55;cursor:not-allowed}
+
+/* --- بخش‌های بازشونده و اسکرول‌پذیر وب‌اپ --- */
+.collapsible-panel{margin:10px 0;border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.collapsible-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;margin:0;padding:10px 14px;border:0;border-radius:0;background:transparent;color:var(--booking-ink,#16434d);font:inherit;font-weight:800;text-align:right}
+.collapsible-toggle::after{content:"▾";font-size:1.05em;line-height:1;transition:transform .2s ease}
+.collapsible-toggle[aria-expanded="true"]::after{transform:rotate(180deg)}
+.collapsible-body{max-height:min(58vh,520px);overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 12px;border-top:1px solid var(--line);scrollbar-gutter:stable}
+.collapsible-body[hidden]{display:none!important}
+.collapsible-body>.reservation-result:first-child{margin-top:10px}
+#reservation-program-details,#reservation-cafe-details{max-height:min(62vh,560px);overflow-y:auto;overscroll-behavior:contain;padding-inline-end:4px}
+.program-close{display:block;width:100%;margin-top:10px}
+#reservation-library-books{max-height:min(60vh,520px);overflow-y:auto;overscroll-behavior:contain}
+.library-browse-results{max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain;padding-inline-end:4px}
+.library-browse-close{display:block;width:100%;margin-top:10px}
+.my-program-list{max-height:min(58vh,520px);overflow-y:auto;overscroll-behavior:contain;padding-inline-end:4px}
