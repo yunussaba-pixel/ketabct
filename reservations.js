@@ -1791,7 +1791,7 @@
   };
   const libraryPanel=document.createElement("section");
   libraryPanel.hidden=true;libraryPanel.className="reservation-panel";
-  libraryPanel.innerHTML='<h3>کتابخانه شهدای محمودآباد</h3><form id="reservation-library-search"><label>عنوان کتاب، نویسنده، موضوع یا شابک<input id="reservation-library-query" type="search" maxlength="200" autocomplete="off"></label><button id="reservation-library-search-button" type="submit" class="secondary">جست‌وجوی کتاب‌های این کتابخانه</button></form><p id="reservation-library-catalog-status" role="status" aria-live="polite"></p><div id="reservation-library-books"></div><button id="reservation-library-more" type="button" class="secondary" hidden>نتایج بیشتر</button><h3>عضویت و امانت‌های من</h3><button id="reservation-library-load" type="button" class="secondary">دریافت وضعیت من</button><button id="reservation-library-activity" type="button" class="secondary">کارکردهای من</button><p id="reservation-library-status" role="status" aria-live="polite"></p><div id="reservation-library-activity-result" aria-live="polite"></div><div id="reservation-library-loans"></div>';
+  libraryPanel.innerHTML='<h3>کتابخانه شهدای محمودآباد</h3><form id="reservation-library-search"><label>عنوان کتاب، نویسنده، موضوع یا شابک<input id="reservation-library-query" type="search" maxlength="200" autocomplete="off"></label><button id="reservation-library-search-button" type="submit" class="secondary">جست‌وجوی کتاب‌های این کتابخانه</button></form><p id="reservation-library-catalog-status" role="status" aria-live="polite"></p><div id="reservation-library-books"></div><button id="reservation-library-more" type="button" class="secondary" hidden>نتایج بیشتر</button><details id="reservation-library-membership" class="reservation-panel"><summary>درخواست عضویت کتابخانه (برای امانت کتاب)</summary><p class="info">این مسیر همان «درخواست عضويت» سامانهٔ کتابخانهٔ مرکزی اصفهان است، بدون ورود به آن سایت: نام، نام خانوادگی، کد ملی و شمارهٔ همراه را همین‌جا ثبت کن و کد پیگیری بگیر. رمز یا کد سامانهٔ مرکزی را این‌جا ننویس؛ عضویت رسمی را مسئول کتابخانهٔ شهدای محمودآباد می‌سازد و تا آن زمان امانت کتاب انجام نمی‌شود.</p><form id="reservation-library-membership-form"><label for="reservation-library-membership-first">نام</label><input id="reservation-library-membership-first" maxlength="80" autocomplete="given-name" required><label for="reservation-library-membership-last">نام خانوادگی</label><input id="reservation-library-membership-last" maxlength="80" autocomplete="family-name" required><label for="reservation-library-membership-father">نام پدر (اختیاری)</label><input id="reservation-library-membership-father" maxlength="100"><label for="reservation-library-membership-national">کد ملی (۱۰ رقم)</label><input id="reservation-library-membership-national" inputmode="numeric" maxlength="10" placeholder="۱۲۳۴۵۶۷۸۹۰" required><label for="reservation-library-membership-mobile">شمارهٔ همراه</label><input id="reservation-library-membership-mobile" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="۰۹۱۲۳۴۵۶۷۸۹" required><label for="reservation-library-membership-email">پست الکترونیکی (اختیاری)</label><input id="reservation-library-membership-email" type="email" maxlength="120" autocomplete="email"><label for="reservation-library-membership-note">توضیح برای مسئول کتابخانه (اختیاری)</label><textarea id="reservation-library-membership-note" rows="2" maxlength="300" placeholder="مثلاً شعبه یا ساعت مناسب تماس"></textarea><label class="reservation-consent"><input id="reservation-library-membership-consent" type="checkbox" required> مشخصاتم برای بررسی درخواست عضویت کتابخانه ثبت شود.</label><button id="reservation-library-membership-submit" type="button" class="primary">ثبت درخواست عضویت</button></form><p id="reservation-library-membership-status" role="status" aria-live="polite"></p><h4>پیگیری درخواست عضویت</h4><label for="reservation-library-membership-key">کد پیگیری</label><input id="reservation-library-membership-key" maxlength="36" placeholder="کد پیگیری درخواست"><button id="reservation-library-membership-check" type="button" class="secondary">دیدن نتیجهٔ درخواست</button><div id="reservation-library-membership-result" aria-live="polite"></div></details><h3>عضویت و امانت‌های من</h3><button id="reservation-library-load" type="button" class="secondary">دریافت وضعیت من</button><button id="reservation-library-activity" type="button" class="secondary">کارکردهای من</button><p id="reservation-library-status" role="status" aria-live="polite"></p><div id="reservation-library-activity-result" aria-live="polite"></div><div id="reservation-library-loans"></div>';
   document.getElementById("service-dialog")?.append(libraryPanel);
   let libraryRevision=0,libraryBusy=false,libraryResumeAfterLogin=false;
   const hasLibrarySession=()=>window.JaheshPublic
@@ -1884,6 +1884,88 @@
     document.dispatchEvent(new CustomEvent("jahesh-library-search",{detail:{query,scope:allBranches.checked?"all":"branch",catalog:catalogType.value}}));
   };
   const renewalKeys=new Map();
+  const membershipDigits=value=>String(value||"").replace(/[۰-۹٠-٩]/g,digit=>{
+    const index="۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit);return index<0?digit:String(index%10);}).replace(/[^0-9]/g,"");
+  const membershipStoreKey="jahesh-library-membership";
+  const membershipStore={read:()=>{try{return localStorage.getItem(membershipStoreKey)||"";}catch{return "";}},
+    write:key=>{try{if(key)localStorage.setItem(membershipStoreKey,key);}catch{}}};
+  const membershipCall=async(path,payload={})=>{
+    if(window.JaheshPublic)return window.JaheshPublic.call(path,payload,{account:true});
+    const endpoint=await connectionEndpoint();
+    if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی امن مرکز در دسترس نیست؛ اطلاعات ارسال نشد.");
+    let response;
+    try{
+      response=await fetch(endpoint.slice(0,-8)+"/web"+path,{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),
+        ...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(20000)}:{})});
+    }catch{throw Object.assign(new Error("ارتباط قطع شد؛ نتیجهٔ ثبت مشخص نیست؛ دوباره نفرست و با کد پیگیری پیگیری کن."),{unknown:true});}
+    let data;
+    try{data=await response.json();}catch{throw Object.assign(new Error("پاسخ مرکز قابل بررسی نیست؛ ابتدا نتیجه را پیگیری کن."),{unknown:true});}
+    if(!response.ok)throw Object.assign(new Error(response.status===404?"مسیر درخواست عضویت روی درگاه مرکز فعال نشده است.":data.message||"درخواست پذیرفته نشد."),{status:response.status,unknown:response.status>=500});
+    return data;
+  };
+  const membershipStatus=value=>{node("library-membership-status").textContent=value;};
+  const membershipReply=(reply,extra)=>{
+    const box=node("library-membership-result");box.replaceChildren();
+    if(reply)text(box,"p",reply);
+    if(extra)text(box,"small",extra);
+  };
+  const membershipKeys=new Map();
+  const membershipSignature=()=>[node("library-membership-national").value,node("library-membership-mobile").value,
+    node("library-membership-first").value,node("library-membership-last").value].join("|");
+  node("library-membership-submit").onclick=async()=>{
+    const button=node("library-membership-submit");
+    if(button.disabled)return;
+    const first=node("library-membership-first").value.trim(),last=node("library-membership-last").value.trim();
+    if(first.length<2||last.length<2){membershipStatus("نام و نام خانوادگی را کامل بنویس.");node("library-membership-first").focus();return;}
+    const national=membershipDigits(node("library-membership-national").value.trim());
+    if(!/^\d{10}$/.test(national)){membershipStatus("کد ملی باید ۱۰ رقم باشد.");node("library-membership-national").focus();return;}
+    const mobile=membershipDigits(node("library-membership-mobile").value.trim());
+    if(!/^09\d{9}$/.test(mobile)){membershipStatus("شمارهٔ همراه را مثل ۰۹۱۲۳۴۵۶۷۸۹ بنویس.");node("library-membership-mobile").focus();return;}
+    if(!node("library-membership-consent").checked){membershipStatus("برای ثبت درخواست، تیک موافقت لازم است.");node("library-membership-consent").focus();return;}
+    const signature=membershipSignature();
+    if(!membershipKeys.has(signature))membershipKeys.set(signature,crypto.randomUUID());
+    const requestKey=membershipKeys.get(signature);
+    button.disabled=true;membershipStatus("در حال ثبت درخواست عضویت…");membershipReply("");
+    try{
+      const result=await membershipCall("/library/membership-request",{request_key:requestKey,
+        first_name:first,last_name:last,father_name:node("library-membership-father").value.trim(),
+        national_id:national,mobile,email:node("library-membership-email").value.trim(),
+        note:node("library-membership-note").value.trim(),confirm_submission:true});
+      const key=result.request_key||requestKey;
+      node("library-membership-key").value=key;membershipStore.write(key);
+      membershipStatus((result.repeated?"درخواست همین عضو از قبل در صف بود؛ ":"")+(result.status_label||"درخواست ثبت شد")+" · کد پیگیری: "+key);
+      membershipReply(result.public_reply||"درخواست عضویت برای بررسی مسئول کتابخانه ثبت شد.",
+        "کد پیگیری را نگه دار؛ ساخت عضویت رسمی در سامانهٔ کتابخانهٔ مرکزی اصفهان کار مسئول کتابخانه است و تا آن زمان امانت کتاب انجام نمی‌شود.");
+    }catch(error){
+      membershipStatus(error.message);
+      if(error.unknown){node("library-membership-key").value=requestKey;membershipStore.write(requestKey);
+        membershipReply("نتیجهٔ ثبت نامعلوم است؛ فرم را دوباره نفرست.",
+          "کد پیگیری "+requestKey+" برای همین مشخصات ساخته شد؛ چند لحظه بعد با «دیدن نتیجهٔ درخواست» وضعیت را بررسی کن.");}
+    }finally{button.disabled=false;}
+  };
+  node("library-membership-check").onclick=async()=>{
+    const button=node("library-membership-check");
+    if(button.disabled)return;
+    const key=node("library-membership-key").value.trim();
+    if(!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(key)){membershipStatus("کد پیگیری را کامل وارد کن.");node("library-membership-key").focus();return;}
+    const national=membershipDigits(node("library-membership-national").value.trim());
+    if(!/^\d{10}$/.test(national)){membershipStatus("برای پیگیری، کد ملی ۱۰ رقمی همان درخواست را بنویس.");node("library-membership-national").focus();return;}
+    button.disabled=true;
+    try{
+      const result=await membershipCall("/library/membership-status",{request_key:key,national_id:national});
+      membershipStatus(result.status_label||"وضعیت درخواست عضویت");
+      membershipReply(result.public_reply||"",
+        result.approved?"درخواست بررسی و تأیید شده است؛ عضویت رسمی را مسئول کتابخانه در سامانهٔ مرکزی می‌سازد.":"");
+    }catch(error){membershipStatus(error.message);}
+    finally{button.disabled=false;}
+  };
+  node("library-membership-key").value=membershipStore.read()||node("library-membership-key").value;
+  document.addEventListener("jahesh-library-membership-open",()=>{
+    node("library-membership").open=true;
+    node("library-membership").scrollIntoView?.({behavior:"smooth",block:"start"});
+    if(!node("library-membership-first").value)node("library-membership-first").focus?.();
+  });
   document.addEventListener("jahesh-service-open",event=>{
     stopRenewalTracking();
     libraryRevision++;libraryPanel.hidden=event.detail?.service!=="library";

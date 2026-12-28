@@ -201,6 +201,10 @@
   document.querySelectorAll("[data-service]").forEach(button => {
     button.addEventListener("click", () => openService(button.dataset.service, button));
   });
+  document.addEventListener("click", event => {
+    if (!event.target?.closest?.("[data-library-membership]")) return;
+    document.dispatchEvent(new CustomEvent("jahesh-library-membership-open"));
+  });
   document.addEventListener("jahesh-booking-service",event=>openService(event.detail.key,event.detail.trigger));
   navigation.forEach(button => button.addEventListener("click", () => {
     if(button.dataset.go!=="booking"){showView(button.dataset.go);return;}
