@@ -14,6 +14,14 @@
   referralFromLink=referralFromLink.trim().slice(0,64);
   const durableStorage=()=>{try{return localStorage;}catch{return null;}};
   const temporaryStorage=()=>{try{return sessionStorage;}catch{return null;}};
+  let referralInfo={code:"",count:0};
+  let lastLoyalty=null;
+  const homeReminderKey="jahesh-home-reminder-dismissed";
+  const snapshotStoreKey="jahesh-offline-snapshot";
+  const dayStamp=(date=new Date())=>date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+  const readLocal=key=>{try{return (durableStorage()||temporaryStorage())?.getItem(key)||"";}catch{return "";}};
+  const writeLocal=(key,value)=>{try{(durableStorage()||temporaryStorage())?.setItem(key,value);}catch{}};
+  const tehranDay=value=>{try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran"}).format(new Date(value));}catch{return "";}};
   for(const storage of [durableStorage(),temporaryStorage()]){
     try{
       const saved=JSON.parse(storage?.getItem("jahesh-public-session")||"null");
@@ -150,7 +158,7 @@
   };
   let assistantRevision=0;
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
-  const clear=()=>{token="";expires="";profile=null;profileRevision++;resetAssistant();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
+  const clear=()=>{token="";expires="";profile=null;referralInfo={code:"",count:0};profileRevision++;resetAssistant();hideReminder();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
     const loggedIn=isSignedIn();
@@ -319,14 +327,189 @@
     }else if(data.tier){
       line("سطح بعدی","بالاترین سطح باشگاه");
     }
+    if(Array.isArray(data.awards)&&data.awards.length){
+      const sub=document.createElement("h5");sub.textContent="جوایز قابل دریافت";box.append(sub);
+      const list=document.createElement("ul");list.className="loyalty-awards";box.append(list);
+      for(const award of data.awards.slice(0,6)){
+        const row=document.createElement("li");
+        const parts=[award.name||"جایزه"];
+        if(Number(award.remaining)>1)parts.push("×"+number(award.remaining));
+        if(Number(award.value)>0)parts.push(number(award.value)+" تومان");
+        if(award.expires_at){
+          const expiry=new Date(award.expires_at);
+          if(Number.isFinite(expiry.getTime()))parts.push("انقضا: "+expiry.toLocaleDateString("fa-IR"));
+        }
+        row.textContent=parts.join(" · ");
+        list.append(row);
+      }
+      const hint=document.createElement("p");hint.className="loyalty-awards-hint";
+      hint.textContent="هنگام پرداخت در مرکز بگو جایزه داری تا روی فاکتور اعمال شود.";
+      box.append(hint);
+    }
+    if(referralInfo.code){
+      const sub=document.createElement("h5");sub.textContent="دعوت از دوستان";
+      box.append(sub);
+      const note=document.createElement("p");note.className="loyalty-referral";
+      note.textContent="کد معرف تو: "+referralInfo.code
+        +(referralInfo.count?" · "+number(referralInfo.count)+" دوست تا حالا با کد تو عضو شده‌اند.":" · هر دوستی که با این کد عضو شود، برای هر دو نفر امتیاز می‌آورد.");
+      box.append(note);
+      const share=document.createElement("button");share.type="button";share.className="secondary";
+      share.textContent="اشتراک‌گذاری کد معرف";
+      const shareStatus=document.createElement("p");shareStatus.className="loyalty-referral-status";
+      shareStatus.setAttribute("role","status");
+      share.onclick=()=>shareProgram("برای عضویت در مرکز جهش از این لینک استفاده کن:\n"
+        +"https://yunussaba-pixel.github.io/ketabct/connect.html?ref="+encodeURIComponent(referralInfo.code)
+        +"\nکد معرف: "+referralInfo.code,shareStatus);
+      box.append(share,shareStatus);
+    }
     box.hidden=false;
   };
   const loadLoyalty=async()=>{
     const box=loyaltyBox();if(!box)return;
-    try{renderLoyalty(await request("/loyalty",{}));}
-    catch{box.hidden=true;box.replaceChildren();}
+    try{
+      const [summary,card]=await Promise.all([
+        request("/loyalty",{}),
+        request("/profile/card",{}).catch(()=>null)]);
+      if(card&&typeof card.referral_code==="string"&&card.referral_code)
+        referralInfo={code:card.referral_code.slice(0,64),count:Number(card.referral_count||0)};
+      lastLoyalty=summary;
+      renderLoyalty(summary);
+    }catch{box.hidden=true;box.replaceChildren();}
+  };
+  // Home reminder: one dismissible strip that surfaces the two things a member must not miss —
+  // a library due date that is close or past, and a reservation waiting today.
+  const reminderBox=()=>node("home-reminder");
+  const reminderList=()=>reminderBox()?.querySelector(".home-reminder-list")||null;
+  // دادهٔ یادآوری فقط وقتی خوانده می‌شود که عضو واقعاً روی نمای خانه است.
+  const homeViewVisible=()=>{
+    if(typeof document.querySelector!=="function")return false;
+    const section=document.querySelector('[data-view="home"]');
+    return Boolean(section)&&!section.hidden;
+  };
+  const hideReminder=()=>{const box=reminderBox();if(box)box.hidden=true;};
+  const openReminderTarget=target=>{
+    if(target==="library"){document.dispatchEvent(new CustomEvent("jahesh-library-open"));return;}
+    if(target==="reservations"){document.dispatchEvent(new CustomEvent("jahesh-my-reservations-open"));return;}
+    const link=document.querySelector('[data-go="home"]');
+    if(link)link.click();
+  };
+  const reminderLine=(icon,text,action,target)=>{
+    const list=reminderList();if(!list)return;
+    const row=document.createElement("p");row.className="home-reminder-item";
+    row.textContent=(icon?icon+" ":"")+text;
+    if(action){
+      const button=document.createElement("button");button.type="button";button.className="home-reminder-inline";
+      button.textContent=action;button.onclick=()=>openReminderTarget(target);row.append(" ",button);
+    }
+    list.append(row);
+  };
+  const showReminder=(title,offline)=>{
+    const box=reminderBox();if(!box)return;
+    const list=reminderList();
+    if(!list||!list.childElementCount){hideReminder();return;}
+    const heading=box.querySelector(".home-reminder-title");
+    if(heading)heading.textContent=title;
+    box.classList?.toggle?.("is-offline",Boolean(offline));
+    box.hidden=false;
+  };
+  const paintOfflineSnapshot=()=>{
+    if(!reminderList()||!isSignedIn())return;
+    let snapshot=null;
+    try{snapshot=JSON.parse(readLocal(snapshotStoreKey)||"null");}catch{snapshot=null;}
+    if(!snapshot||typeof snapshot!=="object"){hideReminder();return;}
+    reminderList().replaceChildren();
+    if(Array.isArray(snapshot.loans)&&snapshot.loans.length){
+      for(const loan of snapshot.loans.slice(0,3))
+        reminderLine("📚","سررسید «"+(loan.book||"کتاب")+"»: "+(loan.due||"—"));
+    }
+    if(snapshot.reservation)reminderLine("🎫",snapshot.reservation);
+    if(snapshot.points!==null&&snapshot.points!==undefined)
+      reminderLine("★","امتیاز باشگاه: "+Number(snapshot.points).toLocaleString("fa-IR"));
+    showReminder("نسخهٔ آفلاین برنامهٔ تو",true);
+  };
+  const paintHomeReminder=async()=>{
+    if(!reminderBox()||!homeViewVisible())return;
+    if(!isSignedIn()){hideReminder();return;}
+    if(typeof navigator!=="undefined"&&navigator.onLine===false){paintOfflineSnapshot();return;}
+    if(readLocal(homeReminderKey)===dayStamp()){hideReminder();return;}
+    let status=null,reservations=null;
+    try{status=await request("/reservations/library/status",{force_refresh:false});}catch{}
+    try{reservations=await request("/reservations/list",{});}catch{}
+    if(!window.JaheshPublic.hasSession()){hideReminder();return;}
+    const box=reminderBox();if(!box)return;
+    const list=reminderList();if(!list)return;
+    list.replaceChildren();
+    const loans=Array.isArray(status?.loans)?status.loans:[];
+    const overdue=loans.filter(loan=>Number(loan.due_in_days)<0);
+    const soon=loans.filter(loan=>Number(loan.due_in_days)>=0&&Number(loan.due_in_days)<=3);
+    if(overdue.length)reminderLine("⏰",overdue.length.toLocaleString("fa-IR")+" امانت از موعد گذشته؛ زودتر تمدید یا عودت کن.","امانت‌های من","library");
+    else if(soon.length){
+      const nearest=soon.reduce((best,loan)=>Number(loan.due_in_days)<Number(best.due_in_days)?loan:best);
+      reminderLine("⏳","«"+(nearest.book||"یک کتاب")+"» "+(Number(nearest.due_in_days)===0?"امروز":Number(nearest.due_in_days).toLocaleString("fa-IR")+" روز دیگر")+" سررسید می‌شود.","امانت‌های من","library");
+    }
+    const items=Array.isArray(reservations?.items)?reservations.items:[];
+    const today=tehranDay(Date.now());
+    const todays=items.map(item=>{
+      const detail=item.details||{},ticket=item.ticket||{};
+      const start=detail.starts_at||ticket.starts_at||"";
+      return {item,detail,ticket,start,time:Date.parse(start)};
+    }).filter(row=>Number.isFinite(row.time)&&tehranDay(row.start)===today
+      &&row.item.status!=="cancelled"&&row.ticket.status!=="cancelled")
+      .sort((first,second)=>first.time-second.time);
+    let reservationLine="";
+    if(todays.length){
+      const first=todays[0],detail=first.detail;
+      const label=detail.film_title||detail.device_name||detail.desk_name||detail.resource_name||detail.competition_title||"رزرو";
+      reservationLine="امروز "+new Date(first.start).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tehran"})+" نوبت «"+label+"» داری.";
+      reminderLine("🎫",reservationLine,todays.length>1?todays.length.toLocaleString("fa-IR")+" نوبت امروز":"رزروهای من","reservations");
+    }
+    const points=Number(lastLoyalty?.points);
+    const snapshot={at:new Date().toISOString(),
+      loans:loans.slice(0,3).map(loan=>({book:loan.book,due:loan.due_date})),
+      points:Number.isFinite(points)?points:null,reservation:reservationLine};
+    writeLocal(snapshotStoreKey,JSON.stringify(snapshot));
+    if(!list.childElementCount){hideReminder();return;}
+    showReminder("یادآوری‌های امروز تو",false);
+  };
+  const dismissReminder=()=>{
+    writeLocal(homeReminderKey,dayStamp());
+    hideReminder();
   };
   const programLabels={gamenet:"بازیکده",cinema:"سینما",cafe:"کافه",library:"کتابخانه",contest:"مسابقه",study:"میز مطالعه",venue:"فضای گروهی"};
+  const programSection=kind=>({cinema:"cinema",gamenet:"games",cafe:"cafe",library:"library"}[kind]||"club");
+  // Quick 1-5 rating reused after a finished session, so feedback reaches the desk without the
+  // member having to fill the full form on the feedback page.
+  const quickRating=(card,section,label)=>{
+    const row=document.createElement("div");row.className="quick-rating";
+    const caption=document.createElement("span");caption.className="quick-rating-label";
+    caption.textContent="امتیاز سریع به "+(label||"این تجربه");
+    row.append(caption);
+    const status=document.createElement("p");status.className="quick-rating-status";status.setAttribute("role","status");
+    for(let value=1;value<=5;value++){
+      const star=document.createElement("button");star.type="button";star.className="quick-rating-star";
+      star.textContent=value.toLocaleString("fa-IR");
+      star.setAttribute("aria-label",value.toLocaleString("fa-IR")+" از ۵");
+      star.onclick=async()=>{
+        if(row.dataset.busy)return;
+        const requestKey=window.crypto?.randomUUID?.();
+        if(!requestKey){status.textContent="ثبت امتیاز در این مرورگر ممکن نیست؛ از بخش «نظر شما» استفاده کن.";return;}
+        row.dataset.busy="1";
+        for(const button of row.querySelectorAll("button"))button.disabled=true;
+        status.textContent="در حال ثبت امتیاز…";
+        try{
+          await request("/service-requests",{request_key:requestKey,section:section||"club",kind:"feedback",
+            text:"امتیاز سریع: "+value+" از ۵ · "+(label||"خدمت مرکز"),confirm_submission:true});
+          status.textContent="امتیاز "+value.toLocaleString("fa-IR")+" از ۵ ثبت شد؛ ممنون از بازخوردت.";
+        }catch(error){
+          delete row.dataset.busy;
+          for(const button of row.querySelectorAll("button"))button.disabled=false;
+          status.textContent=error?.message||"ثبت امتیاز ممکن نشد؛ از بخش «نظر شما» استفاده کن.";
+        }
+      };
+      row.append(star);
+    }
+    card.append(row,status);
+  };
   const programIcsDate=value=>{
     const parsed=new Date(value);return Number.isFinite(parsed.getTime())?parsed.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z"):"";
   };
@@ -385,7 +568,14 @@
         const events=new Map((Array.isArray(tournaments)?tournaments:[]).map(event=>[Number(event.id),event]));
         tournamentRows=(Array.isArray(mine?.items)?mine.items:[]).map(reg=>{const event=events.get(Number(reg.event_id));return event?{reg,event}:null;}).filter(Boolean);
       }catch{}
-      const total=upcoming.length+libraryLoans.length+tournamentRows.length;
+      const recent=items.map(item=>{
+        const detail=item.details||{},ticket=item.ticket||{};
+        const start=detail.starts_at||ticket.starts_at||"";
+        return {item,detail,start,time:Date.parse(start)};
+      }).filter(row=>Number.isFinite(row.time)&&row.time<Date.now()-3600000
+        &&row.time>Date.now()-14*86400000&&row.item.status!=="cancelled"&&row.ticket.status!=="cancelled")
+        .sort((first,second)=>second.time-first.time).slice(0,3);
+      const total=upcoming.length+libraryLoans.length+tournamentRows.length+recent.length;
       if(!total){status.textContent="برنامهٔ پیش‌رویی ثبت نشده است.";return;}
       status.textContent=total.toLocaleString("fa-IR")+" مورد پیش‌رو پیدا شد.";
       for(const row of upcoming){
@@ -461,6 +651,19 @@
           card.append(link);
         }
         list.append(card);
+      }
+      if(recent.length){
+        const heading=document.createElement("h3");heading.textContent="امتیاز به تجربه‌های اخیر";list.append(heading);
+        for(const row of recent){
+          const card=document.createElement("article");card.className="my-program-item";
+          const detail=row.detail,label=detail.film_title||detail.device_name||detail.desk_name||detail.resource_name
+            ||detail.competition_title||programLabels[row.item.kind]||"خدمت";
+          const title=document.createElement("strong");
+          title.textContent=label+" · "+new Date(row.start).toLocaleDateString("fa-IR",{dateStyle:"medium",timeZone:"Asia/Tehran"});
+          card.append(title);
+          quickRating(card,programSection(row.item.kind),label);
+          list.append(card);
+        }
       }
     }catch(error){
       status.textContent=error?.message||"دریافت برنامهٔ من ممکن نشد؛ دوباره تلاش کن.";
@@ -597,7 +800,7 @@
       render();node("profile-status").textContent="مشخصات پرونده به‌روز است.";
       loadFamily();
       document.dispatchEvent(new CustomEvent("jahesh-profile-ready"));
-      loadLoyalty();
+      loadLoyalty().then(()=>paintHomeReminder());
       refreshNotificationBadge();
       paintBrowserReminders();
       scheduleBrowserReminders();
@@ -729,6 +932,8 @@
     };
   }
   node("account-toggle").onclick=()=>show();
+  const reminderClose=node("home-reminder-close");
+  if(reminderClose)reminderClose.onclick=dismissReminder;
   if(memberMenu){
     setProfileMenu(false);
     node("profile-toggle").onclick=()=>setProfileMenu(node("profile-menu").hidden);
@@ -744,7 +949,8 @@
     catch(error){setProfileMenu(false);show();message(error.message+" خروج سمت مرکز تأیید نشد؛ پس از اتصال دوباره امتحان کن.");}
     finally{busy=false;node("logout").disabled=false;}
   };
-  document.addEventListener?.("jahesh-view-changed",event=>{accountVisible=event.detail.view==="account";render();if(accountVisible)node("account-panel").hidden=false;});
+  document.addEventListener?.("jahesh-view-changed",event=>{accountVisible=event.detail.view==="account";render();if(accountVisible)node("account-panel").hidden=false;
+    if(event.detail?.view==="home")paintHomeReminder();});
   document.addEventListener?.("jahesh-web-session-ended",()=>{if(token){clear();}});
   const searchNormalize=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).toLowerCase();
   const searchTerms=value=>searchNormalize(value).split(/\s+/).filter(Boolean);
@@ -893,6 +1099,7 @@
     if(offline)connectivity.textContent="اینترنت قطع است؛ بخش‌های ذخیره‌شدهٔ همین صفحه در دسترس‌اند و درخواست‌ها ارسال نمی‌شوند.";
     if(offlineChip)offlineChip.hidden=!offline;
     document.documentElement?.classList?.toggle?.("xp-offline",offline);
+    if(offline)paintOfflineSnapshot();
   };
   window.addEventListener?.("offline",paintConnectivity);
   window.addEventListener?.("online",paintConnectivity);

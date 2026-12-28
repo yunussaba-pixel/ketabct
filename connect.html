@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="./builder.css?v=20261220-builder-enhance10">
   <script id="eitaa-web-app-sdk" src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
   <script src="./connect.js?v=8-tunnel-refresh" defer></script>
-<script src="./public_web.js?v=20261228-tunnel-retry1" defer></script>
+<script src="./public_web.js?v=20261228-next1" defer></script>
 <script src="./services.js?v=20261228-libmember1" defer></script>
   <script src="./feedback.js?v=1" defer></script>
 <link rel="stylesheet" href="./ai_host.css?v=20261227-host7">
@@ -41,7 +41,7 @@
 <script src="./member_assistant.js?v=20261227-member-runtime3" defer></script>
   <script src="./requests.js?v=7-tunnel-allow" defer></script>
   <link rel="stylesheet" href="./jalali_picker.css?v=20261122-public-booking">
-<link rel="stylesheet" href="./reservations.css?v=20261228-collapse1">
+<link rel="stylesheet" href="./reservations.css?v=20261228-next1">
 <link rel="stylesheet" href="./library_detail.css?v=20261214-book-sheet4">
   <link rel="stylesheet" href="./catalog_guide.css?v=20261216-guide7">
   <link rel="stylesheet" href="./theme.css?v=showcase-2">
@@ -52,10 +52,10 @@
   <script src="./jalali_picker.js?v=20261122-public-booking" defer></script>
   <script src="./game_art.js?v=20261210-book-cards" defer></script>
 <script src="./catalog_guide.js?v=20261215-guide4" defer></script>
-<script src="./reservations.js?v=20261228-collapse1" defer></script>
-<script src="./library_detail.js?v=20261228-collapse1" defer></script>
+<script src="./reservations.js?v=20261228-next1" defer></script>
+<script src="./library_detail.js?v=20261228-next1" defer></script>
 <script src="./library_search.js?v=20261214-book-sheet4" defer></script>
-<script src="./library_browse.js?v=20261228-collapse1" defer></script>
+<script src="./library_browse.js?v=20261228-next1" defer></script>
   <link rel="stylesheet" href="./seating.css?v=20261222-teaser1">
   <link rel="stylesheet" href="./themes.css?v=20261225-modern5">
 <link rel="stylesheet" href="./motion.css?v=20261211-motion2">
@@ -142,6 +142,11 @@
 <div class="showcase-actions"><button type="button" data-go="booking">رزرو خدمات</button><button type="button" data-go="services">دیدن همهٔ خدمات</button><button type="button" class="xp-hero-search" data-xp-open-palette>جست‌وجوی سریع</button><button type="button" class="secondary" id="web-install-app" hidden>نصب اپلیکیشن جهش</button><button type="button" class="secondary" id="web-update-app" hidden>نسخهٔ جدید آماده است؛ بازخوانی</button></div>
       </div>
       <div id="home-live" class="live-home" hidden></div>
+      <section id="web-home-reminder" class="home-reminder" hidden aria-label="یادآوری‌های من">
+        <div class="home-reminder-head"><strong class="home-reminder-title">یادآوری‌های امروز تو</strong>
+        <button id="web-home-reminder-close" type="button" class="home-reminder-dismiss" aria-label="بستن یادآوری‌ها">×</button></div>
+        <div class="home-reminder-list"></div>
+      </section>
       <nav class="showcase-shortcuts" aria-label="دسترسی سریع">
         <button type="button" data-service="library"><svg aria-hidden="true"><use href="#book"/></svg><span>جست‌وجوی کتاب</span></button>
         <button type="button" data-service="library" data-library-membership="1"><svg aria-hidden="true"><use href="#book"/></svg><span>عضویت کتابخانه</span></button>

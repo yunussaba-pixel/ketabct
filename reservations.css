@@ -150,3 +150,28 @@ button.ticket-qr-big{margin-top:6px}
 .library-browse-results{max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain;padding-inline-end:4px}
 .library-browse-close{display:block;width:100%;margin-top:10px}
 .my-program-list{max-height:min(58vh,520px);overflow-y:auto;overscroll-behavior:contain;padding-inline-end:4px}
+/* --- نوار یادآوری خانه، امتیاز سریع و فیلترهای تازهٔ فهرست کتاب --- */
+.home-reminder{display:block;margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-inline-start:5px solid #c2410c;border-radius:16px;background:#fff7ed;color:#7c2d12}
+.home-reminder[hidden]{display:none!important}
+.home-reminder.is-offline{border-inline-start-color:#475569;background:#f1f5f9;color:#334155}
+.home-reminder-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.home-reminder-title{font-size:1rem}
+.home-reminder-dismiss{min-height:32px;width:32px;padding:0;border:0;background:transparent;color:inherit;font-size:1.2rem;line-height:1;border-radius:999px}
+.home-reminder-list{display:block}
+.home-reminder-item{margin:8px 0 0;font-size:.95rem;line-height:1.7}
+.home-reminder-inline{margin-inline-start:4px;padding:2px 10px;border:0;border-radius:999px;background:#c2410c;color:#fff;font:inherit;font-size:.85rem}
+.home-reminder.is-offline .home-reminder-inline{background:#334155}
+.quick-rating{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.quick-rating-label{font-size:.85rem;opacity:.8}
+.quick-rating-star{min-height:36px;min-width:36px;padding:0;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:700}
+.quick-rating-star[disabled]{opacity:.5}
+.quick-rating-status{margin:4px 0 0;font-size:.85rem}
+.loyalty-awards,.loyalty-referral{margin:4px 0;font-size:.9rem}
+.loyalty-awards{margin-inline-start:18px}
+.loyalty-awards li{margin:2px 0}
+.loyalty-awards-hint,.loyalty-referral-status{margin:4px 0;font-size:.82rem;opacity:.8}
+.library-browse-quickfilters{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.library-browse-quickfilters button[aria-pressed="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
+.library-browse-availability{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.72rem;background:#e2e8f0;color:#334155}
+.library-browse-availability.is-available{background:#dcfce7;color:#166534}
+.library-browse-availability.is-on-loan{background:#fee2e2;color:#991b1b}

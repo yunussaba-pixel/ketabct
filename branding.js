@@ -23,7 +23,7 @@
     host.className="brand-banner brand-banner-"+(tones.has(banner.tone)?banner.tone:"info");
     host.replaceChildren();
     const art=image(banner.image);
-    if(art){const node=document.createElement("img");node.src=art;node.alt="";node.decoding="async";node.className="brand-banner-art";host.append(node);}
+    if(art){const node=document.createElement("img");node.src=art;node.alt="";node.decoding="async";node.loading="lazy";node.className="brand-banner-art";host.append(node);}
     const body=document.createElement("div");
     body.className="brand-banner-text";
     const strong=document.createElement("strong");strong.textContent=text(banner.text,160);body.append(strong);
@@ -80,7 +80,7 @@
       if(anchor&&anchor.after)anchor.after(card);else home.append(card);
     }
     card.replaceChildren();
-    if(art){const node=document.createElement("img");node.src=art;node.alt=caption||"پوستر مرکز";node.decoding="async";node.className="brand-poster-art";card.append(node);}
+      if(art){const node=document.createElement("img");node.src=art;node.alt=caption||"پوستر مرکز";node.decoding="async";node.loading="lazy";node.className="brand-poster-art";card.append(node);}
     if(caption){const node=document.createElement("p");node.className="brand-poster-caption";node.textContent=caption;card.append(node);}
     const href=link(data.poster_link);
     if(href){

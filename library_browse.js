@@ -11,6 +11,7 @@
     <button type="button" class="primary" data-browse-open aria-expanded="false" aria-controls="library-browse-filters">مشاهدهٔ فهرست کتاب‌ها</button>
     <div id="library-browse-filters" data-browse-filters hidden>
       <div class="library-browse-audiences" role="group" aria-label="گروه قفسه"></div>
+      <div class="library-browse-quickfilters" role="group" aria-label="فیلترهای سریع فهرست"></div>
       <form><label>جست‌وجو در فهرست محلی<input type="search" maxlength="200" placeholder="عنوان، نویسنده یا شمارهٔ رده"></label><button type="submit" class="secondary">جست‌وجو</button></form>
       <details open><summary>رده‌های کتاب</summary><div class="library-browse-shelves" role="group" aria-label="رده‌های کتاب"></div></details>
       <ol class="library-browse-results" aria-label="کتاب‌های ردهٔ انتخاب‌شده"></ol>
@@ -23,10 +24,11 @@
   const browseToggle=select("[data-browse-open]"), filters=select("[data-browse-filters]"), status=select("[data-browse-status]");
   const closeButton=select("[data-browse-close]");
   const ageList=select(".library-browse-audiences"), shelves=select(".library-browse-shelves"), results=select("ol");
+  const quickFilters=select(".library-browse-quickfilters");
   const pages=select(".library-browse-pages"), previous=select("[data-previous]"), next=select("[data-next]");
   const ages={all:"همهٔ کتاب‌ها",child:"کودک",teen:"نوجوان",adult:"بزرگسال",study:"کمک‌آموزشی",foreign:"مجموعهٔ لاتین",general:"جامع (در انتظار تفکیک)"};
   const number=new Intl.NumberFormat("fa-IR");
-  let audience="all",shelf="all",query="",offset=0,limit=24,active;
+  let audience="all",shelf="all",query="",offset=0,limit=24,active,availableOnly=false,newestFirst=false;
   const setBrowseOpen=open=>{
     filters.hidden=!open;
     browseToggle.setAttribute("aria-expanded",String(open));
@@ -38,6 +40,23 @@
     button.textContent=label;button.setAttribute("aria-pressed",String(selected));button.onclick=action;
     return button;
   }
+  const paintQuickFilters=()=>{
+    quickFilters.replaceChildren(
+      filterButton("فقط موجود روی قفسه",availableOnly,()=>{availableOnly=!availableOnly;paintQuickFilters();load(0);}),
+      filterButton("تازه‌ترین سال انتشار",newestFirst,()=>{newestFirst=!newestFirst;paintQuickFilters();load(0);}));
+  };
+  const availabilityChip=book=>{
+    if(!book.availability||!book.availability_captured_at)return null;
+    const chip=document.createElement("span");
+    chip.className="library-browse-availability"+(book.availability==="available"?" is-available":
+      book.availability==="on_loan"?" is-on-loan":"");
+    const when=book.availability_captured_at
+      ?new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(book.availability_captured_at))
+      :"";
+    chip.textContent=(book.availability_fresh?"الان: ":"آخرین وضعیت ثبت‌شده: ")+(book.availability_label||"نامشخص")
+      +(when?" · "+when:"");
+    return chip;
+  };
   function render(data){
     if(!data.ready){
       status.textContent="هنوز گزارشی از فهرست مرکز در دسترس نیست. می‌توانی از جست‌وجوی زنده استفاده کنی.";
@@ -72,6 +91,7 @@
       const shelf=book.main_class||book.category;
       if(shelf){const chip=document.createElement("span");chip.className="book-chip";chip.textContent="رده "+shelf;chips.append(chip);}
       if(book.call_number){const chip=document.createElement("span");chip.className="book-chip is-call";chip.textContent="نشانه "+book.call_number;chips.append(chip);}
+      const status=availabilityChip(book);if(status)chips.append(status);
       if(chips.childElementCount)body.append(chips);
       item.append(cover,body);
       results.append(item);
@@ -83,6 +103,8 @@
     const date=data.captured_at?new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(data.captured_at)):"";
     status.textContent=(data.total?number.format(data.total)+" رکورد در این انتخاب. ":"در گزارش فعلی کتابی برای این انتخاب ثبت نشده است. ")+
       (date?"تاریخ گزارش: "+date+". ":"")+(data.complete_report?"":"گزارش فعلی بخشی از فهرست مرکز است. ")+
+      (data.available_filter?"فقط کتاب‌هایی که آخرین بررسی نسخه‌شان «آمادهٔ امانت» بوده نمایش داده می‌شود؛ هر بررسی تازه ممکن است این وضعیت را عوض کند. ":"")+
+      (data.newest_first?"مرتب‌سازی بر اساس جدیدترین سال انتشار. ":"")+
       (data.classes.some(row=>row.key==="unclassified"&&row.count>0)?"شمارهٔ ردهٔ بعضی کتاب‌ها هنوز از گزارش اصلی وارد نشده؛ این کتاب‌ها در «همهٔ رده‌ها» قابل جست‌وجو هستند. ":"")+
       "برای اطلاع از وضعیت امانت، از جست‌وجوی زنده استفاده کن.";
   }
@@ -94,11 +116,11 @@
     status.textContent="در حال دریافت فهرست کتاب‌ها…";
     browseToggle.disabled=true;results.replaceChildren();pages.hidden=true;
     try{
-      const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("library/catalog/browse",{audience,shelf,query,offset}):await (async()=>{
+      const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("library/catalog/browse",{audience,shelf,query,offset,available:availableOnly,newest:newestFirst}):await (async()=>{
       const endpoint=await connectionEndpoint();
       if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error();
       const url=new URL("/library/catalog/browse",endpoint);
-      url.search=new URLSearchParams({audience,shelf,query,offset});
+      url.search=new URLSearchParams({audience,shelf,query,offset,available:availableOnly?1:0,newest:newestFirst?1:0});
       const response=await fetch(url,{credentials:"omit",cache:"no-store",redirect:"error",signal:request.signal});
       if(!response.ok)throw new Error();
       return response.json();
@@ -125,4 +147,5 @@
   previous.onclick=()=>load(Math.max(0,offset-limit));
   next.onclick=()=>load(offset+limit);
   select("[data-browse-filters] form").onsubmit=event=>{event.preventDefault();query=select("[data-browse-filters] input").value.trim();load(0);};
+  paintQuickFilters();
 })();
