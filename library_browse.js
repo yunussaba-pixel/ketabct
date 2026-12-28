@@ -100,6 +100,7 @@
     pages.hidden=data.total<=limit;
     previous.disabled=offset===0;next.disabled=offset+limit>=data.total;
     select("[data-page]").textContent=number.format(Math.floor(offset/limit)+1)+" از "+number.format(Math.ceil(data.total/limit));
+    if(typeof window!=="undefined"&&window.JaheshPager)window.JaheshPager.attach({prev:previous,next:next,container:pages,offset,limit,total:data.total,label:"کتاب",onGo:target=>load(target)});
     const date=data.captured_at?new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeZone:"Asia/Tehran"}).format(new Date(data.captured_at)):"";
     status.textContent=(data.total?number.format(data.total)+" رکورد در این انتخاب. ":"در گزارش فعلی کتابی برای این انتخاب ثبت نشده است. ")+
       (date?"تاریخ گزارش: "+date+". ":"")+(data.complete_report?"":"گزارش فعلی بخشی از فهرست مرکز است. ")+
