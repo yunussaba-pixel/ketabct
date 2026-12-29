@@ -4528,6 +4528,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     node("quantity").required=!contest&&kind!=="study";
     node("seating").hidden=contest||row?.seat_mode!=="numbered";
     for(const key of ["date","time","minutes"])node(key).required=timed;
+    if(!timed){node("minutes").step="any";node("minutes").min="";node("minutes").max="";}
     if(!row){
       node("age-group").textContent="";
       if(node("quantity-help"))node("quantity-help").textContent="";
@@ -4558,8 +4559,8 @@ document.addEventListener("DOMContentLoaded",()=>{
     node("seat-summary").textContent="انتخاب شده: "+number(selectedSeats.size)+" از "+number(node("quantity").value)+" صندلی";
     const quantityText=node("quantity-label").firstChild;
     if(quantityText&&quantityText.nodeType===3)quantityText.textContent=kind==="gamenet"||kind==="venue"||kind==="table"?"تعداد نفر":"تعداد مهمان یا بلیت";
-    if(kind!=="gamenet"){
-      node("minutes").min=row.min_minutes||1;node("minutes").max=row.max_minutes||1440;
+    if(timed&&kind!=="gamenet"){
+      node("minutes").min=row.min_minutes||1;node("minutes").max=row.max_minutes||1440;node("minutes").step=row.step_minutes||1;
     }
     if(["study","table"].includes(kind)){
       const control=node("minutes");
