@@ -81,10 +81,12 @@
   const load=async(background=false)=>{
     if(button.disabled)return;
     button.disabled=true;
+    let usedCache=false;
     if(!background&&!previous){
       const cached=readShowsCache();
       if(cached&&cached.shows.length){
         paintShows(cached.shows);
+        usedCache=true;
         const stamp=showsStamp(cached.at);
         status.textContent="نمایش نسخهٔ ذخیره‌شده"+(stamp?" ("+stamp+")":"")+"؛ در حال به‌روزرسانی…";
       }else status.textContent="در حال دریافت برنامه اکران…";
@@ -111,7 +113,7 @@
       previous=snapshot;
     }catch(error){
       if(!background||!previous){
-        if(!shows.children?.length)shows.replaceChildren();
+        if(!usedCache)shows.replaceChildren();
         if(previous)previous.shows=null;
         status.textContent=error.message+" دریافت برنامه ناموفق بود؛ این خطا به معنی نبودن اکران نیست.";
       }
