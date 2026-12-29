@@ -311,7 +311,14 @@
     currentId=id;
     syncUrl(id);
     const request=++revision;refresh.disabled=true;
-    status.textContent="در حال دریافت تازه‌ترین اطلاعات مسابقات…";
+    const cached=!id&&!loaded?readCache():null;
+    if(cached&&cached.items.length){
+      render(cached.items,false,null);loaded=true;
+      const stamp=cacheStamp(cached.at);
+      status.textContent="نمایش نسخهٔ ذخیره‌شده"+(stamp?" ("+stamp+")":"")+"؛ در حال به‌روزرسانی…";
+    }else{
+      status.textContent="در حال دریافت تازه‌ترین اطلاعات مسابقات…";
+    }
     host?.setAttribute?.("aria-busy","true");
     if(!host.children?.length)host.replaceChildren(...skeleton());
     try{

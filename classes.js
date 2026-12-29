@@ -130,7 +130,14 @@
   async function load() {
     const request = ++revision;
     if (refresh) refresh.disabled = true;
-    status.textContent = "در حال دریافت برنامهٔ دوره‌ها و کارگاه‌ها…";
+    const cached = !loaded ? readCache() : null;
+    if (cached && cached.items.length) {
+      render(cached.items); loaded = true;
+      const stamp = cacheStamp(cached.at);
+      status.textContent = "نمایش نسخهٔ ذخیره‌شده" + (stamp ? " (" + stamp + ")" : "") + "؛ در حال به‌روزرسانی…";
+    } else {
+      status.textContent = "در حال دریافت برنامهٔ دوره‌ها و کارگاه‌ها…";
+    }
     host?.setAttribute?.("aria-busy", "true");
     if (!host.children?.length) host.replaceChildren(...skeleton());
     try {

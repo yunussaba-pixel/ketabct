@@ -3476,6 +3476,10 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(!response.ok)throw new Error();
     return response.json();
   };
+  const programCacheKey=path=>"jahesh-cache-program-"+path.replace(/[^a-z0-9]+/gi,"-");
+  const readProgramCache=path=>{try{const raw=localStorage.getItem(programCacheKey(path));if(!raw)return null;const parsed=JSON.parse(raw);if(parsed&&parsed.data&&typeof parsed.data==="object")return {at:Number(parsed.at)||0,data:parsed.data};return null;}catch{return null;}};
+  const writeProgramCache=(path,data)=>{try{localStorage.setItem(programCacheKey(path),JSON.stringify({at:Date.now(),data}));}catch{}};
+  const programCacheStamp=at=>{try{return at?new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(at)):"";}catch{return "";}};
   const form=node("form"),status=node("status");
   let durationPolicySignature="";
   const enforceGamenetDuration=(reset=false)=>{
@@ -3855,22 +3859,17 @@ document.addEventListener("DOMContentLoaded",()=>{
   node("audience-consent").addEventListener("change",()=>{availabilityRevision++;node("slots").replaceChildren();node("slots-status").textContent="شرایط حضور تغییر کرد؛ زمان‌های مجاز را دوباره بررسی کن.";});
   let gameConsentVisible=true;
   let gameProgramLoaded=false;
-  const loadGameProgram=async()=>{
-    const refresh=node("program-refresh"),status=node("program-status"),details=node("program-details");
-    if(refresh.disabled)return;
-    refresh.disabled=true;
-    status.textContent="در حال دریافت برنامه و تعرفه‌های مرکز…";
+  const paintGameProgram=program=>{
+    const status=node("program-status"),details=node("program-details");
     const add=(parent,tag,text,className)=>{
       const element=document.createElement(tag);element.textContent=text;if(className)element.className=className;parent.append(element);return element;
     };
-    try{
-      const program=await readProgram("gamenet/program");
-      details.replaceChildren();
-      status.textContent=program.published?"":"برنامهٔ بازیکده فعلاً منتشر نشده است.";
-      if(!program.published)return;
-      gameProgramLoaded=true;
-      guideLive.games=program;
-      paintGuideIndex(true);
+    details.replaceChildren();
+    status.textContent=program.published?"":"برنامهٔ بازیکده فعلاً منتشر نشده است.";
+    if(!program.published)return;
+    gameProgramLoaded=true;
+    guideLive.games=program;
+    paintGuideIndex(true);
       const consent=node("audience-consent");
       gameConsentVisible=program.allow_female_in_male&&program.windows.some(window=>window.audience==="male");
       if(consent.parentElement)consent.parentElement.hidden=sectionKind!=="gamenet"||!gameConsentVisible;
@@ -3998,9 +3997,29 @@ document.addEventListener("DOMContentLoaded",()=>{
           for(const text of bands)add(list,"li",text);
         }
       }
-      const close=add(details,"button","بستن سانس‌ها و تعرفه‌ها","secondary program-close");
-      close.type="button";close.onclick=()=>node("program-toggle").click();
-    }catch{status.textContent="دریافت برنامه و تعرفه ممکن نشد؛ «به‌روزرسانی برنامه و تعرفه» را بزن.";}
+    const close=add(details,"button","بستن سانس‌ها و تعرفه‌ها","secondary program-close");
+    close.type="button";close.onclick=()=>node("program-toggle").click();
+  };
+  const loadGameProgram=async()=>{
+    const refresh=node("program-refresh"),status=node("program-status");
+    if(refresh.disabled)return;
+    refresh.disabled=true;
+    const cached=readProgramCache("gamenet/program");
+    if(cached&&!gameProgramLoaded){
+      try{
+        paintGameProgram(cached.data);
+        if(gameProgramLoaded){const stamp=programCacheStamp(cached.at);status.textContent="نمایش نسخهٔ ذخیره‌شده"+(stamp?" ("+stamp+")":"")+"؛ در حال به‌روزرسانی…";}
+      }catch{}
+    }
+    if(!gameProgramLoaded)status.textContent="در حال دریافت برنامه و تعرفه‌های مرکز…";
+    try{
+      const program=await readProgram("gamenet/program");
+      writeProgramCache("gamenet/program",program);
+      paintGameProgram(program);
+    }catch{
+      if(!gameProgramLoaded)status.textContent="دریافت برنامه و تعرفه ممکن نشد؛ «به‌روزرسانی برنامه و تعرفه» را بزن.";
+      else status.textContent="اتصال برقرار نشد؛ نسخهٔ ذخیره‌شده نمایش داده می‌شود.";
+    }
     finally{refresh.disabled=false;refresh.hidden=false;}
   };
   node("program-refresh").onclick=loadGameProgram;
@@ -4119,22 +4138,17 @@ document.addEventListener("DOMContentLoaded",()=>{
     finally{cafeOrdersBusy=false;}
   };
   node("cafe-orders-button").onclick=()=>loadCafeOrders();
-  const loadCafeProgram=async()=>{
-    const refresh=node("cafe-refresh"),status=node("cafe-status"),details=node("cafe-details");
-    if(refresh.disabled)return;
-    refresh.disabled=true;
-    status.textContent="در حال دریافت برنامه و منو…";
+  const paintCafeProgram=program=>{
+    const status=node("cafe-status"),details=node("cafe-details");
     const add=(parent,tag,text,className)=>{
       const element=document.createElement(tag);element.textContent=text;if(className)element.className=className;parent.append(element);return element;
     };
-    try{
-      const program=await readProgram("cafe/program");
-      details.replaceChildren();
-      status.textContent=program.published?"":"برنامه و منوی کافه فعلاً منتشر نشده است.";
-      if(!program.published)return;
-      cafeProgramLoaded=true;
-      guideLive.menu=program;
-      paintGuideIndex(true);
+    details.replaceChildren();
+    status.textContent=program.published?"":"برنامه و منوی کافه فعلاً منتشر نشده است.";
+    if(!program.published)return;
+    cafeProgramLoaded=true;
+    guideLive.menu=program;
+    paintGuideIndex(true);
       const digits=new Intl.NumberFormat("fa-IR"),hours=new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false});
       const clock=value=>hours.format(Number(value.slice(0,2)))+":"+hours.format(Number(value.slice(3,5)));
       const days=["دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه","یکشنبه"];
@@ -4214,10 +4228,30 @@ document.addEventListener("DOMContentLoaded",()=>{
           body.append(detail);
         }
       }
-      const close=add(details,"button","بستن منو و قیمت‌ها","secondary program-close");
-      close.type="button";close.onclick=()=>node("cafe-toggle").click();
-      renderCafeCart();
-    }catch{status.textContent="دریافت برنامه و منوی کافه ممکن نشد؛ «به‌روزرسانی برنامه و منو» را بزن.";}
+    const close=add(details,"button","بستن منو و قیمت‌ها","secondary program-close");
+    close.type="button";close.onclick=()=>node("cafe-toggle").click();
+    renderCafeCart();
+  };
+  const loadCafeProgram=async()=>{
+    const refresh=node("cafe-refresh"),status=node("cafe-status");
+    if(refresh.disabled)return;
+    refresh.disabled=true;
+    const cached=readProgramCache("cafe/program");
+    if(cached&&!cafeProgramLoaded){
+      try{
+        paintCafeProgram(cached.data);
+        if(cafeProgramLoaded){const stamp=programCacheStamp(cached.at);status.textContent="نمایش نسخهٔ ذخیره‌شده"+(stamp?" ("+stamp+")":"")+"؛ در حال به‌روزرسانی…";}
+      }catch{}
+    }
+    if(!cafeProgramLoaded)status.textContent="در حال دریافت برنامه و منو…";
+    try{
+      const program=await readProgram("cafe/program");
+      writeProgramCache("cafe/program",program);
+      paintCafeProgram(program);
+    }catch{
+      if(!cafeProgramLoaded)status.textContent="دریافت برنامه و منوی کافه ممکن نشد؛ «به‌روزرسانی برنامه و منو» را بزن.";
+      else status.textContent="اتصال برقرار نشد؛ نسخهٔ ذخیره‌شده نمایش داده می‌شود.";
+    }
     finally{refresh.disabled=false;refresh.hidden=false;}
   };
   node("cafe-refresh").onclick=loadCafeProgram;
@@ -8712,7 +8746,14 @@ if (typeof module !== "undefined" && module.exports) {
     currentId=id;
     syncUrl(id);
     const request=++revision;refresh.disabled=true;
-    status.textContent="در حال دریافت تازه‌ترین اطلاعات مسابقات…";
+    const cached=!id&&!loaded?readCache():null;
+    if(cached&&cached.items.length){
+      render(cached.items,false,null);loaded=true;
+      const stamp=cacheStamp(cached.at);
+      status.textContent="نمایش نسخهٔ ذخیره‌شده"+(stamp?" ("+stamp+")":"")+"؛ در حال به‌روزرسانی…";
+    }else{
+      status.textContent="در حال دریافت تازه‌ترین اطلاعات مسابقات…";
+    }
     host?.setAttribute?.("aria-busy","true");
     if(!host.children?.length)host.replaceChildren(...skeleton());
     try{
@@ -8897,7 +8938,14 @@ if (typeof module !== "undefined" && module.exports) {
   async function load() {
     const request = ++revision;
     if (refresh) refresh.disabled = true;
-    status.textContent = "در حال دریافت برنامهٔ دوره‌ها و کارگاه‌ها…";
+    const cached = !loaded ? readCache() : null;
+    if (cached && cached.items.length) {
+      render(cached.items); loaded = true;
+      const stamp = cacheStamp(cached.at);
+      status.textContent = "نمایش نسخهٔ ذخیره‌شده" + (stamp ? " (" + stamp + ")" : "") + "؛ در حال به‌روزرسانی…";
+    } else {
+      status.textContent = "در حال دریافت برنامهٔ دوره‌ها و کارگاه‌ها…";
+    }
     host?.setAttribute?.("aria-busy", "true");
     if (!host.children?.length) host.replaceChildren(...skeleton());
     try {
