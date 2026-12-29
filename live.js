@@ -319,7 +319,25 @@
     if(availability.gamenet&&availability.gamenet.total)parts.push(`بازیکده: ${digits.format(availability.gamenet.free)} از ${digits.format(availability.gamenet.total)} دستگاه آزاد`);
     if(availability.study&&availability.study.total)parts.push(`میز مطالعه: ${digits.format(availability.study.free)} از ${digits.format(availability.study.total)} آزاد`);
     homeHost.replaceChildren();
-    if(!parts.length&&!(snapshot?.announcements||[]).length){homeHost.hidden=true;return;}
+    if(!parts.length&&!(snapshot?.announcements||[]).length){
+      homeHost.hidden=false;
+      const fallback=element("div","live-fallback");
+      fallback.append(element("span","live-availability-title","امروز در جهش"));
+      fallback.append(element("span","live-availability-chip","کتابخانه، بازیکده، سینما و کافه پذیرای تو هستند."));
+      const actions=element("div","live-fallback-actions");
+      for(const [label,key] of [["جست‌وجوی کتاب","library"],["بازی و دستگاه","games"],["منوی کافه","cafe"],["برنامه‌ها","news"]]){
+        const button=element("button","live-fallback-btn",label);button.type="button";
+        button.onclick=()=>{
+          if(key==="news"){document.querySelector('[data-go="news"]')?.click();return;}
+          if(key==="library"){document.dispatchEvent(new CustomEvent("jahesh-library-open"));return;}
+          document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key}}));
+        };
+        actions.append(button);
+      }
+      fallback.append(actions);
+      homeHost.append(fallback);
+      return;
+    }
     homeHost.hidden=false;
     if(parts.length){
       const strip=element("div","live-availability");
@@ -351,6 +369,10 @@
     if(refreshButton)refreshButton.disabled=true;
     if(!background&&statusNode)statusNode.textContent="در حال دریافت برنامه‌های تازهٔ مرکز…";
     calendarHost?.setAttribute?.("aria-busy","true");
+    if(!snapshot){
+      const cached=readCache();
+      if(cached&&cached.snapshot&&typeof cached.snapshot==="object"){snapshot=cached.snapshot;render();}
+    }
     if(!background&&!snapshot&&calendarHost&&!calendarHost.children?.length)calendarHost.replaceChildren(...skeleton());
     try{
       const data=await fetchLive();

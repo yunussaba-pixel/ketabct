@@ -29,9 +29,9 @@
   <meta name="twitter:description" content="ویترین مرکز جهش؛ برنامه و قیمت بازیکده، سانس‌های سینما، منوی کافه و جست‌وجوی کتابخانه شهدای محمودآباد.">
   <title>جهش — از کتاب تا بازی و سینما</title>
   <link rel="preload" href="./Estedad-Variable.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./public.bundle.css?v=d8172fe6ecb2">
+<link rel="stylesheet" href="./public.bundle.css?v=000fdcf2ea3d">
   <script id="eitaa-web-app-sdk" src="https://developer.eitaa.com/eitaa-web-app.js" async></script>
-<script src="./public.bundle.js?v=2cbfdf153e4f" defer></script>
+<script src="./public.bundle.js?v=984d6c426122" defer></script>
 </head>
 <body>
 <noscript><p class="xp-noscript">برای استفاده از جهش، جاوااسکریپت مرورگر را روشن کن و صفحه را دوباره باز کن.</p></noscript>
@@ -102,6 +102,7 @@
 <div class="showcase-actions"><button type="button" data-go="booking">رزرو خدمات</button><button type="button" data-go="services">دیدن همهٔ خدمات</button><button type="button" class="xp-hero-search" data-xp-open-palette>جست‌وجوی سریع</button><button type="button" class="secondary" id="web-install-app" hidden>نصب اپلیکیشن جهش</button><button type="button" class="secondary" id="web-update-app" hidden>نسخهٔ جدید آماده است؛ بازخوانی</button></div>
       </div>
       <div id="home-live" class="live-home" hidden></div>
+      <section id="web-home-summary" class="home-summary" hidden aria-label="خلاصهٔ حساب من"></section>
       <section id="web-home-reminder" class="home-reminder" hidden aria-label="یادآوری‌های من">
         <div class="home-reminder-head"><strong class="home-reminder-title">یادآوری‌های امروز تو</strong>
         <button id="web-home-reminder-close" type="button" class="home-reminder-dismiss" aria-label="بستن یادآوری‌ها">×</button></div>
@@ -114,6 +115,13 @@
         <button type="button" data-showcase-tracking><svg aria-hidden="true"><use href="#calendar"/></svg><span>پیگیری رزرو</span></button>
       </nav>
       <section id="web-global-search" class="reservation-panel" aria-label="جست‌وجوی سراسری">
+        <div id="web-global-search-tabs" class="search-tabs" role="tablist" aria-label="دسته‌بندی جست‌وجو" hidden>
+          <button type="button" role="tab" data-search-tab="all" aria-pressed="true">همه</button>
+          <button type="button" role="tab" data-search-tab="books" aria-pressed="false">کتاب‌ها</button>
+          <button type="button" role="tab" data-search-tab="cinema" aria-pressed="false">سینما</button>
+          <button type="button" role="tab" data-search-tab="games" aria-pressed="false">بازی‌ها</button>
+          <button type="button" role="tab" data-search-tab="services" aria-pressed="false">خدمات</button>
+        </div>
         <form id="web-global-search-form" role="search">
           <label for="web-global-search-input">جست‌وجو در برنامه‌ها، رویدادها و کتاب‌ها</label>
           <input id="web-global-search-input" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" inputmode="search" placeholder="مثلاً سینما، شازده کوچولو یا مسابقه">

@@ -173,7 +173,7 @@
   };
   let assistantRevision=0;
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
-  const clear=()=>{token="";expires="";profile=null;referralInfo={code:"",count:0};lastLoyalty=null;applyLibraryMembershipVisibility(null);profileRevision++;resetAssistant();hideReminder();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
+  const clear=()=>{token="";expires="";profile=null;referralInfo={code:"",count:0};lastLoyalty=null;applyLibraryMembershipVisibility(null);profileRevision++;resetAssistant();hideReminder();hideHomeSummary();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
     const loggedIn=isSignedIn();
@@ -490,6 +490,116 @@
   const dismissReminder=()=>{
     writeLocal(homeReminderKey,dayStamp());
     hideReminder();
+  };
+  // «خلاصهٔ من»: کارت شخصی بالای خانه برای عضو واردشده — امانت نزدیک سررسید با تمدید
+  // یک‌کلیکی، نوبت امروز و امتیاز/کیف پول؛ از کش محلی فوری نمایش داده و سپس تازه می‌شود.
+  const homeSummaryBox=()=>document.getElementById("web-home-summary");
+  const homeSummaryKey="jahesh-home-summary-cache";
+  const summaryOwner=()=>String(token||"").slice(-16);
+  const hideHomeSummary=()=>{const box=homeSummaryBox();if(box){box.hidden=true;box.replaceChildren();}
+    try{(durableStorage()||temporaryStorage())?.removeItem(homeSummaryKey);}catch{}};
+  const renewLoanFromHome=async(loan,button,card)=>{
+    if(!loan?.barcode||button.disabled)return;
+    button.disabled=true;
+    const note=document.createElement("p");note.className="home-summary-meta home-summary-renew-note";
+    note.setAttribute("role","status");card.append(note);note.textContent="در حال ثبت درخواست تمدید…";
+    try{
+      const key=(typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function")
+        ?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2);
+      const result=await request("/reservations/library/renew-request",
+        {request_key:key,barcode:loan.barcode,confirm_submission:true});
+      note.textContent=result?.renewal_confirmed
+        ?"تمدید رسمی تأیید شد"+(result.due_date?" · سررسید تازه: "+result.due_date:"")
+        :(result?.public_reply||"درخواست تمدید ثبت شد؛ نتیجه در «امانت‌های من» پیگیری می‌شود.")
+          +(result?.request_key?" · کد پیگیری: "+result.request_key:"");
+      button.textContent="درخواست ثبت شد";
+      paintHomeSummary(true);
+    }catch(error){
+      note.textContent=error?.message||"تمدید ممکن نشد؛ دوباره تلاش کن.";
+      button.disabled=false;
+    }
+  };
+  const renderHomeSummary=data=>{
+    const box=homeSummaryBox();if(!box)return;
+    if(!data||!isSignedIn()){hideHomeSummary();return;}
+    const number=value=>Number(value||0).toLocaleString("fa-IR");
+    box.replaceChildren();
+    const head=document.createElement("div");head.className="home-summary-head";
+    const name=document.createElement("strong");name.textContent="خلاصهٔ من";
+    const refresh=document.createElement("button");refresh.type="button";
+    refresh.className="secondary home-summary-refresh";refresh.textContent="به‌روزرسانی";
+    refresh.onclick=()=>paintHomeSummary(true);
+    head.append(name,refresh);box.append(head);
+    const grid=document.createElement("div");grid.className="home-summary-grid";
+    const card=(label,value,meta)=>{const item=document.createElement("div");item.className="home-summary-card";
+      const key=document.createElement("span");key.className="home-summary-label";key.textContent=label;
+      const val=document.createElement("strong");val.textContent=value;
+      item.append(key,val);
+      if(meta){const line=document.createElement("p");line.className="home-summary-meta";line.textContent=meta;item.append(line);}
+      return item;};
+    const loans=Array.isArray(data.loans)?data.loans:[];
+    const libCard=card("کتاب‌های امانتی",number(loans.length)+" کتاب","");
+    if(loans.length){
+      const nearest=loans.reduce((best,loan)=>Number(loan.due_in_days)<Number(best.due_in_days)?loan:best);
+      const due=document.createElement("p");due.className="home-summary-meta";
+      due.textContent="نزدیک‌ترین سررسید: "+(nearest.book||"کتاب")+" · "+(nearest.due_date||"—");
+      libCard.append(due);
+      if(nearest.barcode){
+        const renew=document.createElement("button");renew.type="button";
+        renew.className="primary home-summary-renew";renew.textContent="تمدید یک‌کلیکی";
+        renew.onclick=()=>renewLoanFromHome(nearest,renew,libCard);
+        libCard.append(renew);
+      }
+    }else{
+      const none=document.createElement("p");none.className="home-summary-meta";none.textContent="امانت فعالی نداری.";
+      libCard.append(none);
+    }
+    grid.append(libCard);
+    grid.append(card("نوبت امروز",data.todayReservation||"نوبتی برای امروز نیست",""));
+    grid.append(card("باشگاه و کیف پول","امتیاز "+number(data.points||0),
+      "موجودی کیف پول: "+number(data.wallet||0)+" تومان"));
+    box.append(grid);
+    box.hidden=false;
+  };
+  const paintHomeSummary=async(force=false)=>{
+    const box=homeSummaryBox();
+    if(!box)return;
+    if(!isSignedIn()){hideHomeSummary();return;}
+    if(!homeViewVisible())return;
+    if(!force){
+      try{
+        const cached=JSON.parse(readLocal(homeSummaryKey)||"null");
+        if(cached&&cached.owner===summaryOwner()&&cached.data&&Number(cached.at)
+          &&Date.now()-Number(cached.at)<86400000)renderHomeSummary(cached.data);
+      }catch{}
+    }
+    if(typeof navigator!=="undefined"&&navigator.onLine===false)return;
+    let status=null,reservations=null;
+    try{status=await request("/reservations/library/status",{force_refresh:false});}catch{}
+    try{reservations=await request("/reservations/list",{});}catch{}
+    if(!isSignedIn()){hideHomeSummary();return;}
+    const loans=Array.isArray(status?.loans)?status.loans:[];
+    const items=Array.isArray(reservations?.items)?reservations.items:[];
+    const today=tehranDay(Date.now());
+    const todays=items.map(item=>{
+      const detail=item.details||{},ticket=item.ticket||{};
+      const start=detail.starts_at||ticket.starts_at||"";
+      return {item,detail,start,time:Date.parse(start)};
+    }).filter(row=>Number.isFinite(row.time)&&tehranDay(row.start)===today
+      &&row.item.status!=="cancelled"&&row.ticket.status!=="cancelled")
+      .sort((first,second)=>first.time-second.time);
+    let todayReservation="";
+    if(todays.length){
+      const first=todays[0],detail=first.detail;
+      const label=detail.film_title||detail.device_name||detail.desk_name||detail.resource_name||detail.competition_title||"رزرو";
+      todayReservation=new Date(first.start).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tehran"})
+        +" · «"+label+"»"+(todays.length>1?" (+"+Number(todays.length-1).toLocaleString("fa-IR")+" نوبت دیگر)":"");
+    }
+    const points=Number(lastLoyalty?.points),wallet=Number(lastLoyalty?.credit);
+    const data={loans,todayReservation,
+      points:Number.isFinite(points)?points:0,wallet:Number.isFinite(wallet)?wallet:0};
+    writeLocal(homeSummaryKey,JSON.stringify({at:Date.now(),owner:summaryOwner(),data}));
+    renderHomeSummary(data);
   };
   const programLabels={gamenet:"بازیکده",cinema:"سینما",cafe:"کافه",library:"کتابخانه",contest:"مسابقه",study:"میز مطالعه",venue:"فضای گروهی"};
   const programSection=kind=>({cinema:"cinema",gamenet:"games",cafe:"cafe",library:"library"}[kind]||"club");
@@ -816,7 +926,7 @@
       render();node("profile-status").textContent="مشخصات پرونده به‌روز است.";
       loadFamily();
       document.dispatchEvent(new CustomEvent("jahesh-profile-ready"));
-      loadLoyalty().then(()=>paintHomeReminder());
+      loadLoyalty().then(()=>{paintHomeReminder();paintHomeSummary();});
       refreshNotificationBadge();
       paintBrowserReminders();
       scheduleBrowserReminders();
@@ -966,13 +1076,14 @@
     finally{busy=false;node("logout").disabled=false;}
   };
   document.addEventListener?.("jahesh-view-changed",event=>{accountVisible=event.detail.view==="account";render();if(accountVisible)node("account-panel").hidden=false;
-    if(event.detail?.view==="home")paintHomeReminder();});
+    if(event.detail?.view==="home"){paintHomeReminder();paintHomeSummary();}});
   document.addEventListener?.("jahesh-web-session-ended",()=>{if(token){clear();}});
   const searchNormalize=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).toLowerCase();
   const searchTerms=value=>searchNormalize(value).split(/\s+/).filter(Boolean);
   const searchMatch=(terms,...values)=>{const hay=searchNormalize(values.filter(Boolean).join(" "));return terms.every(term=>hay.includes(term));};
   const searchKindLabels={cinema:"سینما",event:"رویداد",class:"کلاس",tournament:"مسابقه",offer:"پیشنهاد",info:"اطلاعیه"};
   let globalSearchRevision=0;
+  let globalSearchFilter="all",lastGlobalSearchGroups=[];
   const openSearchResult=kind=>{
     if(kind==="book"){document.dispatchEvent(new CustomEvent("jahesh-library-open"));return;}
     if(kind==="cinema"){document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:"cinema"}}));return;}
@@ -981,10 +1092,20 @@
     if(kind==="cafe"||kind==="games"){document.dispatchEvent(new CustomEvent("jahesh-booking-service",{detail:{key:kind}}));return;}
     const news=document.querySelector('[data-go="news"]');if(news)news.click();
   };
+  const paintSearchTabs=()=>{
+    const tabs=node("global-search-tabs");if(!tabs)return;
+    tabs.hidden=!lastGlobalSearchGroups.length;
+    if(typeof document.querySelectorAll==="function"){
+      for(const button of document.querySelectorAll("[data-search-tab]"))
+        button.setAttribute("aria-pressed",String((button.dataset&&button.dataset.searchTab)===globalSearchFilter));
+    }
+  };
   const renderGlobalSearch=groups=>{
+    lastGlobalSearchGroups=groups;
     const results=node("global-search-results");
     results.replaceChildren();
-    for(const group of groups){
+    const visible=globalSearchFilter==="all"?groups:groups.filter(group=>group.category===globalSearchFilter);
+    for(const group of visible){
       const heading=document.createElement("h3");heading.textContent=group.title;results.append(heading);
       const list=document.createElement("div");list.className="my-program-list";
       for(const row of group.items){
@@ -1000,6 +1121,7 @@
       }
       results.append(list);
     }
+    paintSearchTabs();
   };
   const runGlobalSearch=async()=>{
     const input=node("global-search-input"),status=node("global-search-status"),button=node("global-search-button");
@@ -1025,7 +1147,7 @@
       if(live.status==="fulfilled"){
         const data=live.value||{};
         const calendar=(Array.isArray(data.calendar)?data.calendar:[]).filter(item=>searchMatch(terms,item.title,item.place,item.description,item.date_shamsi,item.time));
-        if(calendar.length)groups.push({title:"برنامه‌ها و رویدادها",items:calendar.slice(0,8).map(item=>({
+        if(calendar.length)groups.push({title:"برنامه‌ها و رویدادها",category:calendar.some(item=>item.kind==="cinema")?"cinema":"programs",items:calendar.slice(0,8).map(item=>({
           title:item.title||"برنامه",
           meta:[searchKindLabels[item.kind]||"برنامه",[item.date_shamsi,item.time].filter(Boolean).join(" "),item.place].filter(Boolean).join(" · "),
           hint:item.hint||"",
@@ -1034,14 +1156,14 @@
             :{label:"باز کردن بخش",run:()=>openSearchResult(item.kind)}
         }))});
         const announcements=(Array.isArray(data.announcements)?data.announcements:[]).filter(item=>searchMatch(terms,item.title,item.text));
-        if(announcements.length)groups.push({title:"اطلاعیه‌ها",items:announcements.slice(0,6).map(item=>({
+        if(announcements.length)groups.push({title:"اطلاعیه‌ها",category:"programs",items:announcements.slice(0,6).map(item=>({
           title:item.title||"اطلاعیه",meta:item.text||"",open:{label:"دیدن خبرها",run:()=>openSearchResult("announcement")}
         }))});
       }
       if(books.status==="fulfilled"){
         const data=books.value||{};
         const items=(Array.isArray(data.items)?data.items:[]).slice(0,6);
-        if(items.length)groups.push({title:"کتاب‌های کتابخانه شهدای محمودآباد",items:items.map(book=>({
+        if(items.length)groups.push({title:"کتاب‌های کتابخانه شهدای محمودآباد",category:"books",items:items.map(book=>({
           title:book.title||"بدون عنوان",
           meta:[book.author,book.call_number?"رده: "+book.call_number:"",book.availability==="available"?"موجود":book.availability==="borrowed"?"در امانت":""].filter(Boolean).join(" · "),
           open:{label:"جست‌وجو و امانت کتابخانه",run:()=>openSearchResult("book")}
@@ -1049,7 +1171,7 @@
       }
       if(tournaments.status==="fulfilled"){
         const rows=(Array.isArray(tournaments.value)?tournaments.value:[]).filter(item=>searchMatch(terms,item.title,item.description,item.location));
-        if(rows.length)groups.push({title:"مسابقات بازیکده",items:rows.slice(0,6).map(item=>({
+        if(rows.length)groups.push({title:"مسابقات بازیکده",category:"games",items:rows.slice(0,6).map(item=>({
           title:item.title||"مسابقه",
           meta:["مسابقه",item.starts_at?new Date(item.starts_at).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}):"",item.location].filter(Boolean).join(" · "),
           open:{label:"ثبت‌نام و جزئیات مسابقه",run:()=>openSearchResult("tournament")}
@@ -1057,7 +1179,7 @@
       }
       if(classes.status==="fulfilled"){
         const rows=((classes.value&&Array.isArray(classes.value.items))?classes.value.items:[]).filter(item=>searchMatch(terms,item.title,item.subject,item.room));
-        if(rows.length)groups.push({title:"کلاس‌ها و دوره‌ها",items:rows.slice(0,6).map(item=>({
+        if(rows.length)groups.push({title:"کلاس‌ها و دوره‌ها",category:"services",items:rows.slice(0,6).map(item=>({
           title:item.title||"دوره",
           meta:["دوره",item.subject,item.room,item.first_session].filter(Boolean).join(" · "),
           open:{label:"پیش‌ثبت‌نام دوره",run:()=>openSearchResult("class")}
@@ -1066,12 +1188,12 @@
       const guide=window.jaheshGuide;
       if(guide&&typeof guide.menus==="function"){
         const menuHits=(guide.menus()||[]).filter(item=>searchMatch(terms,item.title));
-        if(menuHits.length)groups.push({title:"منوی کافه",items:menuHits.slice(0,6).map(item=>({
+        if(menuHits.length)groups.push({title:"منوی کافه",category:"services",items:menuHits.slice(0,6).map(item=>({
           title:item.title||"نوشیدنی",meta:"منوی کافه · رزرو میز کافه",
           open:{label:"رزرو میز کافه",run:()=>openSearchResult("cafe")}
         }))});
         const gameHits=(typeof guide.games==="function"?guide.games():[]).filter(item=>searchMatch(terms,item.title));
-        if(gameHits.length)groups.push({title:"بازی‌های بازیکده",items:gameHits.slice(0,6).map(item=>({
+        if(gameHits.length)groups.push({title:"بازی‌های بازیکده",category:"games",items:gameHits.slice(0,6).map(item=>({
           title:item.title||"بازی",meta:"بازیکده · رزرو و زمان‌های آزاد",
           open:{label:"رزرو بازیکده",run:()=>openSearchResult("games")}
         }))});
@@ -1085,6 +1207,14 @@
   };
   const globalSearchForm=node("global-search-form");
   if(globalSearchForm)globalSearchForm.onsubmit=event=>{event.preventDefault();runGlobalSearch();};
+  if(typeof document.querySelectorAll==="function"){
+    for(const tab of document.querySelectorAll("[data-search-tab]")){
+      tab.addEventListener("click",()=>{
+        globalSearchFilter=(tab.dataset&&tab.dataset.searchTab)||"all";
+        renderGlobalSearch(lastGlobalSearchGroups);
+      });
+    }
+  }
   const installButton=node("install-app"),updateButton=node("update-app");
   let installPrompt=null;
   const standalone=()=>{try{return Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches||navigator.standalone===true);}catch{return false;}};
