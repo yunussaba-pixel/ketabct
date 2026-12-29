@@ -256,6 +256,8 @@
 
   const KIND_LABEL = { book: "کتاب", film: "فیلم" };
   const PASS_STATUS = { pending: "در انتظار تأیید پذیرش", active: "فعال", expired: "منقضی", cancelled: "لغوشده" };
+  const PASS_KIND = { gamenet: "بازیکده", cinema: "سینما", study: "میز مطالعه" };
+  const passPartText = part => `${part.label} · ${number(part.quantity)}${part.unit ? " " + part.unit : ""}${part.kind && PASS_KIND[part.kind] ? " · " + PASS_KIND[part.kind] : ""}`;
   const SQUAD_STATUS = { open: "باز", full: "پر", closed: "بسته" };
 
   const wishlistSection = data => {
@@ -405,7 +407,7 @@
         if (item.items?.length) {
           const list = el("ul", { class: "club-rewards" });
           for (const part of item.items) {
-            list.append(el("li", { text: `${part.label} · ${number(part.quantity)}${part.unit ? " " + part.unit : ""}` }));
+            list.append(el("li", { text: passPartText(part) }));
           }
           card.append(list);
         }
@@ -439,7 +441,7 @@
         if (row.remaining?.length) {
           const list = el("ul", { class: "club-rewards" });
           for (const part of row.remaining) {
-            list.append(el("li", { text: `${part.label} · ${number(part.quantity)}${part.unit ? " " + part.unit : ""}` }));
+            list.append(el("li", { text: passPartText(part) }));
           }
           card.append(list);
         }

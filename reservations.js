@@ -1550,6 +1550,7 @@
       }
       if(detail.seat_codes?.length)text(card,"p","صندلی‌ها: "+detail.seat_codes.join("، "));
       text(card,"p","مبلغ کل: "+number(item.estimate)+" · پرداخت لازم: "+number(item.amount)+" تومان");
+      if(item.pass_credit)text(card,"p","با اعتبار بستهٔ «"+(item.pass_credit.pass_title||"اشتراک")+"» پوشش داده شد؛ "+number(item.pass_credit.units)+" واحد از «"+(item.pass_credit.item_label||"بسته")+"» کم شد.");
       if(item.payment_authorized===false)text(card,"p","پیش‌درخواست در انتظار بررسی اپراتور است؛ فعلاً پرداخت نکن. ظرفیت هنوز نگه داشته نشده است.");
       if(["awaiting_payment","awaiting_operator"].includes(item.status)){
         if(detail.waitlist){
