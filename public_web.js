@@ -262,7 +262,10 @@
         if(fresh&&fresh!==endpoint)response=await send(fresh);
       }
       data=await response.json();
-    }catch{throw Object.assign(new Error(account?"ارتباط با مرکز قطع شد؛ کد تازه خودکار ارسال نمی‌شود. پس از اتصال دوباره بررسی کن.":"ارتباط قطع شد؛ نتیجه ممکن است ثبت شده باشد. ابتدا پیگیری کن؛ دوباره پرداخت نکن."),{unknown:true});}
+    }catch(err){
+      const tag=response?.status?` (کد ${response.status})`:err?.name==="TimeoutError"?" (پایان زمان انتظار)":"";
+      throw Object.assign(new Error((account?"ارتباط با مرکز قطع شد؛ کد تازه خودکار ارسال نمی‌شود. پس از اتصال دوباره بررسی کن.":"ارتباط قطع شد؛ نتیجه ممکن است ثبت شده باشد. ابتدا پیگیری کن؛ دوباره پرداخت نکن.")+tag),{unknown:true});
+    }
     if(!response.ok){
       if(response.status===401&&!account&&!raw){clear();show();}
       throw Object.assign(new Error(data.message||"درخواست پذیرفته نشد."),{status:response.status,httpStatus:response.status,unknown:response.status>=500});
