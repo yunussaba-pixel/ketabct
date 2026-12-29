@@ -1093,8 +1093,11 @@
       card.setAttribute("style","--kind-tone:"+showArt.tone("film"));
       if(String(row.id)===node("resource").value)card.classList.add("is-selected");
       const art=document.createElement("span");art.className="show-art";
-      if(typeof row.poster==="string"&&/^data:image\//.test(row.poster)){
-        const image=document.createElement("img");image.src=row.poster;image.alt="";image.loading="lazy";image.decoding="async";art.append(image);
+      if(typeof row.poster==="string"&&(/^data:image\//.test(row.poster)||/^\/api\/public-center\/poster\//.test(row.poster))){
+        const image=document.createElement("img");
+        if(/^data:image\//.test(row.poster))image.src=row.poster;
+        else if(typeof connectionEndpoint==="function"){connectionEndpoint().then(ep=>{if(ep&&ep.endsWith("/connect"))image.src=ep.slice(0,-8)+row.poster;}).catch(()=>{});}
+        image.alt="";image.loading="lazy";image.decoding="async";art.append(image);
       }else art.insertAdjacentHTML("afterbegin",showArt.icon("film"));
       const body=document.createElement("span");body.className="show-body";
       const title=document.createElement("strong");title.className="show-title";title.textContent=row.label||"فیلم";body.append(title);
