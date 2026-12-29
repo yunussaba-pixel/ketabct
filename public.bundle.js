@@ -5,20 +5,39 @@ const connectStatus = document.getElementById("status");
 let refreshWritePermission = false;
 let pendingGatewayDiscovery;
 let cachedGatewayEndpoint = null;
+const GATEWAY_CACHE_KEY = "jahesh-gateway-endpoint";
+function storedGatewayEndpoint() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GATEWAY_CACHE_KEY) || "null");
+    if (saved && typeof saved.endpoint === "string" && Number(saved.expiresAt) > Date.now()) return saved;
+  } catch {}
+  return null;
+}
+function rememberGatewayEndpoint(endpoint, expiresAt) {
+  try { localStorage.setItem(GATEWAY_CACHE_KEY, JSON.stringify({endpoint, expiresAt})); } catch {}
+}
 async function connectionEndpoint() {
   if (!connectButton.dataset?.gatewayManifest) return "/connect";
   if (cachedGatewayEndpoint && cachedGatewayEndpoint.expiresAt > Date.now()) return cachedGatewayEndpoint.endpoint;
+  const stored = storedGatewayEndpoint();
+  if (stored) { cachedGatewayEndpoint = stored; return stored.endpoint; }
   if (!pendingGatewayDiscovery) {
     pendingGatewayDiscovery = discoverGatewayWithRetry()
       .then(endpoint => {
-        cachedGatewayEndpoint = {endpoint, expiresAt: Date.now() + 30000};
+        if (!cachedGatewayEndpoint || cachedGatewayEndpoint.endpoint !== endpoint
+            || cachedGatewayEndpoint.expiresAt <= Date.now()) {
+          cachedGatewayEndpoint = {endpoint, expiresAt: Date.now() + 30000};
+        }
         return endpoint;
       })
       .finally(() => { pendingGatewayDiscovery = null; });
   }
   return pendingGatewayDiscovery;
 }
-connectionEndpoint.invalidate = () => { cachedGatewayEndpoint = null; };
+connectionEndpoint.invalidate = () => {
+  cachedGatewayEndpoint = null;
+  try { localStorage.removeItem(GATEWAY_CACHE_KEY); } catch {}
+};
 async function discoverGatewayWithRetry() {
   try {
     return await discoverGateway();
@@ -61,9 +80,15 @@ async function discoverGateway() {
       checkedOrigins.add(manifest.origin);
       const health = await fetch(manifest.origin + "/healthz", {
         credentials: "omit", cache: "no-store", redirect: "error",
-        ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? {signal: AbortSignal.timeout(4000)} : {})
+        ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? {signal: AbortSignal.timeout(12000)} : {})
       });
-      if (health.ok && (await health.json()).mode === "connection_test_only") return manifest.origin + "/connect";
+      if (health.ok && (await health.json()).mode === "connection_test_only") {
+        const endpoint = manifest.origin + "/connect";
+        const expiresAt = Math.min(manifest.expires_at * 1000, Date.now() + 120000);
+        cachedGatewayEndpoint = {endpoint, expiresAt};
+        rememberGatewayEndpoint(endpoint, expiresAt);
+        return endpoint;
+      }
     } catch {
       continue;
     }
@@ -6788,8 +6813,7 @@ if (typeof module !== "undefined" && module.exports) {
         status.textContent="نمایش نسخهٔ ذخیره‌شده"+(stamp?" ("+stamp+")":"")+"؛ در حال به‌روزرسانی…";
       }else status.textContent="در حال دریافت برنامه اکران…";
     }else if(!background)status.textContent="در حال دریافت برنامه اکران…";
-    try{
-      const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("center-content"):await (async()=>{
+    const fetchContent=async()=>{
       const endpoint=await connectionEndpoint();
       if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی مرکز معتبر نیست.");
       posterOrigin=endpoint.slice(0,-8);
@@ -6797,6 +6821,14 @@ if (typeof module !== "undefined" && module.exports) {
         ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(30000)}:{})});
       if(!response.ok)throw new Error("دریافت اطلاعات تازه مرکز ممکن نشد.");
       return response.json();
+    };
+    try{
+      const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("center-content"):await (async()=>{
+        try{return await fetchContent();}
+        catch(first){
+          if(typeof connectionEndpoint==="function"&&typeof connectionEndpoint.invalidate==="function")connectionEndpoint.invalidate();
+          return fetchContent();
+        }
       })();
       if(!data.sections||!Array.isArray(data.shows))throw new Error("پاسخ مرکز معتبر نیست.");
       const snapshot={sections:JSON.stringify(data.sections),builder:JSON.stringify(data.builder||{}),shows:JSON.stringify(data.shows),branding:JSON.stringify(data.branding||{})};
@@ -11587,12 +11619,19 @@ if (typeof module !== "undefined" && module.exports) {
 
   async function fetchLive(){
     if(typeof jaheshPreviewRead==="function")return jaheshPreviewRead("live");
-    const endpoint=await connectionEndpoint();
-    if(!secure(endpoint))throw new Error("نشانی مرکز معتبر نیست.");
-    const response=await fetch(endpoint.slice(0,-8)+"/web/live",{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
-      headers:{"Content-Type":"application/json"},body:"{}",...timeout()});
-    if(!response.ok)throw new Error("دریافت برنامهٔ تازهٔ مرکز ممکن نشد.");
-    return response.json();
+    const once=async()=>{
+      const endpoint=await connectionEndpoint();
+      if(!secure(endpoint))throw new Error("نشانی مرکز معتبر نیست.");
+      const response=await fetch(endpoint.slice(0,-8)+"/web/live",{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
+        headers:{"Content-Type":"application/json"},body:"{}",...timeout()});
+      if(!response.ok)throw new Error("دریافت برنامهٔ تازهٔ مرکز ممکن نشد.");
+      return response.json();
+    };
+    try{return await once();}
+    catch(first){
+      if(typeof connectionEndpoint==="function"&&typeof connectionEndpoint.invalidate==="function")connectionEndpoint.invalidate();
+      return once();
+    }
   }
 
   function renderAnnouncements(items){

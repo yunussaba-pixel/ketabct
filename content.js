@@ -91,8 +91,7 @@
         status.textContent="نمایش نسخهٔ ذخیره‌شده"+(stamp?" ("+stamp+")":"")+"؛ در حال به‌روزرسانی…";
       }else status.textContent="در حال دریافت برنامه اکران…";
     }else if(!background)status.textContent="در حال دریافت برنامه اکران…";
-    try{
-      const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("center-content"):await (async()=>{
+    const fetchContent=async()=>{
       const endpoint=await connectionEndpoint();
       if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی مرکز معتبر نیست.");
       posterOrigin=endpoint.slice(0,-8);
@@ -100,6 +99,14 @@
         ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(30000)}:{})});
       if(!response.ok)throw new Error("دریافت اطلاعات تازه مرکز ممکن نشد.");
       return response.json();
+    };
+    try{
+      const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("center-content"):await (async()=>{
+        try{return await fetchContent();}
+        catch(first){
+          if(typeof connectionEndpoint==="function"&&typeof connectionEndpoint.invalidate==="function")connectionEndpoint.invalidate();
+          return fetchContent();
+        }
       })();
       if(!data.sections||!Array.isArray(data.shows))throw new Error("پاسخ مرکز معتبر نیست.");
       const snapshot={sections:JSON.stringify(data.sections),builder:JSON.stringify(data.builder||{}),shows:JSON.stringify(data.shows),branding:JSON.stringify(data.branding||{})};

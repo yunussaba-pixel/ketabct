@@ -190,12 +190,19 @@
 
   async function fetchLive(){
     if(typeof jaheshPreviewRead==="function")return jaheshPreviewRead("live");
-    const endpoint=await connectionEndpoint();
-    if(!secure(endpoint))throw new Error("نشانی مرکز معتبر نیست.");
-    const response=await fetch(endpoint.slice(0,-8)+"/web/live",{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
-      headers:{"Content-Type":"application/json"},body:"{}",...timeout()});
-    if(!response.ok)throw new Error("دریافت برنامهٔ تازهٔ مرکز ممکن نشد.");
-    return response.json();
+    const once=async()=>{
+      const endpoint=await connectionEndpoint();
+      if(!secure(endpoint))throw new Error("نشانی مرکز معتبر نیست.");
+      const response=await fetch(endpoint.slice(0,-8)+"/web/live",{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
+        headers:{"Content-Type":"application/json"},body:"{}",...timeout()});
+      if(!response.ok)throw new Error("دریافت برنامهٔ تازهٔ مرکز ممکن نشد.");
+      return response.json();
+    };
+    try{return await once();}
+    catch(first){
+      if(typeof connectionEndpoint==="function"&&typeof connectionEndpoint.invalidate==="function")connectionEndpoint.invalidate();
+      return once();
+    }
   }
 
   function renderAnnouncements(items){

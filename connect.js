@@ -4,20 +4,39 @@ const connectStatus = document.getElementById("status");
 let refreshWritePermission = false;
 let pendingGatewayDiscovery;
 let cachedGatewayEndpoint = null;
+const GATEWAY_CACHE_KEY = "jahesh-gateway-endpoint";
+function storedGatewayEndpoint() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GATEWAY_CACHE_KEY) || "null");
+    if (saved && typeof saved.endpoint === "string" && Number(saved.expiresAt) > Date.now()) return saved;
+  } catch {}
+  return null;
+}
+function rememberGatewayEndpoint(endpoint, expiresAt) {
+  try { localStorage.setItem(GATEWAY_CACHE_KEY, JSON.stringify({endpoint, expiresAt})); } catch {}
+}
 async function connectionEndpoint() {
   if (!connectButton.dataset?.gatewayManifest) return "/connect";
   if (cachedGatewayEndpoint && cachedGatewayEndpoint.expiresAt > Date.now()) return cachedGatewayEndpoint.endpoint;
+  const stored = storedGatewayEndpoint();
+  if (stored) { cachedGatewayEndpoint = stored; return stored.endpoint; }
   if (!pendingGatewayDiscovery) {
     pendingGatewayDiscovery = discoverGatewayWithRetry()
       .then(endpoint => {
-        cachedGatewayEndpoint = {endpoint, expiresAt: Date.now() + 30000};
+        if (!cachedGatewayEndpoint || cachedGatewayEndpoint.endpoint !== endpoint
+            || cachedGatewayEndpoint.expiresAt <= Date.now()) {
+          cachedGatewayEndpoint = {endpoint, expiresAt: Date.now() + 30000};
+        }
         return endpoint;
       })
       .finally(() => { pendingGatewayDiscovery = null; });
   }
   return pendingGatewayDiscovery;
 }
-connectionEndpoint.invalidate = () => { cachedGatewayEndpoint = null; };
+connectionEndpoint.invalidate = () => {
+  cachedGatewayEndpoint = null;
+  try { localStorage.removeItem(GATEWAY_CACHE_KEY); } catch {}
+};
 async function discoverGatewayWithRetry() {
   try {
     return await discoverGateway();
@@ -60,9 +79,15 @@ async function discoverGateway() {
       checkedOrigins.add(manifest.origin);
       const health = await fetch(manifest.origin + "/healthz", {
         credentials: "omit", cache: "no-store", redirect: "error",
-        ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? {signal: AbortSignal.timeout(4000)} : {})
+        ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? {signal: AbortSignal.timeout(12000)} : {})
       });
-      if (health.ok && (await health.json()).mode === "connection_test_only") return manifest.origin + "/connect";
+      if (health.ok && (await health.json()).mode === "connection_test_only") {
+        const endpoint = manifest.origin + "/connect";
+        const expiresAt = Math.min(manifest.expires_at * 1000, Date.now() + 120000);
+        cachedGatewayEndpoint = {endpoint, expiresAt};
+        rememberGatewayEndpoint(endpoint, expiresAt);
+        return endpoint;
+      }
     } catch {
       continue;
     }
