@@ -406,6 +406,7 @@
     if(!response.ok)throw Object.assign(new Error(response.status===404?"رزرو واقعی هنوز روی درگاه مرکز فعال نشده است.":data.message||"درخواست پذیرفته نشد."),{unknown:response.status>=500,status:response.status});
     return data;
   };
+  const reportUsage=(kind,key="")=>{try{window.JaheshPublic?.reportUsage?.(kind,key);}catch{}};
   const cafeCall=async(path,payload={})=>{
     if(window.JaheshPublic)return window.JaheshPublic.call("/cafe/"+path,payload);
     const raw=identity(),endpoint=await connectionEndpoint();
@@ -876,6 +877,12 @@
     toggle.textContent=open?"پنهان‌کردن منو و قیمت‌ها":"دیدن منو و قیمت‌ها";
     if(open&&!cafeProgramLoaded)void loadCafeProgram();
   };
+  document.addEventListener("jahesh-cafe-menu-open",()=>{
+    const details=node("cafe-details"),toggle=node("cafe-toggle");
+    if(!details||!toggle||!details.hidden)return;
+    toggle.click();
+    details.scrollIntoView?.({behavior:"smooth",block:"start"});
+  });
   if(initialKind==="cafe"){node("cafe-program").hidden=false;}
   const clearAvailability=()=>{
     availabilityRevision++;node("slots").replaceChildren();node("slots-status").textContent="روز و مدت را مشخص کن و «نمایش زمان‌ها» را بزن.";
@@ -1691,6 +1698,7 @@
   async function writeBooking(booking){
     if(busy||pending)return;
     try{identity();}catch(error){message(error.message);return;}
+    reportUsage("reservation_start");
     if(booking.kind==="contest"){await write("book",{booking});return;}
     busy=true;sync();message("در حال بررسی نهایی تعرفه و ظرفیت…");
     let quote;
@@ -1707,6 +1715,7 @@
     try{
       result=await call(pending.path,pending.payload);const wasBooking=pending.path==="book";pending=null;
       if(wasBooking)clearDraft();
+      if(wasBooking&&(result.reservation_confirmed||result.status==="confirmed"))reportUsage("reservation_done");
       message(result.reservation_confirmed||result.status==="confirmed"?"رزرو رسمی تأیید شده است.":"ثبت شد؛ وضعیت و شرایط پرداخت را در کارت زیر بررسی کن. هنوز قطعی نیست.");
       await refresh();
     }catch(error){
@@ -2044,6 +2053,13 @@
     node("library-loans").replaceChildren();node("library-activity-result")?.replaceChildren();node("library-status").textContent="اطلاعات فقط برای صاحب حساب معتبر و پرونده متصل کتابخانه نمایش داده می‌شود؛ ورود وب هم قابل استفاده است.";
     node("library-load").textContent=hasLibrarySession()?"تازه‌سازی عضویت و امانت‌های من":"ورود و مشاهده امانت‌های من";
     if(!libraryPanel.hidden&&hasLibrarySession())node("library-load").onclick();
+  });
+  document.addEventListener("jahesh-library-search-open",()=>{
+    if(libraryPanel.hidden)return;
+    const input=node("library-query");
+    if(!input)return;
+    input.scrollIntoView?.({behavior:"smooth",block:"center"});
+    input.focus?.({preventScroll:true});
   });
   document.getElementById("service-dialog")?.addEventListener("close",()=>{
     stopRenewalTracking();

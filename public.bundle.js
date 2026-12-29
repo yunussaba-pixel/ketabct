@@ -387,7 +387,25 @@ connectButton.addEventListener("click", async () => {
     }
     return data;
   };
-  window.JaheshPublic={identity,call:request,
+  const usageReported=new Set();
+  const reportUsage=(kind,key="")=>{
+    try{
+      if(typeof navigator!=="undefined"&&navigator.onLine===false)return;
+      if(!["search_miss","reservation_start","reservation_done"].includes(kind))return;
+      const clean=String(key||"").replace(/\s+/g," ").trim().slice(0,80);
+      if(kind!=="reservation_start"&&kind!=="reservation_done"&&!clean)return;
+      const signature=kind+":"+clean;
+      if(usageReported.has(signature))return;
+      usageReported.add(signature);
+      connectionEndpoint().then(endpoint=>{
+        if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))return null;
+        return fetch(endpoint.slice(0,-8)+"/web/usage",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({kind,key:clean}),credentials:"omit",redirect:"error",cache:"no-store",keepalive:true,
+          ...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{})});
+      }).catch(()=>{});
+    }catch{}
+  };
+  window.JaheshPublic={identity,call:request,reportUsage,
     hasSession:()=>Boolean((authMode!=="web"&&signed())||(token&&Date.parse(expires)>Date.now()))};
   node("assistant").onclick=async()=>{
     const revision=++assistantRevision;
@@ -1325,6 +1343,7 @@ connectButton.addEventListener("click", async () => {
         }))});
       }
       renderGlobalSearch(groups);
+      if(!groups.length&&query)reportUsage("search_miss",query);
       status.textContent=groups.length?"نتایج جست‌وجو آماده است.":"چیزی با این عبارت پیدا نشد؛ عبارت کوتاه‌تری امتحان کن.";
     }catch(error){
       if(revision!==globalSearchRevision)return;
@@ -1686,12 +1705,16 @@ connectButton.addEventListener("click", async () => {
     }
   });
   if(typeof URLSearchParams!=="undefined"){
-    const section=new URLSearchParams(window.location?.search||"").get("section");
+    const params=new URLSearchParams(window.location?.search||"");
+    const section=params.get("section"),open=params.get("open"),search=params.get("search");
     const bookingSection=section==="study"?"space":section;
-    if(["cinema","games","gamenet","venue","cafe","space","contests"].includes(bookingSection)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=bookingSection==="gamenet"?"games":bookingSection;selector.disabled=true;}setDesignScope(bookingSection==="gamenet"?"games":bookingSection);}
+    const queueLink=section==="games"&&open==="queue";
+    if(!queueLink&&["cinema","games","gamenet","venue","cafe","space","contests"].includes(bookingSection)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=bookingSection==="gamenet"?"games":bookingSection;selector.disabled=true;}setDesignScope(bookingSection==="gamenet"?"games":bookingSection);}
     if(section==="classes"){showView("classes");document.documentElement.dataset.designScope="classes";document.dispatchEvent(new CustomEvent("jahesh-classes-open"));}
     if(section==="tournaments"){showView("tournaments");document.documentElement.dataset.designScope="tournaments";document.dispatchEvent(new CustomEvent("jahesh-tournaments-open"));}
-    if(section==="library")document.addEventListener("DOMContentLoaded",()=>document.dispatchEvent(new CustomEvent("jahesh-library-open")),{once:true});
+    if(section==="library")document.addEventListener("DOMContentLoaded",()=>{document.dispatchEvent(new CustomEvent("jahesh-library-open"));if(search==="1")document.dispatchEvent(new CustomEvent("jahesh-library-search-open"));},{once:true});
+    if(section==="cafe"&&open==="menu")document.addEventListener("DOMContentLoaded",()=>document.dispatchEvent(new CustomEvent("jahesh-cafe-menu-open")),{once:true});
+    if(queueLink)document.addEventListener("DOMContentLoaded",()=>{document.dispatchEvent(new CustomEvent("jahesh-club-open"));document.dispatchEvent(new CustomEvent("jahesh-club-queue-open"));},{once:true});
   }
 })();
 /* feedback.js */
@@ -3793,6 +3816,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(!response.ok)throw Object.assign(new Error(response.status===404?"رزرو واقعی هنوز روی درگاه مرکز فعال نشده است.":data.message||"درخواست پذیرفته نشد."),{unknown:response.status>=500,status:response.status});
     return data;
   };
+  const reportUsage=(kind,key="")=>{try{window.JaheshPublic?.reportUsage?.(kind,key);}catch{}};
   const cafeCall=async(path,payload={})=>{
     if(window.JaheshPublic)return window.JaheshPublic.call("/cafe/"+path,payload);
     const raw=identity(),endpoint=await connectionEndpoint();
@@ -4263,6 +4287,12 @@ document.addEventListener("DOMContentLoaded",()=>{
     toggle.textContent=open?"پنهان‌کردن منو و قیمت‌ها":"دیدن منو و قیمت‌ها";
     if(open&&!cafeProgramLoaded)void loadCafeProgram();
   };
+  document.addEventListener("jahesh-cafe-menu-open",()=>{
+    const details=node("cafe-details"),toggle=node("cafe-toggle");
+    if(!details||!toggle||!details.hidden)return;
+    toggle.click();
+    details.scrollIntoView?.({behavior:"smooth",block:"start"});
+  });
   if(initialKind==="cafe"){node("cafe-program").hidden=false;}
   const clearAvailability=()=>{
     availabilityRevision++;node("slots").replaceChildren();node("slots-status").textContent="روز و مدت را مشخص کن و «نمایش زمان‌ها» را بزن.";
@@ -5078,6 +5108,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   async function writeBooking(booking){
     if(busy||pending)return;
     try{identity();}catch(error){message(error.message);return;}
+    reportUsage("reservation_start");
     if(booking.kind==="contest"){await write("book",{booking});return;}
     busy=true;sync();message("در حال بررسی نهایی تعرفه و ظرفیت…");
     let quote;
@@ -5094,6 +5125,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     try{
       result=await call(pending.path,pending.payload);const wasBooking=pending.path==="book";pending=null;
       if(wasBooking)clearDraft();
+      if(wasBooking&&(result.reservation_confirmed||result.status==="confirmed"))reportUsage("reservation_done");
       message(result.reservation_confirmed||result.status==="confirmed"?"رزرو رسمی تأیید شده است.":"ثبت شد؛ وضعیت و شرایط پرداخت را در کارت زیر بررسی کن. هنوز قطعی نیست.");
       await refresh();
     }catch(error){
@@ -5431,6 +5463,13 @@ document.addEventListener("DOMContentLoaded",()=>{
     node("library-loans").replaceChildren();node("library-activity-result")?.replaceChildren();node("library-status").textContent="اطلاعات فقط برای صاحب حساب معتبر و پرونده متصل کتابخانه نمایش داده می‌شود؛ ورود وب هم قابل استفاده است.";
     node("library-load").textContent=hasLibrarySession()?"تازه‌سازی عضویت و امانت‌های من":"ورود و مشاهده امانت‌های من";
     if(!libraryPanel.hidden&&hasLibrarySession())node("library-load").onclick();
+  });
+  document.addEventListener("jahesh-library-search-open",()=>{
+    if(libraryPanel.hidden)return;
+    const input=node("library-query");
+    if(!input)return;
+    input.scrollIntoView?.({behavior:"smooth",block:"center"});
+    input.focus?.({preventScroll:true});
   });
   document.getElementById("service-dialog")?.addEventListener("close",()=>{
     stopRenewalTracking();
@@ -5993,6 +6032,7 @@ document.addEventListener("DOMContentLoaded",()=>{
         status.textContent=((result.scope||event.detail.scope)==="all"?"همه شعب":"شهدای محمودآباد")+" · "+
           new Intl.NumberFormat("fa-IR").format(result.items.length)+" نتیجه از "+new Intl.NumberFormat("fa-IR").format(result.total)+
           " نتیجه در پایگاه "+result.database+" · برای دیدن مشخصات کامل و وضعیت امانت، روی هر کتاب بزن. "+result.notice;
+        if(!result.items.length&&event.detail?.query)window.JaheshPublic?.reportUsage?.("search_miss",String(event.detail.query));
       }catch(error){failed(error);}
     };
     try{
@@ -6496,16 +6536,89 @@ if (typeof module !== "undefined" && module.exports) {
   section.hidden=host.dataset?.bookingTheme!=="cinema";
   document.addEventListener("jahesh-booking-section",event=>{section.hidden=event.detail.kind!=="cinema";});
   let previous=null;
+  let posterOrigin="";
+  const SHOWS_CACHE="jahesh-cache-cinema-shows";
+  const readShowsCache=()=>{try{const raw=localStorage.getItem(SHOWS_CACHE);if(!raw)return null;const parsed=JSON.parse(raw);if(parsed&&Array.isArray(parsed.shows))return {at:Number(parsed.at)||0,shows:parsed.shows};return null;}catch{return null;}};
+  const writeShowsCache=list=>{try{localStorage.setItem(SHOWS_CACHE,JSON.stringify({at:Date.now(),shows:list}));}catch{}};
+  const showsStamp=at=>{try{return at?new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(at)):"";}catch{return "";}};
+  const posterSource=value=>{
+    if(typeof value!=="string"||!value)return "";
+    return value.startsWith("/")?posterOrigin+value:value;
+  };
+  const paintShows=list=>{
+    shows.replaceChildren();
+    const films=new Map();
+    for(const show of list){
+      if(!Number.isSafeInteger(show.id)||!Number.isFinite(Date.parse(show.starts_at)))continue;
+      const key=show.film_id||show.id;
+      if(!films.has(key))films.set(key,[]);
+      films.get(key).push(show);
+    }
+    for(const screenings of films.values()){
+      screenings.sort((first,second)=>Date.parse(first.starts_at)-Date.parse(second.starts_at));
+      const show=screenings[0];
+      const card=document.createElement("article");card.className="public-screening";
+      const title=document.createElement("h3"),description=document.createElement("p"),price=document.createElement("p");
+      title.textContent=show.title;description.textContent=show.description;
+      price.textContent=show.duration_minutes?new Intl.NumberFormat("fa-IR").format(show.duration_minutes)+" دقیقه":"سانس‌های قابل انتخاب";
+      card.append(title,description,price);
+      const poster=posterSource(show.poster);
+      if(/^data:image\/(png|jpeg|webp);base64,/.test(poster)||/^https:\/\//.test(poster)){
+        const image=document.createElement("img");image.src=poster;image.alt=show.title;image.width=112;image.height=160;image.decoding="async";image.loading="lazy";card.append(image);
+      }
+      if(typeof show.trailer_url==="string"){
+        try{
+          const address=new URL(show.trailer_url);
+          if(address.protocol==="https:"&&address.hostname.includes(".")&&!address.username&&!address.password){
+            const trailer=document.createElement("a");trailer.href=address.href;trailer.target="_blank";
+            trailer.rel="noopener noreferrer";trailer.referrerPolicy="no-referrer";
+            trailer.className="secondary public-trailer";trailer.textContent="تماشای تیزر فیلم ↗";
+            card.append(trailer);
+            if(/\.(mp4|webm|ogg|ogv|mov|m4v)$/i.test(address.pathname)){
+              const video=document.createElement("video");video.className="public-trailer-video";
+              video.controls=true;video.preload="none";video.playsInline=true;video.src=address.href;
+              video.setAttribute("referrerpolicy","no-referrer");card.append(video);
+            }
+          }
+        }catch{}
+      }
+      const slots=document.createElement("div");slots.className="public-showtimes";
+      for(const screening of screenings){
+        const row=document.createElement("div");row.className="public-showtime";
+        const label=document.createElement("p");
+        const time=document.createElement("strong"),detail=document.createElement("small");
+        time.textContent=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(screening.starts_at));
+        detail.textContent=(screening.hall||"سالن مرکز")+" · هر بلیت "+new Intl.NumberFormat("fa-IR").format(screening.price)+" تومان · "+new Intl.NumberFormat("fa-IR").format(screening.remaining)+" جای باقی‌مانده";
+        label.append(time,detail);
+        const select=document.createElement("button");select.type="button";select.className="primary";
+        select.disabled=!screening.booking_enabled||screening.remaining<=0;
+        select.textContent=screening.remaining<=0?"ظرفیت تکمیل":screening.booking_enabled?"انتخاب این سانس و ادامه رزرو":"رزرو این سانس فعال نیست";
+        select.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("jahesh-cinema-selected",{detail:{show_id:screening.id,title:screening.title}})));
+        row.append(label,select);slots.append(row);
+      }
+      card.append(slots);
+      shows.append(card);
+    }
+    return films.size;
+  };
   const load=async(background=false)=>{
     if(button.disabled)return;
     button.disabled=true;
-    if(!background)status.textContent="در حال دریافت برنامه اکران…";
+    if(!background&&!previous){
+      const cached=readShowsCache();
+      if(cached&&cached.shows.length){
+        paintShows(cached.shows);
+        const stamp=showsStamp(cached.at);
+        status.textContent="نمایش نسخهٔ ذخیره‌شده"+(stamp?" ("+stamp+")":"")+"؛ در حال به‌روزرسانی…";
+      }else status.textContent="در حال دریافت برنامه اکران…";
+    }else if(!background)status.textContent="در حال دریافت برنامه اکران…";
     try{
       const data=typeof jaheshPreviewRead==="function"?await jaheshPreviewRead("center-content"):await (async()=>{
       const endpoint=await connectionEndpoint();
       if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))throw new Error("نشانی مرکز معتبر نیست.");
-      const response=await fetch(endpoint.slice(0,-8)+"/center-content",{credentials:"omit",redirect:"error",cache:"no-store",
-        ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(20000)}:{})});
+      posterOrigin=endpoint.slice(0,-8);
+      const response=await fetch(posterOrigin+"/center-content",{credentials:"omit",redirect:"error",cache:"no-store",
+        ...(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(30000)}:{})});
       if(!response.ok)throw new Error("دریافت اطلاعات تازه مرکز ممکن نشد.");
       return response.json();
       })();
@@ -6515,63 +6628,13 @@ if (typeof module !== "undefined" && module.exports) {
       if(snapshot.branding!==previous?.branding)document.dispatchEvent(new CustomEvent("jahesh-center-branding",{detail:data.branding||{}}));
       if(typeof jaheshPreviewRead!=="function"&&(snapshot.builder!==previous?.builder||snapshot.sections!==previous?.sections))document.dispatchEvent(new CustomEvent("jahesh-center-builder",{detail:data.builder||{}}));
       if(background&&snapshot.shows===previous?.shows){previous=snapshot;return;}
-      shows.replaceChildren();
-      const films=new Map();
-      for(const show of data.shows){
-        if(!Number.isSafeInteger(show.id)||!Number.isFinite(Date.parse(show.starts_at)))continue;
-        const key=show.film_id||show.id;
-        if(!films.has(key))films.set(key,[]);
-        films.get(key).push(show);
-      }
-      for(const screenings of films.values()){
-        screenings.sort((first,second)=>Date.parse(first.starts_at)-Date.parse(second.starts_at));
-        const show=screenings[0];
-        const card=document.createElement("article");card.className="public-screening";
-        const title=document.createElement("h3"),description=document.createElement("p"),price=document.createElement("p");
-        title.textContent=show.title;description.textContent=show.description;
-        price.textContent=show.duration_minutes?new Intl.NumberFormat("fa-IR").format(show.duration_minutes)+" دقیقه":"سانس‌های قابل انتخاب";
-        card.append(title,description,price);
-        if(typeof show.poster==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(show.poster)){
-          const image=document.createElement("img");image.src=show.poster;image.alt=show.title;image.width=112;image.height=160;image.decoding="async";image.loading="lazy";card.append(image);
-        }
-        if(typeof show.trailer_url==="string"){
-          try{
-            const address=new URL(show.trailer_url);
-            if(address.protocol==="https:"&&address.hostname.includes(".")&&!address.username&&!address.password){
-              const trailer=document.createElement("a");trailer.href=address.href;trailer.target="_blank";
-              trailer.rel="noopener noreferrer";trailer.referrerPolicy="no-referrer";
-              trailer.className="secondary public-trailer";trailer.textContent="تماشای تیزر فیلم ↗";
-              card.append(trailer);
-              if(/\.(mp4|webm|ogg|ogv|mov|m4v)$/i.test(address.pathname)){
-                const video=document.createElement("video");video.className="public-trailer-video";
-                video.controls=true;video.preload="none";video.playsInline=true;video.src=address.href;
-                video.setAttribute("referrerpolicy","no-referrer");card.append(video);
-              }
-            }
-          }catch{}
-        }
-        const slots=document.createElement("div");slots.className="public-showtimes";
-        for(const screening of screenings){
-          const row=document.createElement("div");row.className="public-showtime";
-          const label=document.createElement("p");
-          const time=document.createElement("strong"),detail=document.createElement("small");
-          time.textContent=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(screening.starts_at));
-          detail.textContent=(screening.hall||"سالن مرکز")+" · هر بلیت "+new Intl.NumberFormat("fa-IR").format(screening.price)+" تومان · "+new Intl.NumberFormat("fa-IR").format(screening.remaining)+" جای باقی‌مانده";
-          label.append(time,detail);
-          const select=document.createElement("button");select.type="button";select.className="primary";
-          select.disabled=!screening.booking_enabled||screening.remaining<=0;
-          select.textContent=screening.remaining<=0?"ظرفیت تکمیل":screening.booking_enabled?"انتخاب این سانس و ادامه رزرو":"رزرو این سانس فعال نیست";
-          select.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("jahesh-cinema-selected",{detail:{show_id:screening.id,title:screening.title}})));
-          row.append(label,select);slots.append(row);
-        }
-        card.append(slots);
-        shows.append(card);
-      }
-      status.textContent=films.size?"":"فعلاً فیلم و سانسی برای رزرو عمومی منتشر نشده است؛ پس از انتشار برنامه توسط مرکز همین‌جا نمایش داده می‌شود.";
+      writeShowsCache(data.shows);
+      const count=paintShows(data.shows);
+      status.textContent=count?"":"فعلاً فیلم و سانسی برای رزرو عمومی منتشر نشده است؛ پس از انتشار برنامه توسط مرکز همین‌جا نمایش داده می‌شود.";
       previous=snapshot;
     }catch(error){
       if(!background||!previous){
-        shows.replaceChildren();
+        if(!shows.children?.length)shows.replaceChildren();
         if(previous)previous.shows=null;
         status.textContent=error.message+" دریافت برنامه ناموفق بود؛ این خطا به معنی نبودن اکران نیست.";
       }
@@ -7519,6 +7582,7 @@ if (typeof module !== "undefined" && module.exports) {
   const status = el("p", { class: "club-status", role: "status", "aria-live": "polite" });
   let busy = false;
   let loaded = false;
+  let focusQueue = false;
 
   const loginPrompt = () => {
     clear(hub);
@@ -7529,7 +7593,7 @@ if (typeof module !== "undefined" && module.exports) {
         onclick: () => document.dispatchEvent(new CustomEvent("jahesh-account-open")) })));
   };
 
-  const section = (title, body) => el("details", { class: "club-section", open: true },
+  const section = (title, body, key) => el("details", { class: "club-section", open: true, "data-club-section": key },
     el("summary", {}, el("strong", { text: title })), body);
 
   const leaderboardSection = data => {
@@ -7608,7 +7672,7 @@ if (typeof module !== "undefined" && module.exports) {
     const body = el("div", { class: "club-body" });
     if (!queue.available) {
       body.append(el("p", { class: "club-note", text: queue.notice || "صف زندهٔ بازیکده در این لحظه در دسترس نیست." }));
-      return section("صف زندهٔ بازیکده", body);
+      return section("صف زندهٔ بازیکده", body, "queue");
     }
     if (queue.notice) body.append(el("p", { class: "club-note", text: queue.notice }));
     const summary = el("div", { class: "club-queue-summary" },
@@ -7644,7 +7708,7 @@ if (typeof module !== "undefined" && module.exports) {
       });
       body.append(form);
     }
-    return section("صف زندهٔ بازیکده", body);
+    return section("صف زندهٔ بازیکده", body, "queue");
   };
 
   const raffleSection = data => {
@@ -8021,6 +8085,14 @@ if (typeof module !== "undefined" && module.exports) {
     hub.append(gallerySection(data));
     hub.append(giftSection());
     hub.append(familySection(data));
+    if (focusQueue) { focusQueue = false; scrollToQueue(); }
+  };
+
+  const scrollToQueue = () => {
+    const target = hub.querySelector?.('[data-club-section="queue"]');
+    if (!target) return;
+    target.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    target.classList?.add("is-highlight");
   };
 
   const load = async force => {
@@ -8062,6 +8134,9 @@ if (typeof module !== "undefined" && module.exports) {
 
   document.addEventListener("jahesh-view-changed", event => {
     if (event.detail?.view === "club") load();
+  });
+  document.addEventListener("jahesh-club-queue-open", () => {
+    if (loaded) scrollToQueue(); else focusQueue = true;
   });
   document.addEventListener("jahesh-member-session-reset", () => {
     loaded = false;
@@ -11458,14 +11533,29 @@ if (typeof module !== "undefined" && module.exports) {
     paintExport(rows);
   }
 
+  const upcomingItems=()=>{
+    const now=Date.now();
+    return (snapshot?.calendar||[]).filter(item=>{
+      const time=new Date(item?.starts_at||"").getTime();
+      return !Number.isFinite(time)||time>=now;
+    }).slice(0,3);
+  };
+  const openCalendarItem=item=>{
+    if(item.kind==="cinema"&&item.show_id){
+      document.dispatchEvent(new CustomEvent("jahesh-cinema-selected",{detail:{show_id:item.show_id,title:item.title}}));
+      return;
+    }
+    document.querySelector('[data-go="news"]')?.click();
+  };
   function renderHome(){
     if(!homeHost)return;
     const availability=snapshot?.availability||{};
     const parts=[];
     if(availability.gamenet&&availability.gamenet.total)parts.push(`بازیکده: ${digits.format(availability.gamenet.free)} از ${digits.format(availability.gamenet.total)} دستگاه آزاد`);
     if(availability.study&&availability.study.total)parts.push(`میز مطالعه: ${digits.format(availability.study.free)} از ${digits.format(availability.study.total)} آزاد`);
+    const upcoming=upcomingItems();
     homeHost.replaceChildren();
-    if(!parts.length&&!(snapshot?.announcements||[]).length){
+    if(!parts.length&&!(snapshot?.announcements||[]).length&&!upcoming.length){
       homeHost.hidden=false;
       const fallback=element("div","live-fallback");
       fallback.append(element("span","live-availability-title","امروز در جهش"));
@@ -11496,6 +11586,34 @@ if (typeof module !== "undefined" && module.exports) {
       const banner=element("button","live-home-announcement",`${first.title}${first.text?" — "+first.text:""}`);
       banner.type="button";banner.onclick=()=>document.querySelector('[data-go="news"]')?.click();
       homeHost.append(banner);
+    }else if(upcoming[0]){
+      const next=upcoming[0];
+      const when=[next.date_shamsi,next.time].filter(Boolean).join(" · ");
+      const banner=element("button","live-home-announcement live-home-next",`برنامهٔ بعدی: ${next.title||"برنامه"}${when?" — "+when:""}`);
+      banner.type="button";banner.onclick=()=>openCalendarItem(next);
+      homeHost.append(banner);
+    }
+    if(upcoming.length){
+      const box=element("div","live-home-upcoming");
+      const head=element("div","live-home-upcoming-head");
+      head.append(element("span","live-availability-title","برنامه‌های پیش‌رو"));
+      const more=element("button","live-home-upcoming-more","همهٔ برنامه‌ها");
+      more.type="button";more.onclick=()=>document.querySelector('[data-go="news"]')?.click();
+      head.append(more);
+      box.append(head);
+      const list=element("div","live-home-upcoming-list");
+      for(const item of upcoming){
+        const card=element("button","live-home-upcoming-item");
+        card.type="button";card.dataset.kind=item.kind||"event";
+        const when=[item.date_shamsi,item.time].filter(Boolean).join(" · ");
+        card.append(element("strong","live-home-upcoming-title",item.title||"برنامه"));
+        card.append(element("small","live-home-upcoming-meta",[when,item.place].filter(Boolean).join(" · ")));
+        card.append(element("span","live-chip",kindLabels[item.kind]||"برنامه"));
+        card.onclick=()=>openCalendarItem(item);
+        list.append(card);
+      }
+      box.append(list);
+      homeHost.append(box);
     }
   }
 

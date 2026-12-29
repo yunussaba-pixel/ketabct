@@ -64,6 +64,7 @@
         status.textContent=((result.scope||event.detail.scope)==="all"?"همه شعب":"شهدای محمودآباد")+" · "+
           new Intl.NumberFormat("fa-IR").format(result.items.length)+" نتیجه از "+new Intl.NumberFormat("fa-IR").format(result.total)+
           " نتیجه در پایگاه "+result.database+" · برای دیدن مشخصات کامل و وضعیت امانت، روی هر کتاب بزن. "+result.notice;
+        if(!result.items.length&&event.detail?.query)window.JaheshPublic?.reportUsage?.("search_miss",String(event.detail.query));
       }catch(error){failed(error);}
     };
     try{

@@ -33,6 +33,7 @@
   const status = el("p", { class: "club-status", role: "status", "aria-live": "polite" });
   let busy = false;
   let loaded = false;
+  let focusQueue = false;
 
   const loginPrompt = () => {
     clear(hub);
@@ -43,7 +44,7 @@
         onclick: () => document.dispatchEvent(new CustomEvent("jahesh-account-open")) })));
   };
 
-  const section = (title, body) => el("details", { class: "club-section", open: true },
+  const section = (title, body, key) => el("details", { class: "club-section", open: true, "data-club-section": key },
     el("summary", {}, el("strong", { text: title })), body);
 
   const leaderboardSection = data => {
@@ -122,7 +123,7 @@
     const body = el("div", { class: "club-body" });
     if (!queue.available) {
       body.append(el("p", { class: "club-note", text: queue.notice || "صف زندهٔ بازیکده در این لحظه در دسترس نیست." }));
-      return section("صف زندهٔ بازیکده", body);
+      return section("صف زندهٔ بازیکده", body, "queue");
     }
     if (queue.notice) body.append(el("p", { class: "club-note", text: queue.notice }));
     const summary = el("div", { class: "club-queue-summary" },
@@ -158,7 +159,7 @@
       });
       body.append(form);
     }
-    return section("صف زندهٔ بازیکده", body);
+    return section("صف زندهٔ بازیکده", body, "queue");
   };
 
   const raffleSection = data => {
@@ -535,6 +536,14 @@
     hub.append(gallerySection(data));
     hub.append(giftSection());
     hub.append(familySection(data));
+    if (focusQueue) { focusQueue = false; scrollToQueue(); }
+  };
+
+  const scrollToQueue = () => {
+    const target = hub.querySelector?.('[data-club-section="queue"]');
+    if (!target) return;
+    target.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    target.classList?.add("is-highlight");
   };
 
   const load = async force => {
@@ -576,6 +585,9 @@
 
   document.addEventListener("jahesh-view-changed", event => {
     if (event.detail?.view === "club") load();
+  });
+  document.addEventListener("jahesh-club-queue-open", () => {
+    if (loaded) scrollToQueue(); else focusQueue = true;
   });
   document.addEventListener("jahesh-member-session-reset", () => {
     loaded = false;

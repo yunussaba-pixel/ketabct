@@ -312,14 +312,29 @@
     paintExport(rows);
   }
 
+  const upcomingItems=()=>{
+    const now=Date.now();
+    return (snapshot?.calendar||[]).filter(item=>{
+      const time=new Date(item?.starts_at||"").getTime();
+      return !Number.isFinite(time)||time>=now;
+    }).slice(0,3);
+  };
+  const openCalendarItem=item=>{
+    if(item.kind==="cinema"&&item.show_id){
+      document.dispatchEvent(new CustomEvent("jahesh-cinema-selected",{detail:{show_id:item.show_id,title:item.title}}));
+      return;
+    }
+    document.querySelector('[data-go="news"]')?.click();
+  };
   function renderHome(){
     if(!homeHost)return;
     const availability=snapshot?.availability||{};
     const parts=[];
     if(availability.gamenet&&availability.gamenet.total)parts.push(`بازیکده: ${digits.format(availability.gamenet.free)} از ${digits.format(availability.gamenet.total)} دستگاه آزاد`);
     if(availability.study&&availability.study.total)parts.push(`میز مطالعه: ${digits.format(availability.study.free)} از ${digits.format(availability.study.total)} آزاد`);
+    const upcoming=upcomingItems();
     homeHost.replaceChildren();
-    if(!parts.length&&!(snapshot?.announcements||[]).length){
+    if(!parts.length&&!(snapshot?.announcements||[]).length&&!upcoming.length){
       homeHost.hidden=false;
       const fallback=element("div","live-fallback");
       fallback.append(element("span","live-availability-title","امروز در جهش"));
@@ -350,6 +365,34 @@
       const banner=element("button","live-home-announcement",`${first.title}${first.text?" — "+first.text:""}`);
       banner.type="button";banner.onclick=()=>document.querySelector('[data-go="news"]')?.click();
       homeHost.append(banner);
+    }else if(upcoming[0]){
+      const next=upcoming[0];
+      const when=[next.date_shamsi,next.time].filter(Boolean).join(" · ");
+      const banner=element("button","live-home-announcement live-home-next",`برنامهٔ بعدی: ${next.title||"برنامه"}${when?" — "+when:""}`);
+      banner.type="button";banner.onclick=()=>openCalendarItem(next);
+      homeHost.append(banner);
+    }
+    if(upcoming.length){
+      const box=element("div","live-home-upcoming");
+      const head=element("div","live-home-upcoming-head");
+      head.append(element("span","live-availability-title","برنامه‌های پیش‌رو"));
+      const more=element("button","live-home-upcoming-more","همهٔ برنامه‌ها");
+      more.type="button";more.onclick=()=>document.querySelector('[data-go="news"]')?.click();
+      head.append(more);
+      box.append(head);
+      const list=element("div","live-home-upcoming-list");
+      for(const item of upcoming){
+        const card=element("button","live-home-upcoming-item");
+        card.type="button";card.dataset.kind=item.kind||"event";
+        const when=[item.date_shamsi,item.time].filter(Boolean).join(" · ");
+        card.append(element("strong","live-home-upcoming-title",item.title||"برنامه"));
+        card.append(element("small","live-home-upcoming-meta",[when,item.place].filter(Boolean).join(" · ")));
+        card.append(element("span","live-chip",kindLabels[item.kind]||"برنامه"));
+        card.onclick=()=>openCalendarItem(item);
+        list.append(card);
+      }
+      box.append(list);
+      homeHost.append(box);
     }
   }
 

@@ -275,11 +275,15 @@
     }
   });
   if(typeof URLSearchParams!=="undefined"){
-    const section=new URLSearchParams(window.location?.search||"").get("section");
+    const params=new URLSearchParams(window.location?.search||"");
+    const section=params.get("section"),open=params.get("open"),search=params.get("search");
     const bookingSection=section==="study"?"space":section;
-    if(["cinema","games","gamenet","venue","cafe","space","contests"].includes(bookingSection)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=bookingSection==="gamenet"?"games":bookingSection;selector.disabled=true;}setDesignScope(bookingSection==="gamenet"?"games":bookingSection);}
+    const queueLink=section==="games"&&open==="queue";
+    if(!queueLink&&["cinema","games","gamenet","venue","cafe","space","contests"].includes(bookingSection)){showView("booking");const selector=document.getElementById("request-section");if(selector){selector.value=bookingSection==="gamenet"?"games":bookingSection;selector.disabled=true;}setDesignScope(bookingSection==="gamenet"?"games":bookingSection);}
     if(section==="classes"){showView("classes");document.documentElement.dataset.designScope="classes";document.dispatchEvent(new CustomEvent("jahesh-classes-open"));}
     if(section==="tournaments"){showView("tournaments");document.documentElement.dataset.designScope="tournaments";document.dispatchEvent(new CustomEvent("jahesh-tournaments-open"));}
-    if(section==="library")document.addEventListener("DOMContentLoaded",()=>document.dispatchEvent(new CustomEvent("jahesh-library-open")),{once:true});
+    if(section==="library")document.addEventListener("DOMContentLoaded",()=>{document.dispatchEvent(new CustomEvent("jahesh-library-open"));if(search==="1")document.dispatchEvent(new CustomEvent("jahesh-library-search-open"));},{once:true});
+    if(section==="cafe"&&open==="menu")document.addEventListener("DOMContentLoaded",()=>document.dispatchEvent(new CustomEvent("jahesh-cafe-menu-open")),{once:true});
+    if(queueLink)document.addEventListener("DOMContentLoaded",()=>{document.dispatchEvent(new CustomEvent("jahesh-club-open"));document.dispatchEvent(new CustomEvent("jahesh-club-queue-open"));},{once:true});
   }
 })();

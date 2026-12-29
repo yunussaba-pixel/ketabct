@@ -20,7 +20,7 @@
   <meta property="og:site_name" content="جهش">
   <meta property="og:locale" content="fa_IR">
   <meta property="og:title" content="QR بخش‌های جهش — چاپ و نصب کنار ورودی هر بخش">
-  <meta property="og:description" content="نه QR آماده برای سینما، کتابخانه، کافه، بازیکده، کلاس‌ها، مسابقات، میز مطالعه، راهنما و تور سریع جهش.">
+  <meta property="og:description" content="دوازده QR آماده برای سینما، کتابخانه، جست‌وجوی کتاب، کافه، منوی کافه، بازیکده، صف زنده، کلاس‌ها، مسابقات، میز مطالعه، راهنما و تور سریع جهش.">
   <meta property="og:url" content="https://yunussaba-pixel.github.io/ketabct/qr.html">
   <meta property="og:image" content="https://yunussaba-pixel.github.io/ketabct/icon-512.png">
   <meta name="twitter:card" content="summary">
@@ -91,6 +91,17 @@
           <button type="button" class="qr-card-copy" data-qr-copy-link>کپی لینک</button>
         </div>
       </article>
+      <article class="qr-card" id="qr-library-search">
+        <span class="qr-card-icon" aria-hidden="true"><svg><use href="#book"/></svg></span>
+        <h2>جست‌وجوی کتاب (کنار قفسه)</h2>
+        <p>باز شدن مستقیم کادر جست‌وجوی کتابخانه</p>
+        <img src="./qr-library-search.svg" alt="QR جست‌وجوی کتابخانه" width="150" height="150" loading="lazy">
+        <code dir="ltr">connect.html?section=library&amp;search=1</code>
+        <div class="qr-card-actions">
+          <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
+          <button type="button" class="qr-card-copy" data-qr-copy-link>کپی لینک</button>
+        </div>
+      </article>
       <article class="qr-card" id="qr-cafe">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#cafe"/></svg></span>
         <h2>کافه و دورهمی</h2>
@@ -102,12 +113,34 @@
           <button type="button" class="qr-card-copy" data-qr-copy-link>کپی لینک</button>
         </div>
       </article>
+      <article class="qr-card" id="qr-cafe-menu">
+        <span class="qr-card-icon" aria-hidden="true"><svg><use href="#cafe"/></svg></span>
+        <h2>منوی کافه (روی میزها)</h2>
+        <p>باز شدن مستقیم منو و قیمت‌ها</p>
+        <img src="./qr-cafe-menu.svg" alt="QR منوی کافه" width="150" height="150" loading="lazy">
+        <code dir="ltr">connect.html?section=cafe&amp;open=menu</code>
+        <div class="qr-card-actions">
+          <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
+          <button type="button" class="qr-card-copy" data-qr-copy-link>کپی لینک</button>
+        </div>
+      </article>
       <article class="qr-card" id="qr-games">
         <span class="qr-card-icon" aria-hidden="true"><svg><use href="#game"/></svg></span>
         <h2>بازیکده و کنسول‌ها</h2>
         <p>رزرو دستگاه و میز</p>
         <img src="./qr-games.svg" alt="QR بازیکده و کنسول‌ها" width="150" height="150" loading="lazy">
         <code dir="ltr">connect.html?section=games</code>
+        <div class="qr-card-actions">
+          <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
+          <button type="button" class="qr-card-copy" data-qr-copy-link>کپی لینک</button>
+        </div>
+      </article>
+      <article class="qr-card" id="qr-queue">
+        <span class="qr-card-icon" aria-hidden="true"><svg><use href="#game"/></svg></span>
+        <h2>صف زندهٔ بازیکده (کنار کنسول‌ها)</h2>
+        <p>دیدن نوبت و ورود به صف انتظار</p>
+        <img src="./qr-queue.svg" alt="QR صف زندهٔ بازیکده" width="150" height="150" loading="lazy">
+        <code dir="ltr">connect.html?section=games&amp;open=queue</code>
         <div class="qr-card-actions">
           <button type="button" class="qr-card-print" data-qr-print-card>چاپ این QR</button>
           <button type="button" class="qr-card-copy" data-qr-copy-link>کپی لینک</button>

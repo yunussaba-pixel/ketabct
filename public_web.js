@@ -261,7 +261,25 @@
     }
     return data;
   };
-  window.JaheshPublic={identity,call:request,
+  const usageReported=new Set();
+  const reportUsage=(kind,key="")=>{
+    try{
+      if(typeof navigator!=="undefined"&&navigator.onLine===false)return;
+      if(!["search_miss","reservation_start","reservation_done"].includes(kind))return;
+      const clean=String(key||"").replace(/\s+/g," ").trim().slice(0,80);
+      if(kind!=="reservation_start"&&kind!=="reservation_done"&&!clean)return;
+      const signature=kind+":"+clean;
+      if(usageReported.has(signature))return;
+      usageReported.add(signature);
+      connectionEndpoint().then(endpoint=>{
+        if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.app\.lhr\.life|\.trycloudflare\.com|\.free\.pinggy\.net)\/connect$/.test(endpoint))return null;
+        return fetch(endpoint.slice(0,-8)+"/web/usage",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({kind,key:clean}),credentials:"omit",redirect:"error",cache:"no-store",keepalive:true,
+          ...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{})});
+      }).catch(()=>{});
+    }catch{}
+  };
+  window.JaheshPublic={identity,call:request,reportUsage,
     hasSession:()=>Boolean((authMode!=="web"&&signed())||(token&&Date.parse(expires)>Date.now()))};
   node("assistant").onclick=async()=>{
     const revision=++assistantRevision;
@@ -1199,6 +1217,7 @@
         }))});
       }
       renderGlobalSearch(groups);
+      if(!groups.length&&query)reportUsage("search_miss",query);
       status.textContent=groups.length?"نتایج جست‌وجو آماده است.":"چیزی با این عبارت پیدا نشد؛ عبارت کوتاه‌تری امتحان کن.";
     }catch(error){
       if(revision!==globalSearchRevision)return;
