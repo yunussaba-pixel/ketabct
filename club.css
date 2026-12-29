@@ -50,9 +50,28 @@
   color: var(--theme-ink, var(--ink)); }
 .club-queue-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .club-queue-count { font-size: 13px; font-weight: 800; }
-.club-queue-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
-.club-queue-form label { display: grid; gap: 4px; font-size: 12px; margin: 0; }
-.club-queue-form select { min-height: 44px; }
+.club-queue-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.club-queue-form label { display: grid; gap: 5px; font-size: 12px; font-weight: 700; margin: 0;
+  color: var(--theme-ink, var(--ink)); }
+.club-hub input, .club-hub select, .club-hub textarea {
+  width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px;
+  font: inherit; font-size: 13px; border-radius: 14px;
+  border: 1px solid var(--theme-line, var(--line));
+  background: var(--theme-surface-2, var(--theme-surface, #fff));
+  color: var(--theme-ink, var(--ink));
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.club-hub input::placeholder, .club-hub textarea::placeholder {
+  color: var(--theme-muted, var(--muted)); opacity: .8;
+}
+.club-hub input:focus-visible, .club-hub select:focus-visible, .club-hub textarea:focus-visible {
+  outline: none; border-color: var(--theme-accent, var(--accent));
+  box-shadow: 0 0 0 3px var(--theme-soft, rgba(165, 38, 77, .16));
+}
+.club-hub select option {
+  background: var(--theme-surface-2, var(--theme-surface, #fff));
+  color: var(--theme-ink, var(--ink));
+}
 .club-queue-form .primary { grid-column: 1 / -1; }
 .club-raffle { display: grid; gap: 4px; padding: 12px; border-radius: 14px;
   background: var(--theme-surface-3, #f7faf9); border: 1px solid var(--theme-line, var(--line)); }

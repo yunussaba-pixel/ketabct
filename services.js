@@ -118,7 +118,8 @@
     }
     document.getElementById("dialog-symbol").setAttribute("href", "#" + service.icon);
     document.getElementById("dialog-art").className = service.theme;
-    document.getElementById("dialog-booking").hidden = !service.booking;
+    const allowBooking = Boolean(service.booking) && key !== "library" && key !== "club";
+    document.getElementById("dialog-booking").hidden = !allowBooking;
     const venueButton = document.getElementById("dialog-venue");
     if (venueButton) {
       venueButton.hidden = key !== "games";
@@ -135,7 +136,7 @@
     dialog.showModal();
     const requests=document.getElementById("service-requests-panel");
     if(requests){
-      if(service.booking){dialog.append(requests);requests.hidden=false;}
+      if(allowBooking){dialog.append(requests);requests.hidden=false;}
       else{requests.hidden=true;}
     }
     const requestSection=document.getElementById("request-section");if(requestSection){requestSection.value=key;requestSection.disabled=true;}

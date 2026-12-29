@@ -1548,7 +1548,8 @@ connectButton.addEventListener("click", async () => {
     }
     document.getElementById("dialog-symbol").setAttribute("href", "#" + service.icon);
     document.getElementById("dialog-art").className = service.theme;
-    document.getElementById("dialog-booking").hidden = !service.booking;
+    const allowBooking = Boolean(service.booking) && key !== "library" && key !== "club";
+    document.getElementById("dialog-booking").hidden = !allowBooking;
     const venueButton = document.getElementById("dialog-venue");
     if (venueButton) {
       venueButton.hidden = key !== "games";
@@ -1565,7 +1566,7 @@ connectButton.addEventListener("click", async () => {
     dialog.showModal();
     const requests=document.getElementById("service-requests-panel");
     if(requests){
-      if(service.booking){dialog.append(requests);requests.hidden=false;}
+      if(allowBooking){dialog.append(requests);requests.hidden=false;}
       else{requests.hidden=true;}
     }
     const requestSection=document.getElementById("request-section");if(requestSection){requestSection.value=key;requestSection.disabled=true;}
@@ -3437,11 +3438,11 @@ document.addEventListener("DOMContentLoaded",()=>{
       <div id="reservation-cafe-orders" class="cafe-cart" hidden></div>
       <button id="reservation-cafe-refresh" type="button" class="secondary" hidden>به‌روزرسانی برنامه و منو</button>
     </section>
-    <details id="reservation-guide-index" class="reservation-panel" aria-label="راهنمای بازی‌ها و منوی کافه">
-      <summary>راهنمای بازی‌ها، دستگاه‌ها و منوی کافه</summary>
-      <p>برای دیدن معرفی، خصوصیات، مزایا و آموزش هر مورد، روی آن بزن. این راهنما همیشه در دسترس است.</p>
-      <h3>بازی‌ها و دستگاه‌ها</h3><div id="reservation-guide-games" class="guide-chips"></div>
-      <h3>منوی کافه</h3><div id="reservation-guide-menus" class="guide-chips"></div>
+    <details id="reservation-guide-index" class="reservation-panel" hidden aria-label="راهنمای بازی‌ها و منوی کافه">
+      <summary id="reservation-guide-summary">راهنمای بازی‌ها، دستگاه‌ها و منوی کافه</summary>
+      <p>برای دیدن معرفی، خصوصیات، مزایا و آموزش هر مورد، روی آن بزن.</p>
+      <div id="reservation-guide-games-wrap"><h3>بازی‌ها و دستگاه‌ها</h3><div id="reservation-guide-games" class="guide-chips"></div></div>
+      <div id="reservation-guide-menus-wrap"><h3>منوی کافه</h3><div id="reservation-guide-menus" class="guide-chips"></div></div>
     </details>
     <section class="reservation-panel booking-panel" aria-label="رزرو و پیگیری">
     <button id="reservation-back" class="secondary" type="button" hidden>← تغییر فیلم یا سانس</button>
@@ -3762,6 +3763,20 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(sectionKind==="gamenet"||sectionKind==="venue")loadGameProgram();
     node("cafe-program").hidden=sectionKind!=="cafe";
     if(sectionKind==="cafe")loadCafeProgram();
+    const showGamesGuide=sectionKind==="gamenet"||sectionKind==="venue";
+    const showCafeGuide=sectionKind==="cafe";
+    const guideBox=node("guide-index");
+    if(guideBox){
+      guideBox.hidden=!(showGamesGuide||showCafeGuide);
+      if(guideBox.hidden)guideBox.open=false;
+      const guideSummary=node("guide-summary");
+      if(guideSummary)guideSummary.textContent=showCafeGuide?"راهنمای منوی کافه":"راهنمای بازی‌ها و دستگاه‌های بازیکده";
+      const gamesWrap=node("guide-games-wrap"),menusWrap=node("guide-menus-wrap");
+      if(gamesWrap)gamesWrap.hidden=!showGamesGuide;
+      if(menusWrap)menusWrap.hidden=!showCafeGuide;
+    }
+    const contestsOpenBtn=node("contests-open");
+    if(contestsOpenBtn)contestsOpenBtn.hidden=Boolean(sectionKind)&&sectionKind!=="contest";
     paintTheme(sectionKind);
     node("kind").parentElement.hidden=true;
     node("share-group").hidden=!sectionKind;
