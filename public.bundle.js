@@ -366,16 +366,24 @@ connectButton.addEventListener("click", async () => {
     if(!account&&!raw)headers.Authorization="Bearer "+token;
     const send=target=>fetch(target.slice(0,-8)+(raw?"":"/web")+path,{method:"POST",headers,
       body:JSON.stringify(body),credentials:"omit",redirect:"error",cache:"no-store",
-      ...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(path.endsWith("/member-link/start")||path.endsWith("/phone/start")?45000:20000)}:{})});
+      ...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(path.endsWith("/member-link/start")||path.endsWith("/phone/start")?45000:35000)}:{})});
     const freshEndpoint=async()=>{
       if(typeof connectionEndpoint==="function"&&typeof connectionEndpoint.invalidate==="function")connectionEndpoint.invalidate();
       if(typeof discoverGateway==="function"){try{const discovered=await discoverGateway();if(discovered)return discovered;}catch{}}
       return connectionEndpoint();
     };
+    const safeForTunnelSwitch=!account&&(path.startsWith("/assistant/")||path.startsWith("/reservations/")||path.startsWith("/cafe/")||path.startsWith("/club/")||path.startsWith("/profile")||path==="/reminders");
     let response,data;
     try{
-      response=await send(endpoint);
-      if(path.startsWith("/assistant/")&&[502,503,504].includes(response.status)){
+      try{
+        response=await send(endpoint);
+      }catch(firstError){
+        if(!safeForTunnelSwitch)throw firstError;
+        const fresh=await freshEndpoint().catch(()=>null);
+        if(!fresh||fresh===endpoint)throw firstError;
+        response=await send(fresh);
+      }
+      if(safeForTunnelSwitch&&[502,503,504].includes(response.status)){
         const fresh=await freshEndpoint().catch(()=>null);
         if(fresh&&fresh!==endpoint)response=await send(fresh);
       }
