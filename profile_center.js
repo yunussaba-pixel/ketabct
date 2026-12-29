@@ -182,13 +182,20 @@
       referralCount),
     referralStatus);
 
+  const passesList = el("div", { id: "profile-card-passes", class: "profile-card-library" });
+  const passesStatus = el("p", { id: "profile-card-passes-status", class: "profile-card-status",
+    role: "status", "aria-live": "polite" });
+  const passesBox = el("section", { id: "profile-card-passes-box", class: "profile-card-library-box", hidden: true },
+    el("h4", { class: "profile-card-section-title", text: "بسته‌های اشتراک باشگاه" }),
+    passesList, passesStatus);
+
   const visual = el("div", { class: "profile-card-visual" }, avatar, avatarFallback);
   const head = el("div", { class: "profile-card-head" }, visual, el("div", { class: "profile-card-title" }, nameLine, metaLine));
   const actions = el("div", { class: "profile-card-actions" }, photoButton, editButton);
   const birthdayBanner = el("p", { id: "profile-birthday-banner", class: "profile-birthday-banner", hidden: true,
     role: "status", text: "تولدت مبارک! امروز روز توست؛ از طرف مجموعهٔ جهش برایت آرزوی بهترین‌ها را داریم." });
   const extra = el("div", { id: "profile-center-extra", class: "profile-center-extra" },
-    birthdayBanner, facts, membershipBox, referralBox, pendingList, libraryBox, notifyBox, pushBox, sessionsBox, status, actions, photoPanel, editForm);
+    birthdayBanner, facts, membershipBox, referralBox, passesBox, pendingList, libraryBox, notifyBox, pushBox, sessionsBox, status, actions, photoPanel, editForm);
   host.append(head, extra);
 
   let membershipPublicId = "";
@@ -279,6 +286,22 @@
       referralLink.rel = "noopener";
     } else {
       referralLink.removeAttribute("href");
+    }
+    const clubPasses = data.club_passes || {};
+    const passItems = clubPasses.items || [];
+    passesBox.hidden = !passItems.length;
+    clear(passesList);
+    if (passItems.length) {
+      const list = el("ul", { class: "profile-card-pending" });
+      for (const part of passItems) {
+        list.append(el("li", {},
+          el("span", { text: (part.pass_title ? part.pass_title + " · " : "") + (part.label || "بسته") }),
+          el("b", { text: number(part.quantity) + (part.unit ? " " + part.unit : "") })));
+      }
+      passesList.append(list);
+      passesStatus.textContent = "اعتبار باقی‌ماندهٔ بسته‌های فعال تو؛ هنگام رزرو بازیکده، سینما یا میز مطالعه خودکار مصرف می‌شود.";
+    } else {
+      passesStatus.textContent = "";
     }
     const pending = (data.history || []).filter(item => item.status === "pending");
     pendingList.hidden = !pending.length;
