@@ -202,11 +202,25 @@ connectButton.addEventListener("click", async () => {
     <section id="web-account-panel" class="reservation-panel" hidden aria-label="ورود و ثبت‌نام">
     <h2>حساب من</h2><p id="web-account-intro">برای ادامه خدمات وارد حساب خودت شو یا ثبت‌نام کن.</p>
     <section id="web-profile-card" class="member-profile-card" aria-label="مشخصات پرونده" hidden>
-    <h3>پروفایل من</h3><div id="web-family-switcher" class="family-switcher" role="tablist" aria-label="انتخاب پروفایل" hidden></div><p id="web-profile-full-name"></p>
+    <h3>پروفایل من</h3><div id="web-family-switcher" class="family-switcher" role="tablist" aria-label="انتخاب پروفایل" hidden></div>
+    <button id="web-family-add-open" type="button" class="secondary" hidden>افزودن فرزند به حساب</button>
+    <form id="web-family-add-form" hidden>
+    <p class="muted small">فرزند را یک‌بار اینجا ثبت کن تا هم پرونده و خدمات کتابخانه برایش ساخته شود و هم بتوانی از همین حساب بین پروفایل‌ها جابه‌جا شوی. شمارهٔ همراه الزامی است.</p>
+    <label>نام<input name="first_name" maxlength="100" required autocomplete="given-name"></label>
+    <label>نام خانوادگی<input name="last_name" maxlength="100" required autocomplete="family-name"></label>
+    <label>نام پدر<input name="father_name" maxlength="100" autocomplete="off"></label>
+    <label>کد ملی فرزند<input name="national_id" inputmode="numeric" minlength="10" maxlength="10" dir="ltr" required autocomplete="off"></label>
+    <label>تاریخ تولد (میلادی، نمونهٔ ۲۰۱۵-۰۴-۰۹)<input name="child_birth_date" inputmode="numeric" maxlength="10" dir="ltr" autocomplete="off"></label>
+    <label>جنسیت<select name="gender"><option value="unspecified">نامشخص</option><option value="female">دختر</option><option value="male">پسر</option></select></label>
+    <label>شماره همراه<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" required autocomplete="tel"></label>
+    <div class="family-add-actions"><button type="submit" class="primary">ثبت فرزند</button><button id="web-family-add-cancel" type="button" class="secondary">انصراف</button></div>
+    </form>
+    <p id="web-family-add-status" role="status" aria-live="polite"></p>
+    <p id="web-profile-full-name"></p>
     <div id="web-loyalty" class="member-loyalty" hidden aria-label="باشگاه مشتریان"></div>
     <div id="web-profile-completion" hidden><p>برای تکمیل مشخصات پرونده، با مسئول مرکز در ارتباط باش. نیازی به ثبت‌نام دوباره نیست.</p>
     <a href="https://eitaa.com/ketab6332" target="_blank" rel="noopener noreferrer">گفت‌وگو با مرکز در ایتا</a></div></section>
-    <nav id="web-my-services" aria-label="خدمات حساب من" hidden><button id="web-my-reservations" type="button" class="primary">رزروها، پرداخت‌ها و بلیت‌های من</button><button type="button" data-service="cinema" class="secondary">فیلم‌ها و رزرو سینما</button><button type="button" data-service="games" class="secondary">رزرو بازیکده</button><button type="button" data-service="cafe" class="secondary">رزرو کافه</button><button type="button" data-service="library" class="secondary">عضویت و امانت‌های من</button></nav>
+    <nav id="web-my-services" aria-label="خدمات حساب من" hidden><button id="web-my-reservations" type="button" class="primary">رزروها، پرداخت‌ها و بلیت‌های من</button><button type="button" data-service="cinema" class="secondary">فیلم‌ها و رزرو سینما</button><button type="button" data-service="games" class="secondary">رزرو بازیکده</button><button type="button" data-service="cafe" class="secondary">رزرو کافه</button><button type="button" data-service="library" class="secondary">عضویت و امانت‌های من</button><button id="web-my-activity-open" type="button" class="secondary">کارنامهٔ فعالیت من</button><button id="web-message-archive-open" type="button" class="secondary">آرشیو پیام‌ها</button></nav>
     <section id="web-my-program" class="reservation-panel" hidden aria-label="برنامهٔ من">
     <h3>برنامهٔ من</h3><p>نوبت‌ها و رزروهای پیش‌روی تو در یک نگاه؛ برای هر مورد می‌توانی فایل تقویم را ذخیره کنی.</p>
     <button id="web-my-program-load" type="button" class="secondary">نمایش برنامهٔ من</button>
@@ -223,6 +237,16 @@ connectButton.addEventListener("click", async () => {
     <p id="web-browser-reminders-status" role="status" aria-live="polite"></p>
     <p id="web-my-notifications-status" role="status" aria-live="polite"></p>
     <div id="web-my-notifications-list" class="my-program-list"></div></section>
+    <section id="web-my-activity" class="reservation-panel" hidden aria-label="کارنامهٔ فعالیت من">
+    <h3>کارنامهٔ فعالیت من</h3><p>خلاصهٔ بازدیدها، سانس‌های بازی، امانت کتاب، پرداخت‌ها و رزروهای تو در یک نگاه.</p>
+    <button id="web-my-activity-load" type="button" class="secondary">نمایش کارنامهٔ فعالیت</button>
+    <p id="web-my-activity-status" role="status" aria-live="polite"></p>
+    <div id="web-my-activity-list" class="my-program-list"></div></section>
+    <section id="web-message-archive" class="reservation-panel" hidden aria-label="آرشیو پیام‌ها">
+    <h3>آرشیو پیام‌ها و پیامک‌ها</h3><p>پیام‌ها و اطلاع‌رسانی‌هایی که مرکز برای تو فرستاده، اینجا برای پیگیری نگه داشته می‌شود.</p>
+    <button id="web-message-archive-load" type="button" class="secondary">نمایش آرشیو پیام‌ها</button>
+    <p id="web-message-archive-status" role="status" aria-live="polite"></p>
+    <div id="web-message-archive-list" class="my-program-list"></div></section>
     <section id="web-benefit" class="reservation-panel" hidden aria-label="کارت هدیه و کد">
     <h3>کارت هدیهٔ مرکز</h3><p>کد کارت هدیه را وارد کن تا به اعتبار حساب اضافه شود. کدهای تخفیف هنگام پرداخت فاکتور اعمال می‌شوند و اینجا شارژ نمی‌شوند.</p>
     <form id="web-benefit-form"><label>کد کارت هدیه<input id="web-benefit-code" name="code" autocomplete="off" maxlength="64" minlength="4" dir="ltr" required></label>
@@ -323,8 +347,14 @@ connectButton.addEventListener("click", async () => {
     (status&&section&&!section.hidden?status:node("account-status")).textContent=text;
   };
   let assistantRevision=0;
+  const applyMemberSkin=()=>{
+    try{
+      const skin=window.JaheshAvatar?.skinFor?.(profile||{})||"";
+      window.JaheshTheme?.memberSkin?.(skin);
+    }catch{}
+  };
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
-  const clear=()=>{token="";expires="";profile=null;referralInfo={code:"",count:0};lastLoyalty=null;applyLibraryMembershipVisibility(null);profileRevision++;resetAssistant();hideReminder();hideHomeSummary();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
+  const clear=()=>{token="";expires="";profile=null;referralInfo={code:"",count:0};lastLoyalty=null;try{window.JaheshTheme?.memberSkinAuto?.();}catch{};applyLibraryMembershipVisibility(null);profileRevision++;resetAssistant();hideReminder();hideHomeSummary();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";node("my-activity-list").replaceChildren();node("my-activity-status").textContent="";node("message-archive-list").replaceChildren();node("message-archive-status").textContent="";const familyForm=node("family-add-form");if(familyForm){familyForm.hidden=true;familyForm.reset();}const familyStatus=node("family-add-status");if(familyStatus)familyStatus.textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
     const loggedIn=isSignedIn();
@@ -344,6 +374,11 @@ connectButton.addEventListener("click", async () => {
     node("my-services").hidden=!loggedIn;
     node("my-program").hidden=!loggedIn;
     node("my-notifications").hidden=!loggedIn;
+    node("my-activity").hidden=!loggedIn;
+    node("message-archive").hidden=!loggedIn;
+    const familyAddOpen=node("family-add-open");
+    if(familyAddOpen)familyAddOpen.hidden=!loggedIn;
+    if(!loggedIn){const form=node("family-add-form");if(form)form.hidden=true;const st=node("family-add-status");if(st)st.textContent="";}
     node("benefit").hidden=!loggedIn;
     node("assistant").hidden=!token&&!embedded;
     node("profile-refresh").hidden=!token&&!signed();
@@ -359,11 +394,14 @@ connectButton.addEventListener("click", async () => {
       if(!loggedIn){setProfileMenu(false);profileCompleting=false;}
       document.getElementById("member-greeting-name").textContent=profile?.first_name||"حساب من";
       const picture=document.getElementById("member-greeting-photo"),fallback=document.getElementById("member-greeting-initial");
-      picture.hidden=!profile?.avatar;
-      if(profile?.avatar){if(picture.src!==profile.avatar)picture.src=profile.avatar;}
+      const preset=!profile?.avatar&&profile?.avatar_key&&window.JaheshAvatar?.has?.(profile.avatar_key)?window.JaheshAvatar.dataUri(profile.avatar_key):"";
+      const shownAvatar=profile?.avatar||preset;
+      picture.hidden=!shownAvatar;
+      if(shownAvatar){if(picture.src!==shownAvatar)picture.src=shownAvatar;}
       else picture.removeAttribute("src");
-      fallback.hidden=Boolean(profile?.avatar);fallback.textContent=profile?.first_name?.slice(0,1)||"ج";
+      fallback.hidden=Boolean(shownAvatar);fallback.textContent=profile?.first_name?.slice(0,1)||"ج";
     }
+    applyMemberSkin();
     renderFamilySwitcher();
     node("account-intro").hidden=loggedIn;
     node("account-intro").textContent="عضو هستی؟ با کد ملی و همراه وارد شو. عضو جدیدی؟ ثبت‌نام را انتخاب کن.";
@@ -397,7 +435,7 @@ connectButton.addEventListener("click", async () => {
       if(typeof discoverGateway==="function"){try{const discovered=await discoverGateway();if(discovered)return discovered;}catch{}}
       return connectionEndpoint();
     };
-    const safeForTunnelSwitch=!account&&(path.startsWith("/assistant/")||path.startsWith("/reservations/")||path.startsWith("/cafe/")||path.startsWith("/club/")||path.startsWith("/profile")||path==="/reminders");
+    const safeForTunnelSwitch=!account&&(path.startsWith("/assistant/")||path.startsWith("/reservations/")||path.startsWith("/cafe/")||path.startsWith("/club/")||path.startsWith("/profile")||path.startsWith("/activity/")||path.startsWith("/messages/")||path==="/reminders");
     let response,data;
     try{
       try{
@@ -1003,6 +1041,103 @@ connectButton.addEventListener("click", async () => {
     }finally{button.disabled=false;list.setAttribute("aria-busy","false");}
   };
   node("my-notifications-load").onclick=loadNotifications;
+  const faWhen=value=>{try{return value?new Date(value).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}):"";}catch{return "";}};
+  const faCount=value=>Number(value||0).toLocaleString("fa-IR");
+  const archiveItem=(list,title,body,meta)=>{
+    const card=document.createElement("article");card.className="my-program-item";
+    const heading=document.createElement("strong");heading.textContent=title||"مورد";
+    card.append(heading);
+    if(body){const line=document.createElement("p");line.textContent=body;card.append(line);}
+    if(meta){const line=document.createElement("p");line.textContent=meta;card.append(line);}
+    list.append(card);
+  };
+  const archiveHeading=(list,text)=>{const heading=document.createElement("h4");heading.className="my-program-section";heading.textContent=text;list.append(heading);};
+  const loadActivityReport=async()=>{
+    const list=node("my-activity-list"),status=node("my-activity-status"),button=node("my-activity-load");
+    if(!button||button.disabled)return;
+    button.disabled=true;status.textContent="در حال آماده‌سازی کارنامه…";list.replaceChildren();list.setAttribute("aria-busy","true");
+    try{
+      const data=await request("/activity/report",{});
+      const summary=data?.summary||{},balance=data?.balance||{};
+      archiveHeading(list,"خلاصهٔ فعالیت");
+      archiveItem(list,"یک نگاه","بازدید: "+faCount(summary.visits)+" · سانس بازی: "+faCount(summary.games)+" · امانت کتاب: "+faCount(summary.library_loans)+" · پرداخت: "+faCount(summary.payments)+" · رزرو بازی: "+faCount(summary.rentals)+" · میز مطالعه: "+faCount(summary.study_sessions),
+        "اعتبار: "+(balance.credit!==undefined?balance.credit:"")+" · بدهی: "+(balance.debt!==undefined?balance.debt:"")+" · امتیاز: "+faCount(balance.points));
+      const visits=Array.isArray(data?.visits)?data.visits:[];
+      if(visits.length){archiveHeading(list,"بازدیدهای مرکز");
+        for(const row of visits)archiveItem(list,"ورود "+faWhen(row.entered_at)+(row.exited_at?" → خروج "+faWhen(row.exited_at):""),row.purpose?"هدف: "+row.purpose:"",row.status==="inside"?"هم‌اکنون داخل مرکز است":"");}
+      const games=Array.isArray(data?.games)?data.games:[];
+      if(games.length){archiveHeading(list,"سانس‌های بازی");
+        for(const row of games)archiveItem(list,(row.device||"دستگاه بازی")+" · "+faWhen(row.started_at),(row.minutes===null||row.minutes===undefined)?"در حال انجام":"مدت: "+faCount(row.minutes)+" دقیقه",row.player_count?"تعداد نفرات: "+faCount(row.player_count):"");}
+      const loans=Array.isArray(data?.library)?data.library:[];
+      if(loans.length){archiveHeading(list,"امانت‌های کتابخانه");
+        for(const row of loans)archiveItem(list,(row.title||"کتاب")+(row.author?" · "+row.author:""),"امانت: "+faWhen(row.lent_at)+" · سررسید: "+faWhen(row.due_at),row.returned_at?"بازگشت داده شده در "+faWhen(row.returned_at):(row.status==="active"?"در امانت توست":""));}
+      const payments=Array.isArray(data?.payments)?data.payments:[];
+      if(payments.length){archiveHeading(list,"پرداخت‌ها");
+        for(const row of payments)archiveItem(list,"پرداخت "+row.amount+" · "+faWhen(row.recorded_at),row.method?("روش: "+row.method):"","شمارهٔ فاکتور: "+row.invoice);}
+      const rentals=Array.isArray(data?.game_reservations)?data.game_reservations:[];
+      if(rentals.length){archiveHeading(list,"رزروهای بازی");
+        for(const row of rentals)archiveItem(list,(row.device||"دستگاه")+" · "+faWhen(row.starts_at),"پایان: "+faWhen(row.ends_at),row.status||"");}
+      const study=Array.isArray(data?.study)?data.study:[];
+      if(study.length){archiveHeading(list,"میز مطالعه");
+        for(const row of study)archiveItem(list,"میز مطالعه · "+faWhen(row.starts_at),"مدت: "+faCount(row.billed_minutes)+" دقیقه · مبلغ: "+row.amount,row.status||"");}
+      if(!list.childElementCount){status.textContent="فعالیتی برای نمایش پیدا نشد.";return;}
+      status.textContent="کارنامهٔ فعالیت آماده است.";
+    }catch(error){status.textContent=error?.message||"دریافت کارنامه ممکن نشد؛ دوباره تلاش کن.";}
+    finally{button.disabled=false;list.setAttribute("aria-busy","false");}
+  };
+  const loadMessageArchive=async()=>{
+    const list=node("message-archive-list"),status=node("message-archive-status"),button=node("message-archive-load");
+    if(!button||button.disabled)return;
+    button.disabled=true;status.textContent="در حال دریافت آرشیو پیام‌ها…";list.replaceChildren();list.setAttribute("aria-busy","true");
+    try{
+      const data=await request("/messages/archive",{});
+      const notes=Array.isArray(data?.notifications)?data.notifications:[];
+      const messages=Array.isArray(data?.messages)?data.messages:[];
+      if(notes.length){archiveHeading(list,"اطلاع‌رسانی‌های مرکز");
+        for(const item of notes)archiveItem(list,item.title||"اطلاع‌رسانی",item.body||"",(item.status_label?item.status_label+" · ":"")+faWhen(item.created_at||item.sent_at));}
+      if(messages.length){archiveHeading(list,"پیام‌های پیام‌رسان‌ها");
+        for(const item of messages)archiveItem(list,(item.provider_label||item.provider||"پیام‌رسان")+" · "+faWhen(item.received_at),item.body||"",item.kind_label||"");}
+      if(!list.childElementCount){status.textContent="هنوز پیامی برای تو ثبت نشده است.";return;}
+      status.textContent=(notes.length+messages.length).toLocaleString("fa-IR")+" مورد پیدا شد.";
+    }catch(error){status.textContent=error?.message||"دریافت آرشیو ممکن نشد؛ دوباره تلاش کن.";}
+    finally{button.disabled=false;list.setAttribute("aria-busy","false");}
+  };
+  node("my-activity-load").onclick=loadActivityReport;
+  node("message-archive-load").onclick=loadMessageArchive;
+  node("my-activity-open").onclick=()=>{node("my-activity").hidden=false;node("my-activity").scrollIntoView?.({behavior:"smooth",block:"start"});loadActivityReport();};
+  node("message-archive-open").onclick=()=>{node("message-archive").hidden=false;node("message-archive").scrollIntoView?.({behavior:"smooth",block:"start"});loadMessageArchive();};
+  const familyAddForm=node("family-add-form"),familyAddStatus=node("family-add-status");
+  const setFamilyAdd=open=>{if(!familyAddForm)return;familyAddForm.hidden=!open;if(open){familyAddStatus.textContent="";const field=familyAddForm.elements.namedItem("first_name");if(field&&field.focus)field.focus();}};
+  node("family-add-open").onclick=()=>setFamilyAdd(true);
+  node("family-add-cancel").onclick=()=>setFamilyAdd(false);
+  if(familyAddForm)familyAddForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(busy)return;
+    const fields=familyAddForm.elements;
+    const payload={
+      first_name:(fields.namedItem("first_name").value||"").trim(),
+      last_name:(fields.namedItem("last_name").value||"").trim(),
+      father_name:(fields.namedItem("father_name").value||"").trim(),
+      national_id:(fields.namedItem("national_id").value||"").trim(),
+      birth_date:(fields.namedItem("child_birth_date").value||"").trim(),
+      gender:fields.namedItem("gender").value||"unspecified",
+      phone:(fields.namedItem("phone").value||"").trim(),
+    };
+    busy=true;
+    const submit=familyAddForm.querySelector('button[type="submit"]');if(submit)submit.disabled=true;
+    familyAddStatus.textContent="در حال ثبت فرزند…";
+    try{
+      const result=await request("/profile/family/add",payload);
+      familyProfiles=Array.isArray(result?.profiles)?result.profiles:familyProfiles;
+      activeFamilyId=Number(result?.active_customer_id||activeFamilyId||0);
+      renderFamilySwitcher();
+      familyAddForm.reset();
+      setFamilyAdd(false);
+      familyAddStatus.textContent="فرزند ثبت شد؛ حالا از نوار بالا می‌توانی پروفایلش را انتخاب کنی.";
+    }catch(error){
+      familyAddStatus.textContent=error?.message||"ثبت فرزند انجام نشد؛ مشخصات را بررسی کن.";
+    }finally{busy=false;if(submit)submit.disabled=false;}
+  });
   const paintBrowserReminders=()=>{
     const button=node("browser-reminders"),status=node("browser-reminders-status");if(!button)return;
     const supported=typeof Notification!=="undefined";
@@ -1102,7 +1237,11 @@ connectButton.addEventListener("click", async () => {
       if(typeof data.first_name!=="string"||!data.first_name.trim()||typeof data.display_name!=="string")throw new Error("پاسخ پروفایل معتبر نیست.");
       profile={first_name:data.first_name.slice(0,100),display_name:data.display_name.slice(0,400),
         incomplete:data.profile_incomplete===true,
-        avatar:typeof data.avatar==="string"&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(data.avatar)&&data.avatar.length<100000?data.avatar:""};
+        avatar:typeof data.avatar==="string"&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(data.avatar)&&data.avatar.length<100000?data.avatar:"",
+        avatar_key:typeof data.avatar_key==="string"?data.avatar_key.slice(0,40):"",
+        birth_date:typeof data.birth_date==="string"?data.birth_date.slice(0,10):"",
+        gender:data.gender==="female"||data.gender==="male"?data.gender:"unspecified",
+        age:data.age===null||data.age===undefined?undefined:Number(data.age)};
       render();node("profile-status").textContent="مشخصات پرونده به‌روز است.";
       loadFamily();
       document.dispatchEvent(new CustomEvent("jahesh-profile-ready"));
@@ -1258,6 +1397,11 @@ connectButton.addEventListener("click", async () => {
   document.addEventListener?.("jahesh-view-changed",event=>{accountVisible=event.detail.view==="account";render();if(accountVisible)node("account-panel").hidden=false;
     if(event.detail?.view==="home"){paintHomeReminder();paintHomeSummary();}});
   document.addEventListener?.("jahesh-web-session-ended",()=>{if(token){clear();}});
+  document.addEventListener?.("jahesh-avatar-changed",event=>{
+    if(!profile)return;
+    profile.avatar_key=event?.detail?.avatar||"";
+    render();
+  });
   const searchNormalize=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).toLowerCase();
   const searchTerms=value=>searchNormalize(value).split(/\s+/).filter(Boolean);
   const searchMatch=(terms,...values)=>{const hay=searchNormalize(values.filter(Boolean).join(" "));return terms.every(term=>hay.includes(term));};
@@ -7093,14 +7237,81 @@ if (typeof module !== "undefined" && module.exports) {
     el("h4", { class: "profile-card-section-title", text: "بسته‌های اشتراک باشگاه" }),
     passesList, passesStatus);
 
+  const avatarGrid = el("div", { id: "profile-avatar-grid", class: "profile-avatar-grid" });
+  const avatarClear = el("button", { id: "profile-avatar-clear", type: "button", class: "secondary",
+    text: "بازگشت به عکس پرونده" });
+  const avatarStatus = el("p", { id: "profile-avatar-status", class: "profile-card-status",
+    role: "status", "aria-live": "polite" });
+  const avatarBox = el("section", { id: "profile-card-avatar-box", class: "profile-card-library-box", hidden: true },
+    el("h4", { class: "profile-card-section-title", text: "آواتار من" }),
+    el("span", { class: "muted small",
+      text: "اگر نمی‌خواهی عکس واقعی‌ات دیده شود، یک آواتار مناسب انتخاب کن؛ همان در پیام خوش‌آمد، باشگاه و جدول‌ها نمایش داده می‌شود." }),
+    avatarGrid,
+    el("div", { class: "profile-card-actions" }, avatarClear),
+    avatarStatus);
+
   const visual = el("div", { class: "profile-card-visual" }, avatar, avatarFallback);
   const head = el("div", { class: "profile-card-head" }, visual, el("div", { class: "profile-card-title" }, nameLine, metaLine));
   const actions = el("div", { class: "profile-card-actions" }, photoButton, editButton);
   const birthdayBanner = el("p", { id: "profile-birthday-banner", class: "profile-birthday-banner", hidden: true,
     role: "status", text: "تولدت مبارک! امروز روز توست؛ از طرف مجموعهٔ جهش برایت آرزوی بهترین‌ها را داریم." });
   const extra = el("div", { id: "profile-center-extra", class: "profile-center-extra" },
-    birthdayBanner, facts, membershipBox, referralBox, passesBox, pendingList, libraryBox, notifyBox, pushBox, sessionsBox, status, actions, photoPanel, editForm);
+    birthdayBanner, facts, avatarBox, membershipBox, referralBox, passesBox, pendingList, libraryBox, notifyBox, pushBox, sessionsBox, status, actions, photoPanel, editForm);
   host.append(head, extra);
+
+  let avatarBusy = false;
+  const renderAvatar = data => {
+    if (!window.JaheshAvatar) { avatarBox.hidden = true; return; }
+    const audience = window.JaheshAvatar.skinFor(data);
+    const all = window.JaheshAvatar.list();
+    const filtered = audience !== "neutral" ? all.filter(item => item.audience === audience) : [];
+    const source = filtered.length ? filtered : all;
+    const selected = typeof data.avatar_key === "string" ? data.avatar_key : "";
+    clear(avatarGrid);
+    for (const item of source) {
+      const active = item.key === selected;
+      const button = el("button", { type: "button", class: "profile-avatar-option" + (active ? " is-active" : ""),
+        title: item.label, "aria-pressed": active ? "true" : "false" });
+      button.append(el("img", { src: window.JaheshAvatar.dataUri(item.key), alt: item.label,
+        width: 64, height: 64, loading: "lazy" }));
+      button.onclick = () => chooseAvatar(item.key);
+      avatarGrid.append(button);
+    }
+    avatarBox.hidden = false;
+    avatarClear.hidden = !selected;
+    avatarStatus.textContent = selected
+      ? "آواتار انتخابی فعال است."
+      : (data.avatar ? "الان عکس پروندهٔ تو نمایش داده می‌شود." : "هنوز آواتاری انتخاب نشده است.");
+  };
+  const chooseAvatar = async key => {
+    if (avatarBusy) return;
+    avatarBusy = true;
+    avatarStatus.textContent = "در حال ذخیره…";
+    try {
+      const result = await api.call("/profile/avatar", { avatar: key });
+      if (card) card.avatar_key = result && typeof result.avatar === "string" ? result.avatar : key;
+      renderAvatar(card || {});
+      avatarStatus.textContent = "آواتار ذخیره شد.";
+      document.dispatchEvent(new CustomEvent("jahesh-avatar-changed", { detail: { avatar: (card && card.avatar_key) || "" } }));
+    } catch (error) {
+      avatarStatus.textContent = problem(error);
+    } finally { avatarBusy = false; }
+  };
+  const clearAvatar = async () => {
+    if (avatarBusy) return;
+    avatarBusy = true;
+    avatarStatus.textContent = "در حال حذف…";
+    try {
+      await api.call("/profile/avatar", { avatar: "" });
+      if (card) card.avatar_key = "";
+      renderAvatar(card || {});
+      avatarStatus.textContent = "آواتار حذف شد؛ عکس پرونده نمایش داده می‌شود.";
+      document.dispatchEvent(new CustomEvent("jahesh-avatar-changed", { detail: { avatar: "" } }));
+    } catch (error) {
+      avatarStatus.textContent = problem(error);
+    } finally { avatarBusy = false; }
+  };
+  avatarClear.onclick = clearAvatar;
 
   let membershipPublicId = "";
   let referralCodeValue = "";
@@ -7135,8 +7346,11 @@ if (typeof module !== "undefined" && module.exports) {
     nameLine.textContent = data.display_name || "پروفایل من";
     metaLine.textContent = (data.national_id_masked ? "کد ملی " + data.national_id_masked : "")
       + (data.phone_masked ? " · همراه " + data.phone_masked : "");
-    if (data.avatar) {
-      avatar.src = data.avatar;
+    const presetAvatar = !data.avatar && data.avatar_key && window.JaheshAvatar?.has?.(data.avatar_key)
+      ? window.JaheshAvatar.dataUri(data.avatar_key) : "";
+    const shownAvatar = data.avatar || presetAvatar;
+    if (shownAvatar) {
+      avatar.src = shownAvatar;
       avatar.hidden = false;
       avatarFallback.hidden = true;
     } else {
@@ -7145,6 +7359,7 @@ if (typeof module !== "undefined" && module.exports) {
       avatarFallback.hidden = false;
       avatarFallback.textContent = (data.first_name || "ج").slice(0, 1);
     }
+    renderAvatar(data);
     clear(facts);
     const row = (label, value) => {
       if (!value) return;
@@ -9280,6 +9495,154 @@ if (typeof module !== "undefined" && module.exports) {
     if (Date.now() - loadedAt > 300000) load();
   });
 })();
+/* member_avatar.js */
+"use strict";
+/* آواتارهای آمادهٔ جهش: تصاویر تخت و باکلاس برای کودک، نوجوان و بزرگسال —
+   دخترانه و پسرانه — تا عضوی که نمی‌خواهد عکس واقعی‌اش دیده شود، یک تصویر
+   مناسب انتخاب کند. خروجی هر آواتار یک SVG سبک و بی‌وابستگی است. */
+(() => {
+  const AUDIENCES = {
+    "girl-child": { label: "دختر کوچک", skins: ["#f7cbab", "#efb894", "#dfa079"], hairs: ["#3d2412", "#6b3f24", "#20150f"],
+      cloths: ["#ff8fc0", "#b28cff", "#ff6f91"], bgs: [["#ffe6f3", "#ffd0e6"], ["#efe7ff", "#e2d6ff"]],
+      styles: ["pony", "long", "bun", "curly"], extras: ["bow", "star", "bow", "flower"] },
+    "boy-child": { label: "پسر کوچک", skins: ["#f3c4a1", "#e5ae87", "#d59a72"], hairs: ["#2c1a0e", "#4a2c1a", "#151006"],
+      cloths: ["#3fa9f5", "#38c172", "#ffb020"], bgs: [["#e2f0ff", "#cfe4ff"], ["#e6fbf1", "#d2f5e4"]],
+      styles: ["short", "buzz", "curly", "short"], extras: ["cap", "star", "cap", "none"] },
+    "girl-teen": { label: "دختر نوجوان", skins: ["#f7c6a4", "#ecb28c", "#dda078"], hairs: ["#2f1b10", "#5a3218", "#7a4a22"],
+      cloths: ["#a86bff", "#ff6fae", "#5ad2c8"], bgs: [["#f2e9ff", "#e3d5ff"], ["#ffe9f4", "#ffd6e8"]],
+      styles: ["long", "pony", "bun", "curly"], extras: ["flower", "star", "none", "bow"] },
+    "boy-teen": { label: "پسر نوجوان", skins: ["#f0bf9b", "#e2a878", "#cf9163"], hairs: ["#241509", "#3f2716", "#120c06"],
+      cloths: ["#2f8fff", "#ff4d6d", "#22c55e"], bgs: [["#e4efff", "#cfe2ff"], ["#ffe8ec", "#ffd4dd"]],
+      styles: ["short", "curly", "buzz", "short"], extras: ["none", "cap", "star", "none"] },
+    "woman": { label: "خانم", skins: ["#f6c9a8", "#eab793", "#dda07a"], hairs: ["#2c1a12", "#5b3520", "#40261a"],
+      cloths: ["#0f766e", "#8a5cf6", "#c2417a"], bgs: [["#e8f4f1", "#d3ebe5"], ["#f6ecff", "#eadcff"]],
+      styles: ["bun", "long", "hijab", "pony"], extras: ["none", "flower", "none", "star"] },
+    "man": { label: "آقا", skins: ["#f0c19c", "#e0a878", "#cb8f61"], hairs: ["#241509", "#3a2415", "#0f0b06"],
+      cloths: ["#1e6f63", "#2f5aa8", "#7a5646"], bgs: [["#e9f2f0", "#d6e8e3"], ["#edf0f7", "#dde4f2"]],
+      styles: ["short", "buzz", "short", "curly"], extras: ["none", "none", "glasses", "none"] }
+  };
+  const STEPS = 4;
+
+  function hairBack(style, color) {
+    if (style === "long") return `<path d="M30 60c0-24 15-38 34-38s34 14 34 38v26c0 6-6 9-12 7V58c-8 8-36 8-44 0v35c-6 2-12-1-12-7z" fill="${color}"/>`;
+    if (style === "pony") return `<path d="M34 62c0-23 14-37 32-37s32 14 32 37v10c0 5-5 8-10 6v-8c-8 7-36 7-44 0v8c-5 2-10-1-10-6z" fill="${color}"/>`;
+    if (style === "bun") return `<path d="M62 14a10 10 0 1 1 4 0z" fill="${color}"/>`;
+    if (style === "hijab") return `<path d="M26 66c0-26 17-42 38-42s38 16 38 42v22c0 8-8 12-16 10-6-2-8-8-8-16-10 6-38 6-48 0 0 8-2 14-8 16-8 2-16-2-16-10z" fill="${color}"/>`;
+    return "";
+  }
+  function hairFront(style, color) {
+    switch (style) {
+      case "short": return `<path d="M36 54c0-18 12-30 28-30s28 12 28 30c-10-6-14-12-28-12s-18 6-28 12z" fill="${color}"/>`;
+      case "buzz": return `<path d="M38 52c0-16 10-26 26-26s26 10 26 26c-8-8-14-10-26-10s-18 2-26 10z" fill="${color}"/>`;
+      case "curly": return `<g fill="${color}"><circle cx="42" cy="42" r="10"/><circle cx="56" cy="32" r="11"/><circle cx="72" cy="32" r="11"/><circle cx="86" cy="42" r="10"/><circle cx="50" cy="34" r="9"/><circle cx="79" cy="34" r="9"/></g>`;
+      case "long": return `<path d="M34 62c-2-22 11-38 30-38s32 15 30 38c-6-14-12-20-30-20s-24 6-30 20z" fill="${color}"/>`;
+      case "pony": return `<path d="M35 58c-1-21 12-35 29-35s30 14 29 35c-6-13-11-18-29-18s-23 5-29 18z" fill="${color}"/><path d="M84 30c12 4 16 16 12 30-2 7-9 9-13 4 4-10 3-24 1-34z" fill="${color}"/>`;
+      case "bun": return `<path d="M36 54c0-18 12-30 28-30s28 12 28 30c-10-6-14-12-28-12s-18 6-28 12z" fill="${color}"/>`;
+      case "hijab": return "";
+      default: return "";
+    }
+  }
+  function extra(accessory, color) {
+    switch (accessory) {
+      case "bow": return `<g transform="translate(78 40)"><path d="M0 0l-11 -6v12z" fill="${color}"/><path d="M0 0l11 -6v12z" fill="${color}"/><circle r="3.4" fill="${color}"/></g>`;
+      case "flower": return `<g transform="translate(80 42)"><g fill="${color}"><circle cx="0" cy="-6" r="4"/><circle cx="6" cy="0" r="4"/><circle cx="0" cy="6" r="4"/><circle cx="-6" cy="0" r="4"/></g><circle r="2.6" fill="#ffd166"/></g>`;
+      case "star": return `<path transform="translate(84 40)" d="M0 -7l2 5 5 .5-4 3.5 1.4 5.2L0 4.4-4.4 7.5-3 2.3-7 -1.2-2 -1.7z" fill="${color}"/>`;
+      case "cap": return `<path d="M34 50c0-17 13-28 30-28s30 11 30 28c0 2-2 3-4 2-14-6-38-6-52 0-2 1-4 0-4-2z" fill="${color}"/><rect x="78" y="46" width="22" height="6" rx="3" fill="${color}"/>`;
+      case "glasses": return `<g fill="none" stroke="#33405a" stroke-width="3"><circle cx="51" cy="66" r="9"/><circle cx="77" cy="66" r="9"/><path d="M60 66h8"/></g>`;
+      default: return "";
+    }
+  }
+
+  function pick(list, index) { return list[index % list.length]; }
+  function build(audience, index) {
+    const spec = AUDIENCES[audience];
+    if (!spec) return "";
+    const style = spec.styles[index % spec.styles.length];
+    const accessory = spec.extras[(index + 1) % spec.extras.length];
+    const skin = spec.skins[index % spec.skins.length];
+    const hair = spec.hairs[(index + 2) % spec.hairs.length];
+    const cloth = pick(spec.cloths, index);
+    const [bg1, bg2] = pick(spec.bgs, index);
+    const accent = audience.includes("girl") || audience === "woman" ? "#ff5d9e" : "#2f8fff";
+    const hijab = style === "hijab";
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="آواتار ${spec.label}">`
+      + `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></linearGradient></defs>`
+      + `<rect width="128" height="128" rx="26" fill="url(#g)"/>`
+      + (hijab ? `<path d="M30 120c0-18 15-30 34-30s34 12 34 30z" fill="${hair}"/>` : "")
+      + hairBack(style, hair)
+      + `<path d="M22 128c4-20 20-30 42-30s38 10 42 30z" fill="${cloth}"/>`
+      + `<path d="M60 84h8v14h-8z" fill="${skin}"/>`
+      + (hijab ? `<circle cx="64" cy="62" r="30" fill="${hair}"/>` : "")
+      + `<circle cx="64" cy="62" r="27" fill="${skin}"/>`
+      + (hijab ? `<path d="M40 62c0-16 11-27 24-27s24 11 24 27c0 6-1 10-3 14-3-14-9-20-21-20s-18 6-21 20c-2-4-3-8-3-14z" fill="#ffffff22"/>` : "")
+      + hairFront(style, hair)
+      + `<g fill="#2c2433"><ellipse cx="54" cy="64" rx="3.1" ry="3.8"/><ellipse cx="74" cy="64" rx="3.1" ry="3.8"/></g>`
+      + `<circle cx="55" cy="62.6" r="1" fill="#fff"/><circle cx="75" cy="62.6" r="1" fill="#fff"/>`
+      + `<path d="M57 74c3 3 11 3 14 0" fill="none" stroke="#b3596b" stroke-width="2.6" stroke-linecap="round"/>`
+      + `<circle cx="47" cy="71" r="3.4" fill="#ff9db4" opacity=".5"/><circle cx="81" cy="71" r="3.4" fill="#ff9db4" opacity=".5"/>`
+      + extra(accessory, accent)
+      + `</svg>`;
+  }
+
+  const catalog = [];
+  for (const audience of Object.keys(AUDIENCES)) {
+    for (let index = 0; index < STEPS; index += 1) {
+      catalog.push({ key: audience + "-" + (index + 1), audience, index, label: AUDIENCES[audience].label });
+    }
+  }
+  const byKey = new Map(catalog.map(item => [item.key, item]));
+
+  function svg(key) {
+    const item = byKey.get(String(key || ""));
+    return item ? build(item.audience, item.index) : "";
+  }
+  function dataUri(key) {
+    const markup = svg(key);
+    return markup ? "data:image/svg+xml;utf8," + encodeURIComponent(markup) : "";
+  }
+  function ageBand(age) {
+    if (age === null || age === undefined || !Number.isFinite(Number(age))) return "";
+    const years = Number(age);
+    if (years < 12) return "child";
+    if (years < 18) return "teen";
+    return "adult";
+  }
+  function fromBirthDate(value) {
+    const match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(value || ""));
+    if (!match) return null;
+    const born = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    if (Number.isNaN(born.getTime())) return null;
+    const now = new Date();
+    let years = now.getFullYear() - born.getFullYear();
+    if (now.getMonth() < born.getMonth() || (now.getMonth() === born.getMonth() && now.getDate() < born.getDate())) years -= 1;
+    return years >= 0 && years < 120 ? years : null;
+  }
+  function skinFor(profile) {
+    const data = profile || {};
+    const gender = data.gender === "female" || data.gender === "male" ? data.gender : "";
+    const band = ageBand(data.age !== undefined ? data.age : fromBirthDate(data.birth_date));
+    if (!gender) return "neutral";
+    if (band === "child") return gender === "female" ? "girl-child" : "boy-child";
+    if (band === "teen") return gender === "female" ? "girl-teen" : "boy-teen";
+    if (!band) return "neutral";
+    return gender === "female" ? "woman" : "man";
+  }
+  function defaultKey(profile) {
+    const audience = skinFor(profile);
+    if (!AUDIENCES[audience]) return "";
+    const seed = String(profile && (profile.public_id || profile.customer_id || profile.display_name) || audience);
+    let total = 0;
+    for (let index = 0; index < seed.length; index += 1) total = (total + seed.charCodeAt(index)) % 997;
+    return audience + "-" + ((total % STEPS) + 1);
+  }
+
+  window.JaheshAvatar = Object.freeze({
+    list: () => catalog.map(item => ({ ...item })),
+    audiences: () => Object.keys(AUDIENCES).map(key => ({ key, label: AUDIENCES[key].label })),
+    has: key => byKey.has(String(key || "")),
+    svg, dataUri, skinFor, defaultKey, ageBand, fromBirthDate
+  });
+})();
 /* theme_switch.js */
 "use strict";
 /* انتخابگر پوستهٔ وب‌اپ جهش: هفت پوستهٔ آماده، تم خودکار سیستم، اندازهٔ نوشته‌ها،
@@ -9369,7 +9732,11 @@ if (typeof module !== "undefined" && module.exports) {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme.meta);
     document.dispatchEvent(new CustomEvent("jahesh-theme-changed", {detail:{key:theme.key}}));
-    if (options && options.persist) remember(theme.key);
+    if (options && options.persist) {
+      remember(theme.key);
+      writeRaw(SKIN_OVERRIDE_KEY, "1");
+      applyMemberSkin("");
+    }
     paint();
     return theme.key;
   }
@@ -9382,6 +9749,17 @@ if (typeof module !== "undefined" && module.exports) {
   }
 
   let fab = null, sheet = null, grid = null;
+  const MEMBER_SKINS = ["girl-child", "boy-child", "girl-teen", "boy-teen", "woman", "man", "neutral"];
+  const SKIN_OVERRIDE_KEY = "jahesh-member-skin-off";
+  const skinOverride = () => readRaw(SKIN_OVERRIDE_KEY) === "1";
+  function applyMemberSkin(key) {
+    if (skinOverride()) { delete document.documentElement.dataset.memberSkin; return ""; }
+    const value = MEMBER_SKINS.includes(key) ? key : "";
+    if (value) document.documentElement.dataset.memberSkin = value;
+    else delete document.documentElement.dataset.memberSkin;
+    document.dispatchEvent(new CustomEvent("jahesh-member-skin-changed", { detail: { skin: value } }));
+    return value;
+  }
   function paint() {
     if (grid) {
       const current = document.documentElement.dataset.theme || "rose";
@@ -9573,7 +9951,11 @@ if (typeof module !== "undefined" && module.exports) {
     motion: on => applyMotion(Boolean(on), {persist:true}),
     motionOn: () => document.documentElement.dataset.motion === "reduce",
     open: () => open(),
-    close: () => close()
+    close: () => close(),
+    memberSkin: key => applyMemberSkin(key),
+    memberSkinValue: () => document.documentElement.dataset.memberSkin || "",
+    memberSkins: () => MEMBER_SKINS.slice(),
+    memberSkinAuto: () => { writeRaw(SKIN_OVERRIDE_KEY, null); return true; }
   });
 })();
 /* experience.js */

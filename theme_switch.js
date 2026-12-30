@@ -86,7 +86,11 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme.meta);
     document.dispatchEvent(new CustomEvent("jahesh-theme-changed", {detail:{key:theme.key}}));
-    if (options && options.persist) remember(theme.key);
+    if (options && options.persist) {
+      remember(theme.key);
+      writeRaw(SKIN_OVERRIDE_KEY, "1");
+      applyMemberSkin("");
+    }
     paint();
     return theme.key;
   }
@@ -99,6 +103,17 @@
   }
 
   let fab = null, sheet = null, grid = null;
+  const MEMBER_SKINS = ["girl-child", "boy-child", "girl-teen", "boy-teen", "woman", "man", "neutral"];
+  const SKIN_OVERRIDE_KEY = "jahesh-member-skin-off";
+  const skinOverride = () => readRaw(SKIN_OVERRIDE_KEY) === "1";
+  function applyMemberSkin(key) {
+    if (skinOverride()) { delete document.documentElement.dataset.memberSkin; return ""; }
+    const value = MEMBER_SKINS.includes(key) ? key : "";
+    if (value) document.documentElement.dataset.memberSkin = value;
+    else delete document.documentElement.dataset.memberSkin;
+    document.dispatchEvent(new CustomEvent("jahesh-member-skin-changed", { detail: { skin: value } }));
+    return value;
+  }
   function paint() {
     if (grid) {
       const current = document.documentElement.dataset.theme || "rose";
@@ -290,6 +305,10 @@
     motion: on => applyMotion(Boolean(on), {persist:true}),
     motionOn: () => document.documentElement.dataset.motion === "reduce",
     open: () => open(),
-    close: () => close()
+    close: () => close(),
+    memberSkin: key => applyMemberSkin(key),
+    memberSkinValue: () => document.documentElement.dataset.memberSkin || "",
+    memberSkins: () => MEMBER_SKINS.slice(),
+    memberSkinAuto: () => { writeRaw(SKIN_OVERRIDE_KEY, null); return true; }
   });
 })();

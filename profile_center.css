@@ -86,3 +86,13 @@ button.is-busy:not(.jahesh-host-launch):not(.xp-fab):not(.theme-fab)::after { co
 .family-chip.is-active { background: #8a2548; color: #fff; border-color: #8a2548; box-shadow: 0 4px 12px rgba(138, 37, 72, .28); }
 .family-chip:focus-visible { outline: 3px solid #b66f08; outline-offset: 2px; }
 @media (max-width: 520px) { .family-switcher { gap: 6px; padding: 6px; } .family-chip { padding: 6px 12px; font-size: 12px; } }
+
+.profile-avatar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.profile-avatar-option { appearance: none; margin: 0; padding: 3px; border-radius: 16px; cursor: pointer;
+  border: 2px solid transparent; background: rgba(255, 255, 255, .06); min-height: 0;
+  transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
+.profile-avatar-option img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.profile-avatar-option:hover { transform: translateY(-2px); border-color: var(--theme-accent, #8a2548); }
+.profile-avatar-option.is-active { border-color: var(--theme-accent, #8a2548);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .18), 0 8px 18px rgba(0, 0, 0, .3); }
+.profile-avatar-option:focus-visible { outline: 3px solid var(--theme-accent, #b66f08); outline-offset: 2px; }

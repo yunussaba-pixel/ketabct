@@ -341,6 +341,44 @@ body,.app-shell,.topbar,.bottom-nav,.reservation-panel,.booking-stage,.tariff-ca
 :root[data-theme]:not([data-theme="rose"]) .jahesh-host .host-topics button{
   background:var(--theme-surface-3);color:var(--public-ink);border-color:var(--theme-line)}
 
+/* --- پوستهٔ هوشمند عضو: با تاریخ تولد و جنسیت پرونده هم‌رنگ می‌شود --- */
+:root[data-member-skin="girl-child"]{
+  --theme-accent:#ff5d9e;--theme-soft:#ffe6f3;--theme-line:#ffd0e6;
+  --theme-ink:#3a2030;--theme-muted:#7a5a6b;
+  --theme-page:#fff2f8;--theme-surface:#fffafd;--theme-surface-2:#ffffff;--theme-surface-3:#fff5fa;
+  --theme-deep:#3a1730;--theme-gold:#ffcf5c;--theme-on-accent:#ffffff;
+  --theme-hero-a:#ff8fc0;--theme-hero-b:#7a2b5c;--theme-hero-c:#b0468a;color-scheme:light;}
+:root[data-member-skin="boy-child"]{
+  --theme-accent:#2f8fff;--theme-soft:#e2f0ff;--theme-line:#cfe4ff;
+  --theme-ink:#12304f;--theme-muted:#4a6b8a;
+  --theme-page:#eef6ff;--theme-surface:#fbfdff;--theme-surface-2:#ffffff;--theme-surface-3:#f3f8ff;
+  --theme-deep:#0d2b4a;--theme-gold:#ffcf5c;--theme-on-accent:#ffffff;
+  --theme-hero-a:#4aa8ff;--theme-hero-b:#123a63;--theme-hero-c:#1d5b96;color-scheme:light;}
+:root[data-member-skin="girl-teen"]{
+  --theme-accent:#9d5cff;--theme-soft:#f2e9ff;--theme-line:#e2d6ff;
+  --theme-ink:#2c1d47;--theme-muted:#6a5a86;
+  --theme-page:#f6f1ff;--theme-surface:#fdfbff;--theme-surface-2:#ffffff;--theme-surface-3:#f8f4ff;
+  --theme-deep:#2a1650;--theme-gold:#ffd479;--theme-on-accent:#ffffff;
+  --theme-hero-a:#b07dff;--theme-hero-b:#3a2470;--theme-hero-c:#5f3fa0;color-scheme:light;}
+:root[data-member-skin="boy-teen"]{
+  --theme-accent:#ff4d6d;--theme-soft:#ffe8ec;--theme-line:#ffd4dd;
+  --theme-ink:#3a1420;--theme-muted:#7a4a55;
+  --theme-page:#fff1f3;--theme-surface:#fffafb;--theme-surface-2:#ffffff;--theme-surface-3:#fff4f6;
+  --theme-deep:#3a0f1c;--theme-gold:#ffd166;--theme-on-accent:#ffffff;
+  --theme-hero-a:#ff6b81;--theme-hero-b:#5a1030;--theme-hero-c:#8f1f45;color-scheme:light;}
+:root[data-member-skin="woman"]{
+  --theme-accent:#0f766e;--theme-soft:#e8f4f1;--theme-line:#cfe6e0;
+  --theme-ink:#12312a;--theme-muted:#4c6a61;
+  --theme-page:#eef5f2;--theme-surface:#fbfdfc;--theme-surface-2:#ffffff;--theme-surface-3:#f3f9f6;
+  --theme-deep:#0b2b26;--theme-gold:#e7b85f;--theme-on-accent:#ffffff;
+  --theme-hero-a:#17877d;--theme-hero-b:#0b2b26;--theme-hero-c:#14544c;color-scheme:light;}
+:root[data-member-skin="man"]{
+  --theme-accent:#2f5aa8;--theme-soft:#e9f0fb;--theme-line:#d3e0f2;
+  --theme-ink:#16233a;--theme-muted:#4a5c78;
+  --theme-page:#eff3fa;--theme-surface:#fbfcff;--theme-surface-2:#ffffff;--theme-surface-3:#f4f7fd;
+  --theme-deep:#101c30;--theme-gold:#e7b85f;--theme-on-accent:#ffffff;
+  --theme-hero-a:#3f6fc0;--theme-hero-b:#101c30;--theme-hero-c:#24406b;color-scheme:light;}
+
 /* --- حالت کنتراست بالا (انتخاب کاربر از برگهٔ پوسته) --- */
 :root[data-contrast="high"]{
   --theme-page:#ffffff;--theme-surface:#ffffff;--theme-surface-2:#ffffff;--theme-surface-3:#ffffff;

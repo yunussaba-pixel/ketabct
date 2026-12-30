@@ -189,14 +189,81 @@
     el("h4", { class: "profile-card-section-title", text: "بسته‌های اشتراک باشگاه" }),
     passesList, passesStatus);
 
+  const avatarGrid = el("div", { id: "profile-avatar-grid", class: "profile-avatar-grid" });
+  const avatarClear = el("button", { id: "profile-avatar-clear", type: "button", class: "secondary",
+    text: "بازگشت به عکس پرونده" });
+  const avatarStatus = el("p", { id: "profile-avatar-status", class: "profile-card-status",
+    role: "status", "aria-live": "polite" });
+  const avatarBox = el("section", { id: "profile-card-avatar-box", class: "profile-card-library-box", hidden: true },
+    el("h4", { class: "profile-card-section-title", text: "آواتار من" }),
+    el("span", { class: "muted small",
+      text: "اگر نمی‌خواهی عکس واقعی‌ات دیده شود، یک آواتار مناسب انتخاب کن؛ همان در پیام خوش‌آمد، باشگاه و جدول‌ها نمایش داده می‌شود." }),
+    avatarGrid,
+    el("div", { class: "profile-card-actions" }, avatarClear),
+    avatarStatus);
+
   const visual = el("div", { class: "profile-card-visual" }, avatar, avatarFallback);
   const head = el("div", { class: "profile-card-head" }, visual, el("div", { class: "profile-card-title" }, nameLine, metaLine));
   const actions = el("div", { class: "profile-card-actions" }, photoButton, editButton);
   const birthdayBanner = el("p", { id: "profile-birthday-banner", class: "profile-birthday-banner", hidden: true,
     role: "status", text: "تولدت مبارک! امروز روز توست؛ از طرف مجموعهٔ جهش برایت آرزوی بهترین‌ها را داریم." });
   const extra = el("div", { id: "profile-center-extra", class: "profile-center-extra" },
-    birthdayBanner, facts, membershipBox, referralBox, passesBox, pendingList, libraryBox, notifyBox, pushBox, sessionsBox, status, actions, photoPanel, editForm);
+    birthdayBanner, facts, avatarBox, membershipBox, referralBox, passesBox, pendingList, libraryBox, notifyBox, pushBox, sessionsBox, status, actions, photoPanel, editForm);
   host.append(head, extra);
+
+  let avatarBusy = false;
+  const renderAvatar = data => {
+    if (!window.JaheshAvatar) { avatarBox.hidden = true; return; }
+    const audience = window.JaheshAvatar.skinFor(data);
+    const all = window.JaheshAvatar.list();
+    const filtered = audience !== "neutral" ? all.filter(item => item.audience === audience) : [];
+    const source = filtered.length ? filtered : all;
+    const selected = typeof data.avatar_key === "string" ? data.avatar_key : "";
+    clear(avatarGrid);
+    for (const item of source) {
+      const active = item.key === selected;
+      const button = el("button", { type: "button", class: "profile-avatar-option" + (active ? " is-active" : ""),
+        title: item.label, "aria-pressed": active ? "true" : "false" });
+      button.append(el("img", { src: window.JaheshAvatar.dataUri(item.key), alt: item.label,
+        width: 64, height: 64, loading: "lazy" }));
+      button.onclick = () => chooseAvatar(item.key);
+      avatarGrid.append(button);
+    }
+    avatarBox.hidden = false;
+    avatarClear.hidden = !selected;
+    avatarStatus.textContent = selected
+      ? "آواتار انتخابی فعال است."
+      : (data.avatar ? "الان عکس پروندهٔ تو نمایش داده می‌شود." : "هنوز آواتاری انتخاب نشده است.");
+  };
+  const chooseAvatar = async key => {
+    if (avatarBusy) return;
+    avatarBusy = true;
+    avatarStatus.textContent = "در حال ذخیره…";
+    try {
+      const result = await api.call("/profile/avatar", { avatar: key });
+      if (card) card.avatar_key = result && typeof result.avatar === "string" ? result.avatar : key;
+      renderAvatar(card || {});
+      avatarStatus.textContent = "آواتار ذخیره شد.";
+      document.dispatchEvent(new CustomEvent("jahesh-avatar-changed", { detail: { avatar: (card && card.avatar_key) || "" } }));
+    } catch (error) {
+      avatarStatus.textContent = problem(error);
+    } finally { avatarBusy = false; }
+  };
+  const clearAvatar = async () => {
+    if (avatarBusy) return;
+    avatarBusy = true;
+    avatarStatus.textContent = "در حال حذف…";
+    try {
+      await api.call("/profile/avatar", { avatar: "" });
+      if (card) card.avatar_key = "";
+      renderAvatar(card || {});
+      avatarStatus.textContent = "آواتار حذف شد؛ عکس پرونده نمایش داده می‌شود.";
+      document.dispatchEvent(new CustomEvent("jahesh-avatar-changed", { detail: { avatar: "" } }));
+    } catch (error) {
+      avatarStatus.textContent = problem(error);
+    } finally { avatarBusy = false; }
+  };
+  avatarClear.onclick = clearAvatar;
 
   let membershipPublicId = "";
   let referralCodeValue = "";
@@ -231,8 +298,11 @@
     nameLine.textContent = data.display_name || "پروفایل من";
     metaLine.textContent = (data.national_id_masked ? "کد ملی " + data.national_id_masked : "")
       + (data.phone_masked ? " · همراه " + data.phone_masked : "");
-    if (data.avatar) {
-      avatar.src = data.avatar;
+    const presetAvatar = !data.avatar && data.avatar_key && window.JaheshAvatar?.has?.(data.avatar_key)
+      ? window.JaheshAvatar.dataUri(data.avatar_key) : "";
+    const shownAvatar = data.avatar || presetAvatar;
+    if (shownAvatar) {
+      avatar.src = shownAvatar;
       avatar.hidden = false;
       avatarFallback.hidden = true;
     } else {
@@ -241,6 +311,7 @@
       avatarFallback.hidden = false;
       avatarFallback.textContent = (data.first_name || "ج").slice(0, 1);
     }
+    renderAvatar(data);
     clear(facts);
     const row = (label, value) => {
       if (!value) return;

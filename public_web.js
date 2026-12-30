@@ -51,11 +51,25 @@
     <section id="web-account-panel" class="reservation-panel" hidden aria-label="ورود و ثبت‌نام">
     <h2>حساب من</h2><p id="web-account-intro">برای ادامه خدمات وارد حساب خودت شو یا ثبت‌نام کن.</p>
     <section id="web-profile-card" class="member-profile-card" aria-label="مشخصات پرونده" hidden>
-    <h3>پروفایل من</h3><div id="web-family-switcher" class="family-switcher" role="tablist" aria-label="انتخاب پروفایل" hidden></div><p id="web-profile-full-name"></p>
+    <h3>پروفایل من</h3><div id="web-family-switcher" class="family-switcher" role="tablist" aria-label="انتخاب پروفایل" hidden></div>
+    <button id="web-family-add-open" type="button" class="secondary" hidden>افزودن فرزند به حساب</button>
+    <form id="web-family-add-form" hidden>
+    <p class="muted small">فرزند را یک‌بار اینجا ثبت کن تا هم پرونده و خدمات کتابخانه برایش ساخته شود و هم بتوانی از همین حساب بین پروفایل‌ها جابه‌جا شوی. شمارهٔ همراه الزامی است.</p>
+    <label>نام<input name="first_name" maxlength="100" required autocomplete="given-name"></label>
+    <label>نام خانوادگی<input name="last_name" maxlength="100" required autocomplete="family-name"></label>
+    <label>نام پدر<input name="father_name" maxlength="100" autocomplete="off"></label>
+    <label>کد ملی فرزند<input name="national_id" inputmode="numeric" minlength="10" maxlength="10" dir="ltr" required autocomplete="off"></label>
+    <label>تاریخ تولد (میلادی، نمونهٔ ۲۰۱۵-۰۴-۰۹)<input name="child_birth_date" inputmode="numeric" maxlength="10" dir="ltr" autocomplete="off"></label>
+    <label>جنسیت<select name="gender"><option value="unspecified">نامشخص</option><option value="female">دختر</option><option value="male">پسر</option></select></label>
+    <label>شماره همراه<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" required autocomplete="tel"></label>
+    <div class="family-add-actions"><button type="submit" class="primary">ثبت فرزند</button><button id="web-family-add-cancel" type="button" class="secondary">انصراف</button></div>
+    </form>
+    <p id="web-family-add-status" role="status" aria-live="polite"></p>
+    <p id="web-profile-full-name"></p>
     <div id="web-loyalty" class="member-loyalty" hidden aria-label="باشگاه مشتریان"></div>
     <div id="web-profile-completion" hidden><p>برای تکمیل مشخصات پرونده، با مسئول مرکز در ارتباط باش. نیازی به ثبت‌نام دوباره نیست.</p>
     <a href="https://eitaa.com/ketab6332" target="_blank" rel="noopener noreferrer">گفت‌وگو با مرکز در ایتا</a></div></section>
-    <nav id="web-my-services" aria-label="خدمات حساب من" hidden><button id="web-my-reservations" type="button" class="primary">رزروها، پرداخت‌ها و بلیت‌های من</button><button type="button" data-service="cinema" class="secondary">فیلم‌ها و رزرو سینما</button><button type="button" data-service="games" class="secondary">رزرو بازیکده</button><button type="button" data-service="cafe" class="secondary">رزرو کافه</button><button type="button" data-service="library" class="secondary">عضویت و امانت‌های من</button></nav>
+    <nav id="web-my-services" aria-label="خدمات حساب من" hidden><button id="web-my-reservations" type="button" class="primary">رزروها، پرداخت‌ها و بلیت‌های من</button><button type="button" data-service="cinema" class="secondary">فیلم‌ها و رزرو سینما</button><button type="button" data-service="games" class="secondary">رزرو بازیکده</button><button type="button" data-service="cafe" class="secondary">رزرو کافه</button><button type="button" data-service="library" class="secondary">عضویت و امانت‌های من</button><button id="web-my-activity-open" type="button" class="secondary">کارنامهٔ فعالیت من</button><button id="web-message-archive-open" type="button" class="secondary">آرشیو پیام‌ها</button></nav>
     <section id="web-my-program" class="reservation-panel" hidden aria-label="برنامهٔ من">
     <h3>برنامهٔ من</h3><p>نوبت‌ها و رزروهای پیش‌روی تو در یک نگاه؛ برای هر مورد می‌توانی فایل تقویم را ذخیره کنی.</p>
     <button id="web-my-program-load" type="button" class="secondary">نمایش برنامهٔ من</button>
@@ -72,6 +86,16 @@
     <p id="web-browser-reminders-status" role="status" aria-live="polite"></p>
     <p id="web-my-notifications-status" role="status" aria-live="polite"></p>
     <div id="web-my-notifications-list" class="my-program-list"></div></section>
+    <section id="web-my-activity" class="reservation-panel" hidden aria-label="کارنامهٔ فعالیت من">
+    <h3>کارنامهٔ فعالیت من</h3><p>خلاصهٔ بازدیدها، سانس‌های بازی، امانت کتاب، پرداخت‌ها و رزروهای تو در یک نگاه.</p>
+    <button id="web-my-activity-load" type="button" class="secondary">نمایش کارنامهٔ فعالیت</button>
+    <p id="web-my-activity-status" role="status" aria-live="polite"></p>
+    <div id="web-my-activity-list" class="my-program-list"></div></section>
+    <section id="web-message-archive" class="reservation-panel" hidden aria-label="آرشیو پیام‌ها">
+    <h3>آرشیو پیام‌ها و پیامک‌ها</h3><p>پیام‌ها و اطلاع‌رسانی‌هایی که مرکز برای تو فرستاده، اینجا برای پیگیری نگه داشته می‌شود.</p>
+    <button id="web-message-archive-load" type="button" class="secondary">نمایش آرشیو پیام‌ها</button>
+    <p id="web-message-archive-status" role="status" aria-live="polite"></p>
+    <div id="web-message-archive-list" class="my-program-list"></div></section>
     <section id="web-benefit" class="reservation-panel" hidden aria-label="کارت هدیه و کد">
     <h3>کارت هدیهٔ مرکز</h3><p>کد کارت هدیه را وارد کن تا به اعتبار حساب اضافه شود. کدهای تخفیف هنگام پرداخت فاکتور اعمال می‌شوند و اینجا شارژ نمی‌شوند.</p>
     <form id="web-benefit-form"><label>کد کارت هدیه<input id="web-benefit-code" name="code" autocomplete="off" maxlength="64" minlength="4" dir="ltr" required></label>
@@ -172,8 +196,14 @@
     (status&&section&&!section.hidden?status:node("account-status")).textContent=text;
   };
   let assistantRevision=0;
+  const applyMemberSkin=()=>{
+    try{
+      const skin=window.JaheshAvatar?.skinFor?.(profile||{})||"";
+      window.JaheshTheme?.memberSkin?.(skin);
+    }catch{}
+  };
   const resetAssistant=()=>{assistantRevision++;node("assistant-result").replaceChildren();node("assistant-result").hidden=true;node("assistant").disabled=false;};
-  const clear=()=>{token="";expires="";profile=null;referralInfo={code:"",count:0};lastLoyalty=null;applyLibraryMembershipVisibility(null);profileRevision++;resetAssistant();hideReminder();hideHomeSummary();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
+  const clear=()=>{token="";expires="";profile=null;referralInfo={code:"",count:0};lastLoyalty=null;try{window.JaheshTheme?.memberSkinAuto?.();}catch{};applyLibraryMembershipVisibility(null);profileRevision++;resetAssistant();hideReminder();hideHomeSummary();node("profile-refresh").disabled=false;node("profile-status").textContent="";const loyaltyCard=document.getElementById("web-loyalty");if(loyaltyCard){loyaltyCard.hidden=true;loyaltyCard.replaceChildren();}node("my-program-list").replaceChildren();node("my-program-status").textContent="";node("my-notifications-list").replaceChildren();node("my-notifications-status").textContent="";node("my-activity-list").replaceChildren();node("my-activity-status").textContent="";node("message-archive-list").replaceChildren();node("message-archive-status").textContent="";const familyForm=node("family-add-form");if(familyForm){familyForm.hidden=true;familyForm.reset();}const familyStatus=node("family-add-status");if(familyStatus)familyStatus.textContent="";paintNotificationBadge(0);for(const timer of reminderTimers.values())clearTimeout(timer);reminderTimers.clear();for(const storage of [durableStorage(),temporaryStorage()])try{storage?.removeItem("jahesh-public-session");}catch{};render();document.dispatchEvent(new CustomEvent("jahesh-member-session-reset"));};
   const render=()=>{
     const embedded=authMode!=="web"&&Boolean(signed());
     const loggedIn=isSignedIn();
@@ -193,6 +223,11 @@
     node("my-services").hidden=!loggedIn;
     node("my-program").hidden=!loggedIn;
     node("my-notifications").hidden=!loggedIn;
+    node("my-activity").hidden=!loggedIn;
+    node("message-archive").hidden=!loggedIn;
+    const familyAddOpen=node("family-add-open");
+    if(familyAddOpen)familyAddOpen.hidden=!loggedIn;
+    if(!loggedIn){const form=node("family-add-form");if(form)form.hidden=true;const st=node("family-add-status");if(st)st.textContent="";}
     node("benefit").hidden=!loggedIn;
     node("assistant").hidden=!token&&!embedded;
     node("profile-refresh").hidden=!token&&!signed();
@@ -208,11 +243,14 @@
       if(!loggedIn){setProfileMenu(false);profileCompleting=false;}
       document.getElementById("member-greeting-name").textContent=profile?.first_name||"حساب من";
       const picture=document.getElementById("member-greeting-photo"),fallback=document.getElementById("member-greeting-initial");
-      picture.hidden=!profile?.avatar;
-      if(profile?.avatar){if(picture.src!==profile.avatar)picture.src=profile.avatar;}
+      const preset=!profile?.avatar&&profile?.avatar_key&&window.JaheshAvatar?.has?.(profile.avatar_key)?window.JaheshAvatar.dataUri(profile.avatar_key):"";
+      const shownAvatar=profile?.avatar||preset;
+      picture.hidden=!shownAvatar;
+      if(shownAvatar){if(picture.src!==shownAvatar)picture.src=shownAvatar;}
       else picture.removeAttribute("src");
-      fallback.hidden=Boolean(profile?.avatar);fallback.textContent=profile?.first_name?.slice(0,1)||"ج";
+      fallback.hidden=Boolean(shownAvatar);fallback.textContent=profile?.first_name?.slice(0,1)||"ج";
     }
+    applyMemberSkin();
     renderFamilySwitcher();
     node("account-intro").hidden=loggedIn;
     node("account-intro").textContent="عضو هستی؟ با کد ملی و همراه وارد شو. عضو جدیدی؟ ثبت‌نام را انتخاب کن.";
@@ -246,7 +284,7 @@
       if(typeof discoverGateway==="function"){try{const discovered=await discoverGateway();if(discovered)return discovered;}catch{}}
       return connectionEndpoint();
     };
-    const safeForTunnelSwitch=!account&&(path.startsWith("/assistant/")||path.startsWith("/reservations/")||path.startsWith("/cafe/")||path.startsWith("/club/")||path.startsWith("/profile")||path==="/reminders");
+    const safeForTunnelSwitch=!account&&(path.startsWith("/assistant/")||path.startsWith("/reservations/")||path.startsWith("/cafe/")||path.startsWith("/club/")||path.startsWith("/profile")||path.startsWith("/activity/")||path.startsWith("/messages/")||path==="/reminders");
     let response,data;
     try{
       try{
@@ -852,6 +890,103 @@
     }finally{button.disabled=false;list.setAttribute("aria-busy","false");}
   };
   node("my-notifications-load").onclick=loadNotifications;
+  const faWhen=value=>{try{return value?new Date(value).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}):"";}catch{return "";}};
+  const faCount=value=>Number(value||0).toLocaleString("fa-IR");
+  const archiveItem=(list,title,body,meta)=>{
+    const card=document.createElement("article");card.className="my-program-item";
+    const heading=document.createElement("strong");heading.textContent=title||"مورد";
+    card.append(heading);
+    if(body){const line=document.createElement("p");line.textContent=body;card.append(line);}
+    if(meta){const line=document.createElement("p");line.textContent=meta;card.append(line);}
+    list.append(card);
+  };
+  const archiveHeading=(list,text)=>{const heading=document.createElement("h4");heading.className="my-program-section";heading.textContent=text;list.append(heading);};
+  const loadActivityReport=async()=>{
+    const list=node("my-activity-list"),status=node("my-activity-status"),button=node("my-activity-load");
+    if(!button||button.disabled)return;
+    button.disabled=true;status.textContent="در حال آماده‌سازی کارنامه…";list.replaceChildren();list.setAttribute("aria-busy","true");
+    try{
+      const data=await request("/activity/report",{});
+      const summary=data?.summary||{},balance=data?.balance||{};
+      archiveHeading(list,"خلاصهٔ فعالیت");
+      archiveItem(list,"یک نگاه","بازدید: "+faCount(summary.visits)+" · سانس بازی: "+faCount(summary.games)+" · امانت کتاب: "+faCount(summary.library_loans)+" · پرداخت: "+faCount(summary.payments)+" · رزرو بازی: "+faCount(summary.rentals)+" · میز مطالعه: "+faCount(summary.study_sessions),
+        "اعتبار: "+(balance.credit!==undefined?balance.credit:"")+" · بدهی: "+(balance.debt!==undefined?balance.debt:"")+" · امتیاز: "+faCount(balance.points));
+      const visits=Array.isArray(data?.visits)?data.visits:[];
+      if(visits.length){archiveHeading(list,"بازدیدهای مرکز");
+        for(const row of visits)archiveItem(list,"ورود "+faWhen(row.entered_at)+(row.exited_at?" → خروج "+faWhen(row.exited_at):""),row.purpose?"هدف: "+row.purpose:"",row.status==="inside"?"هم‌اکنون داخل مرکز است":"");}
+      const games=Array.isArray(data?.games)?data.games:[];
+      if(games.length){archiveHeading(list,"سانس‌های بازی");
+        for(const row of games)archiveItem(list,(row.device||"دستگاه بازی")+" · "+faWhen(row.started_at),(row.minutes===null||row.minutes===undefined)?"در حال انجام":"مدت: "+faCount(row.minutes)+" دقیقه",row.player_count?"تعداد نفرات: "+faCount(row.player_count):"");}
+      const loans=Array.isArray(data?.library)?data.library:[];
+      if(loans.length){archiveHeading(list,"امانت‌های کتابخانه");
+        for(const row of loans)archiveItem(list,(row.title||"کتاب")+(row.author?" · "+row.author:""),"امانت: "+faWhen(row.lent_at)+" · سررسید: "+faWhen(row.due_at),row.returned_at?"بازگشت داده شده در "+faWhen(row.returned_at):(row.status==="active"?"در امانت توست":""));}
+      const payments=Array.isArray(data?.payments)?data.payments:[];
+      if(payments.length){archiveHeading(list,"پرداخت‌ها");
+        for(const row of payments)archiveItem(list,"پرداخت "+row.amount+" · "+faWhen(row.recorded_at),row.method?("روش: "+row.method):"","شمارهٔ فاکتور: "+row.invoice);}
+      const rentals=Array.isArray(data?.game_reservations)?data.game_reservations:[];
+      if(rentals.length){archiveHeading(list,"رزروهای بازی");
+        for(const row of rentals)archiveItem(list,(row.device||"دستگاه")+" · "+faWhen(row.starts_at),"پایان: "+faWhen(row.ends_at),row.status||"");}
+      const study=Array.isArray(data?.study)?data.study:[];
+      if(study.length){archiveHeading(list,"میز مطالعه");
+        for(const row of study)archiveItem(list,"میز مطالعه · "+faWhen(row.starts_at),"مدت: "+faCount(row.billed_minutes)+" دقیقه · مبلغ: "+row.amount,row.status||"");}
+      if(!list.childElementCount){status.textContent="فعالیتی برای نمایش پیدا نشد.";return;}
+      status.textContent="کارنامهٔ فعالیت آماده است.";
+    }catch(error){status.textContent=error?.message||"دریافت کارنامه ممکن نشد؛ دوباره تلاش کن.";}
+    finally{button.disabled=false;list.setAttribute("aria-busy","false");}
+  };
+  const loadMessageArchive=async()=>{
+    const list=node("message-archive-list"),status=node("message-archive-status"),button=node("message-archive-load");
+    if(!button||button.disabled)return;
+    button.disabled=true;status.textContent="در حال دریافت آرشیو پیام‌ها…";list.replaceChildren();list.setAttribute("aria-busy","true");
+    try{
+      const data=await request("/messages/archive",{});
+      const notes=Array.isArray(data?.notifications)?data.notifications:[];
+      const messages=Array.isArray(data?.messages)?data.messages:[];
+      if(notes.length){archiveHeading(list,"اطلاع‌رسانی‌های مرکز");
+        for(const item of notes)archiveItem(list,item.title||"اطلاع‌رسانی",item.body||"",(item.status_label?item.status_label+" · ":"")+faWhen(item.created_at||item.sent_at));}
+      if(messages.length){archiveHeading(list,"پیام‌های پیام‌رسان‌ها");
+        for(const item of messages)archiveItem(list,(item.provider_label||item.provider||"پیام‌رسان")+" · "+faWhen(item.received_at),item.body||"",item.kind_label||"");}
+      if(!list.childElementCount){status.textContent="هنوز پیامی برای تو ثبت نشده است.";return;}
+      status.textContent=(notes.length+messages.length).toLocaleString("fa-IR")+" مورد پیدا شد.";
+    }catch(error){status.textContent=error?.message||"دریافت آرشیو ممکن نشد؛ دوباره تلاش کن.";}
+    finally{button.disabled=false;list.setAttribute("aria-busy","false");}
+  };
+  node("my-activity-load").onclick=loadActivityReport;
+  node("message-archive-load").onclick=loadMessageArchive;
+  node("my-activity-open").onclick=()=>{node("my-activity").hidden=false;node("my-activity").scrollIntoView?.({behavior:"smooth",block:"start"});loadActivityReport();};
+  node("message-archive-open").onclick=()=>{node("message-archive").hidden=false;node("message-archive").scrollIntoView?.({behavior:"smooth",block:"start"});loadMessageArchive();};
+  const familyAddForm=node("family-add-form"),familyAddStatus=node("family-add-status");
+  const setFamilyAdd=open=>{if(!familyAddForm)return;familyAddForm.hidden=!open;if(open){familyAddStatus.textContent="";const field=familyAddForm.elements.namedItem("first_name");if(field&&field.focus)field.focus();}};
+  node("family-add-open").onclick=()=>setFamilyAdd(true);
+  node("family-add-cancel").onclick=()=>setFamilyAdd(false);
+  if(familyAddForm)familyAddForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(busy)return;
+    const fields=familyAddForm.elements;
+    const payload={
+      first_name:(fields.namedItem("first_name").value||"").trim(),
+      last_name:(fields.namedItem("last_name").value||"").trim(),
+      father_name:(fields.namedItem("father_name").value||"").trim(),
+      national_id:(fields.namedItem("national_id").value||"").trim(),
+      birth_date:(fields.namedItem("child_birth_date").value||"").trim(),
+      gender:fields.namedItem("gender").value||"unspecified",
+      phone:(fields.namedItem("phone").value||"").trim(),
+    };
+    busy=true;
+    const submit=familyAddForm.querySelector('button[type="submit"]');if(submit)submit.disabled=true;
+    familyAddStatus.textContent="در حال ثبت فرزند…";
+    try{
+      const result=await request("/profile/family/add",payload);
+      familyProfiles=Array.isArray(result?.profiles)?result.profiles:familyProfiles;
+      activeFamilyId=Number(result?.active_customer_id||activeFamilyId||0);
+      renderFamilySwitcher();
+      familyAddForm.reset();
+      setFamilyAdd(false);
+      familyAddStatus.textContent="فرزند ثبت شد؛ حالا از نوار بالا می‌توانی پروفایلش را انتخاب کنی.";
+    }catch(error){
+      familyAddStatus.textContent=error?.message||"ثبت فرزند انجام نشد؛ مشخصات را بررسی کن.";
+    }finally{busy=false;if(submit)submit.disabled=false;}
+  });
   const paintBrowserReminders=()=>{
     const button=node("browser-reminders"),status=node("browser-reminders-status");if(!button)return;
     const supported=typeof Notification!=="undefined";
@@ -951,7 +1086,11 @@
       if(typeof data.first_name!=="string"||!data.first_name.trim()||typeof data.display_name!=="string")throw new Error("پاسخ پروفایل معتبر نیست.");
       profile={first_name:data.first_name.slice(0,100),display_name:data.display_name.slice(0,400),
         incomplete:data.profile_incomplete===true,
-        avatar:typeof data.avatar==="string"&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(data.avatar)&&data.avatar.length<100000?data.avatar:""};
+        avatar:typeof data.avatar==="string"&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(data.avatar)&&data.avatar.length<100000?data.avatar:"",
+        avatar_key:typeof data.avatar_key==="string"?data.avatar_key.slice(0,40):"",
+        birth_date:typeof data.birth_date==="string"?data.birth_date.slice(0,10):"",
+        gender:data.gender==="female"||data.gender==="male"?data.gender:"unspecified",
+        age:data.age===null||data.age===undefined?undefined:Number(data.age)};
       render();node("profile-status").textContent="مشخصات پرونده به‌روز است.";
       loadFamily();
       document.dispatchEvent(new CustomEvent("jahesh-profile-ready"));
@@ -1107,6 +1246,11 @@
   document.addEventListener?.("jahesh-view-changed",event=>{accountVisible=event.detail.view==="account";render();if(accountVisible)node("account-panel").hidden=false;
     if(event.detail?.view==="home"){paintHomeReminder();paintHomeSummary();}});
   document.addEventListener?.("jahesh-web-session-ended",()=>{if(token){clear();}});
+  document.addEventListener?.("jahesh-avatar-changed",event=>{
+    if(!profile)return;
+    profile.avatar_key=event?.detail?.avatar||"";
+    render();
+  });
   const searchNormalize=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,digit=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).toLowerCase();
   const searchTerms=value=>searchNormalize(value).split(/\s+/).filter(Boolean);
   const searchMatch=(terms,...values)=>{const hay=searchNormalize(values.filter(Boolean).join(" "));return terms.every(term=>hay.includes(term));};
