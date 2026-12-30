@@ -221,6 +221,12 @@ connectButton.addEventListener("click", async () => {
     <button id="web-family-tree-load" type="button" class="secondary">نمایش شجرهٔ خانواده</button>
     <p id="web-family-tree-status" role="status" aria-live="polite"></p>
     <div id="web-family-tree-list" class="my-program-list"></div></section>
+    <section id="web-library-membership" class="reservation-panel" hidden aria-label="عضویت کتابخانه">
+    <h3>عضویت کتابخانه</h3><p>درخواست عضویت کتابخانهٔ شهدای محمودآباد (سامانهٔ کتابخانهٔ مرکزی اصفهان) برای همین پروفایل فعال؛ مسئول کتابخانه آن را بررسی و عضویت رسمی را می‌سازد.</p>
+    <label id="web-library-membership-phone-label" hidden>شمارهٔ همراه (الزامی)<input id="web-library-membership-phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" autocomplete="tel"></label>
+    <button id="web-library-membership-request" type="button" class="primary">ثبت درخواست عضویت کتابخانه برای این پروفایل</button>
+    <p id="web-library-membership-status" role="status" aria-live="polite"></p>
+    <div id="web-library-membership-result" class="my-program-list"></div></section>
     <p id="web-profile-full-name"></p>
     <div id="web-loyalty" class="member-loyalty" hidden aria-label="باشگاه مشتریان"></div>
     <div id="web-profile-completion" hidden><p>برای تکمیل مشخصات پرونده، با مسئول مرکز در ارتباط باش. نیازی به ثبت‌نام دوباره نیست.</p>
@@ -382,6 +388,10 @@ connectButton.addEventListener("click", async () => {
     node("my-activity").hidden=!loggedIn;
     node("message-archive").hidden=!loggedIn;
     node("family-tree").hidden=!loggedIn;
+    node("library-membership").hidden=!loggedIn;
+    const membershipPhoneLabel=node("library-membership-phone-label");
+    if(membershipPhoneLabel)membershipPhoneLabel.hidden=!(loggedIn&&profile&&profile.has_phone===false);
+    if(!loggedIn){const membershipStatus=node("library-membership-status");if(membershipStatus)membershipStatus.textContent="";const membershipResult=node("library-membership-result");if(membershipResult)membershipResult.replaceChildren();}
     const familyAddOpen=node("family-add-open");
     if(familyAddOpen)familyAddOpen.hidden=!loggedIn;
     if(!loggedIn){const form=node("family-add-form");if(form)form.hidden=true;const st=node("family-add-status");if(st)st.textContent="";const tree=node("family-tree-list");if(tree)tree.replaceChildren();const treeSt=node("family-tree-status");if(treeSt)treeSt.textContent="";}
@@ -441,7 +451,7 @@ connectButton.addEventListener("click", async () => {
       if(typeof discoverGateway==="function"){try{const discovered=await discoverGateway();if(discovered)return discovered;}catch{}}
       return connectionEndpoint();
     };
-    const safeForTunnelSwitch=!account&&(path.startsWith("/assistant/")||path.startsWith("/reservations/")||path.startsWith("/cafe/")||path.startsWith("/club/")||path.startsWith("/profile")||path.startsWith("/activity/")||path.startsWith("/messages/")||path==="/reminders");
+    const safeForTunnelSwitch=!account&&(path.startsWith("/assistant/")||path.startsWith("/reservations/")||path.startsWith("/cafe/")||path.startsWith("/club/")||path.startsWith("/profile")||path.startsWith("/activity/")||path.startsWith("/messages/")||path.startsWith("/library/")||path==="/reminders");
     let response,data;
     try{
       try{
@@ -1167,6 +1177,24 @@ connectButton.addEventListener("click", async () => {
     finally{button.disabled=false;list.setAttribute("aria-busy","false");}
   };
   node("family-tree-load").onclick=loadFamilyTree;
+  const libraryMembershipRequest=async()=>{
+    const button=node("library-membership-request"),status=node("library-membership-status"),result=node("library-membership-result");
+    if(!button||button.disabled)return;
+    const phoneField=node("library-membership-phone");
+    const phoneLabel=node("library-membership-phone-label");
+    const mobile=phoneField?String(phoneField.value||"").trim():"";
+    if(phoneLabel&&!phoneLabel.hidden&&!mobile){status.textContent="شمارهٔ همراه برای ثبت درخواست الزامی است.";return;}
+    button.disabled=true;status.textContent="در حال ثبت درخواست عضویت کتابخانه…";result.replaceChildren();
+    try{
+      const data=await request("/library/membership-request-profile",{mobile,confirm_submission:true});
+      const key=data?.request_key||"";
+      archiveItem(result,"کد پیگیری درخواست عضویت",key||"ثبت شد",(data?.status_label||"")+" · "+(data?.public_reply||""));
+      status.textContent=data?.repeated?"این درخواست قبلاً ثبت شده بود.":"درخواست عضویت کتابخانه ثبت شد.";
+      if(phoneField)phoneField.value="";
+    }catch(error){status.textContent=error?.message||"ثبت درخواست عضویت کتابخانه انجام نشد؛ دوباره تلاش کن.";}
+    finally{button.disabled=false;}
+  };
+  node("library-membership-request").onclick=libraryMembershipRequest;
   const paintBrowserReminders=()=>{
     const button=node("browser-reminders"),status=node("browser-reminders-status");if(!button)return;
     const supported=typeof Notification!=="undefined";
@@ -1270,7 +1298,9 @@ connectButton.addEventListener("click", async () => {
         avatar_key:typeof data.avatar_key==="string"?data.avatar_key.slice(0,40):"",
         birth_date:typeof data.birth_date==="string"?data.birth_date.slice(0,10):"",
         gender:data.gender==="female"||data.gender==="male"?data.gender:"unspecified",
-        age:data.age===null||data.age===undefined?undefined:Number(data.age)};
+        age:data.age===null||data.age===undefined?undefined:Number(data.age),
+        has_phone:data.has_phone===true,
+        has_national_id:data.has_national_id===true};
       render();node("profile-status").textContent="مشخصات پرونده به‌روز است.";
       loadFamily();
       document.dispatchEvent(new CustomEvent("jahesh-profile-ready"));
