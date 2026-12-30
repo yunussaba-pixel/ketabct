@@ -191,3 +191,4 @@ button.ticket-qr-big{margin-top:6px}
 .search-tabs[hidden]{display:none!important}
 .search-tabs button{min-height:36px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-size:.82rem;font-weight:700}
 .search-tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+#reservation-form [hidden]{display:none!important}

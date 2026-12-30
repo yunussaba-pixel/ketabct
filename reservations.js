@@ -1001,7 +1001,7 @@
     }
     node("seat-summary").textContent="انتخاب شده: "+number(selectedSeats.size)+" از "+number(node("quantity").value)+" صندلی";
     const quantityText=node("quantity-label").firstChild;
-    if(quantityText&&quantityText.nodeType===3)quantityText.textContent=kind==="gamenet"||kind==="venue"||kind==="table"?"تعداد نفر":"تعداد مهمان یا بلیت";
+    if(quantityText&&quantityText.nodeType===3)quantityText.textContent=kind==="cinema"?"تعداد بلیت":kind==="gamenet"||kind==="venue"||kind==="table"?"تعداد نفر":"تعداد مهمان یا بلیت";
     if(timed&&kind!=="gamenet"){
       node("minutes").min=row.min_minutes||1;node("minutes").max=row.max_minutes||1440;node("minutes").step=row.step_minutes||1;
     }
@@ -1051,8 +1051,9 @@
     const slotQueue=waitlistChip&&Number(waitlistChip.dataset.slotQueue)>0?" · جایگاه شما در صف: "+number(waitlistChip.dataset.slotQueue):"";
     const slotFree=waitlistChip&&waitlistChip.dataset.slotFree?" · تخمین آزادشدن: "+waitlistChip.dataset.slotFree:"";
     const schedule=timed?[libraryDate(node("date").value),node("time").value,number(node("minutes").value)+" دقیقه"].filter(Boolean).join(" · ")
-      :date(row.starts_at)+" · "+(waitlist?"ظرفیت تکمیل؛ ثبت در فهرست انتظار":number(row.remaining)+" ظرفیت باقی‌مانده");
+      :(kind==="cinema"?"سانس: ":"")+date(row.starts_at)+" · "+(waitlist?"ظرفیت تکمیل؛ ثبت در فهرست انتظار":number(row.remaining)+" ظرفیت باقی‌مانده");
     node("estimate").textContent=row.label+"\n"+schedule+"\n"+
+      (kind==="cinema"?"هر بلیت: "+number(row.price)+" تومان · "+number(players)+" بلیت\n":"")+
       "برآورد کل: "+number(total)+" تومان\n"+(mode==="none"?"بدون پیش‌پرداخت":mode==="deposit"&&percent>0&&percent<100?"پرداخت کامل (پیشنهادی): "+number(total)+" تومان · یا بیعانه: "+number(due)+" تومان":"پرداخت لازم: "+number(due)+" تومان")+
       (kind==="gamenet"?"\nنرخ برای "+number(players)+" نفر: "+number(tierRate)+" تومان "+unitLabel:"")+
       (kind==="gamenet"?"\nتعرفه تقویمی یا شرایط مرکز ممکن است برآورد را تغییر دهد؛ مبلغ ثبت‌شده مرکز ملاک است.":"")+
