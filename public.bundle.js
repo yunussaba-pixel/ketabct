@@ -216,6 +216,11 @@ connectButton.addEventListener("click", async () => {
     <div class="family-add-actions"><button type="submit" class="primary">ثبت فرزند</button><button id="web-family-add-cancel" type="button" class="secondary">انصراف</button></div>
     </form>
     <p id="web-family-add-status" role="status" aria-live="polite"></p>
+    <section id="web-family-tree" class="reservation-panel" hidden aria-label="شجرهٔ خانواده">
+    <h3>شجرهٔ خانواده</h3><p>والدین، فرزندان و خواهر/برادرهای متصل به این پرونده.</p>
+    <button id="web-family-tree-load" type="button" class="secondary">نمایش شجرهٔ خانواده</button>
+    <p id="web-family-tree-status" role="status" aria-live="polite"></p>
+    <div id="web-family-tree-list" class="my-program-list"></div></section>
     <p id="web-profile-full-name"></p>
     <div id="web-loyalty" class="member-loyalty" hidden aria-label="باشگاه مشتریان"></div>
     <div id="web-profile-completion" hidden><p>برای تکمیل مشخصات پرونده، با مسئول مرکز در ارتباط باش. نیازی به ثبت‌نام دوباره نیست.</p>
@@ -376,9 +381,10 @@ connectButton.addEventListener("click", async () => {
     node("my-notifications").hidden=!loggedIn;
     node("my-activity").hidden=!loggedIn;
     node("message-archive").hidden=!loggedIn;
+    node("family-tree").hidden=!loggedIn;
     const familyAddOpen=node("family-add-open");
     if(familyAddOpen)familyAddOpen.hidden=!loggedIn;
-    if(!loggedIn){const form=node("family-add-form");if(form)form.hidden=true;const st=node("family-add-status");if(st)st.textContent="";}
+    if(!loggedIn){const form=node("family-add-form");if(form)form.hidden=true;const st=node("family-add-status");if(st)st.textContent="";const tree=node("family-tree-list");if(tree)tree.replaceChildren();const treeSt=node("family-tree-status");if(treeSt)treeSt.textContent="";}
     node("benefit").hidden=!loggedIn;
     node("assistant").hidden=!token&&!embedded;
     node("profile-refresh").hidden=!token&&!signed();
@@ -1138,6 +1144,29 @@ connectButton.addEventListener("click", async () => {
       familyAddStatus.textContent=error?.message||"ثبت فرزند انجام نشد؛ مشخصات را بررسی کن.";
     }finally{busy=false;if(submit)submit.disabled=false;}
   });
+  const loadFamilyTree=async()=>{
+    const list=node("family-tree-list"),status=node("family-tree-status"),button=node("family-tree-load");
+    if(!button||button.disabled)return;
+    button.disabled=true;status.textContent="در حال دریافت شجرهٔ خانواده…";list.replaceChildren();list.setAttribute("aria-busy","true");
+    try{
+      const data=await request("/profile/family/tree",{});
+      const group=(title,items)=>{
+        const rows=Array.isArray(items)?items:[];
+        if(!rows.length)return;
+        archiveHeading(list,title);
+        for(const item of rows)archiveItem(list,item.display_name||item.first_name||"عضو",
+          (item.relationship_label||"")+(item.age!==null&&item.age!==undefined?" · "+faCount(item.age)+" سال":""),
+          item.gender==="female"?"دختر / خانم":item.gender==="male"?"پسر / آقا":"");
+      };
+      group("والدین",data?.parents);
+      group("فرزندان",data?.children);
+      group("خواهر و برادر",data?.siblings);
+      if(!list.childElementCount){status.textContent="هنوز عضو دیگری به این پرونده متصل نیست.";return;}
+      status.textContent="شجرهٔ خانواده آماده است.";
+    }catch(error){status.textContent=error?.message||"دریافت شجرهٔ خانواده ممکن نشد؛ دوباره تلاش کن.";}
+    finally{button.disabled=false;list.setAttribute("aria-busy","false");}
+  };
+  node("family-tree-load").onclick=loadFamilyTree;
   const paintBrowserReminders=()=>{
     const button=node("browser-reminders"),status=node("browser-reminders-status");if(!button)return;
     const supported=typeof Notification!=="undefined";
