@@ -3896,6 +3896,14 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(initialKind){sectionKind=initialKind;node("kind").value=initialKind;node("kind").parentElement.hidden=true;document.getElementById("booking-title").textContent=labels[initialKind];paintTheme(initialKind);node("load").hidden=initialKind==="cinema";}
   node("share-group").hidden=!sectionKind;
   const message=text=>{status.textContent=text;};
+  const alertMessage=text=>{
+    message(text);
+    try{status.scrollIntoView?.({behavior:"smooth",block:"center"});}catch{}
+    try{window.JaheshExperience?.toast?.(text,{icon:"⚠"});}catch{}
+  };
+  const blockedMessage=()=>alertMessage(pending
+    ?"عملیات قبلی هنوز نامعلوم است؛ ابتدا «بررسی نتیجه عملیات قبلی» یا «تکرار امن همان عملیات» را بزن."
+    :"عملیات قبلی در حال انجام است؛ چند لحظه صبر کن و دوباره تلاش کن.");
   const draftKey="jahesh-reservation-draft";
   const draftStore=()=>{try{if(typeof localStorage!=="undefined")return localStorage;if(typeof window!=="undefined"&&window.localStorage)return window.localStorage;}catch{}return null;};
   const draftFields=["kind","resource","date","time","minutes","quantity","age","event-kind","contact-name","contact-phone","venue-note"];
@@ -3914,6 +3922,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(!data||typeof data!=="object")return false;
     if(!Number.isFinite(data.savedAt)||Date.now()-data.savedAt>24*3600000){clearDraft();return false;}
     if(typeof data.kind==="string"&&data.kind!==node("kind").value){
+      if(sectionKind&&data.kind!==sectionKind)return false;
       const options=node("kind").options;
       const known=!options||Array.from(options).some(option=>option.value===data.kind);
       if(!known){clearDraft();return false;}
@@ -3937,7 +3946,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.addEventListener("jahesh-program-open",()=>{if(!busy&&!pending)selectStep(false);});
   document.addEventListener("jahesh-before-service-change",event=>{if(busy||pending||libraryBusy){event.preventDefault();message("ابتدا نتیجه عملیات قبلی را پیگیری کن.");}});
   document.addEventListener("jahesh-booking-section",event=>{
-    if(busy||pending)return;
+    if(busy||pending){blockedMessage();return;}
     sectionKind=event.detail.kind;node("kind").value=sectionKind||"gamenet";
     node("game-program").hidden=sectionKind!=="gamenet"&&sectionKind!=="venue";
     if(sectionKind==="gamenet"||sectionKind==="venue")loadGameProgram();
@@ -5299,20 +5308,20 @@ document.addEventListener("DOMContentLoaded",()=>{
     }finally{busy=false;node("list").setAttribute("aria-busy","false");sync();scheduleAuto();}
   };
   async function write(path,payload){
-    if(busy||pending)return;
-    try{identity();}catch(error){message(error.message);return;}
+    if(busy||pending){blockedMessage();return;}
+    try{identity();}catch(error){alertMessage(error.message);return;}
     pending={path,payload,key:(payload.booking||payload.receipt||payload.cancellation||payload.wallet).request_key};
     await execute();
   }
   async function writeBooking(booking){
-    if(busy||pending)return;
-    try{identity();}catch(error){message(error.message);return;}
+    if(busy||pending){blockedMessage();return;}
+    try{identity();}catch(error){alertMessage(error.message);return;}
     reportUsage("reservation_start");
     if(booking.kind==="contest"){await write("book",{booking});return;}
     busy=true;sync();message("در حال بررسی نهایی تعرفه و ظرفیت…");
     let quote;
     try{quote=await call("preview",{booking});}
-    catch(error){busy=false;sync();message(error.message);return;}
+    catch(error){busy=false;sync();alertMessage(error.message);return;}
     busy=false;sync();
     const priced={...booking};
     if(quote&&quote.amount!=null&&Number.isFinite(Number(quote.amount)))priced.expected_amount=Number(quote.amount);
@@ -5329,14 +5338,14 @@ document.addEventListener("DOMContentLoaded",()=>{
       await refresh();
     }catch(error){
       if(!error.unknown)pending=null;
-      message(error.message);
+      alertMessage(error.message);
     }finally{busy=false;sync();}
   }
   node("load").onclick=async()=>{
-    if(busy)return;busy=true;sync();
+    if(busy||pending){blockedMessage();return;}busy=true;sync();
     message("در حال آماده‌سازی ادامه رزرو…");reveal();
     try{catalog=await call("catalog");resumeBooking=false;form.hidden=false;selectResources();const restored=restoreDraft();message(restored?"پیش‌نویس رزرو قبلی بازیابی شد؛ بررسی و در صورت نیاز اصلاح کن.":node("kind").value==="cinema"?"تعداد بلیت را انتخاب کن و ادامه بده.":node("kind").value==="contest"?"مسابقهٔ باز را انتخاب کن و سن شرکت‌کننده را وارد کن.":node("kind").value==="study"?"میز مطالعه و زمان دلخواه را انتخاب کن.":"روز، ساعت و مدت استفاده را انتخاب کن.");reveal();await refresh();}
-    catch(error){resumeBooking=error.status===401;if(error.status===403&&window.Eitaa?.WebApp?.initData)registration.hidden=false;message(error.message);if(error.status!==401)reveal();}finally{busy=false;sync();}
+    catch(error){resumeBooking=error.status===401;if(error.status===403&&window.Eitaa?.WebApp?.initData)registration.hidden=false;alertMessage(error.message);if(error.status!==401)reveal();}finally{busy=false;sync();}
   };
   document.addEventListener("jahesh-before-account-change",event=>{
     if(busy||pending||libraryBusy){event.preventDefault();message("ابتدا نتیجه عملیات قبلی را بررسی کن؛ تغییر حساب فعلاً ممکن نیست.");}
@@ -5353,7 +5362,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     node("library-load").textContent="ورود و مشاهده امانت‌های من";
   });
   document.addEventListener("jahesh-cinema-selected",event=>{
-    if(busy||pending){message("ابتدا نتیجه عملیات قبلی را بررسی کن.");return;}
+    if(busy||pending){blockedMessage();return;}
     selectedShowId=String(event.detail.show_id);sectionKind="cinema";node("kind").value="cinema";paintTheme("cinema");
     node("share-group").hidden=false;
     node("kind").parentElement.hidden=true;
@@ -5386,7 +5395,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       if(error.status===409&&!memberMode){
         memberMode=true;memberChallenge="";registration.elements.namedItem("member_phone").value=values.get("phone")||"";memberStep();
       }
-      message(error.message);
+      alertMessage(error.message);
     }finally{busy=false;button.disabled=false;sync();}
   };
   node("reconcile").onclick=async()=>{
@@ -5395,7 +5404,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       const result=await call("actions/"+pending.key);
       if(result.status==="found"){pending=null;await refresh();message("عملیات قبلی ثبت شده بود؛ وضعیت تازه شد.");}
       else message("ثبت قبلی هنوز پیدا نشد. در صورت نیاز فقط دکمه تکرار امن همان عملیات را بزن؛ دوباره پرداخت نکن.");
-    }catch(error){message(error.message);}finally{busy=false;sync();}
+    }catch(error){alertMessage(error.message);}finally{busy=false;sync();}
   };
   node("retry").onclick=()=>{if(pending&&!busy)execute();};
   node("kind").onchange=()=>{enforceGamenetDuration(true);selectResources();};
@@ -5421,14 +5430,15 @@ document.addEventListener("DOMContentLoaded",()=>{
   for(const key of ["resource","date","minutes","search-start","search-end"])node(key).addEventListener("change",clearAvailability);
   form.onsubmit=event=>{
     event.preventDefault();const row=resource();if(!row)return;
+    if(busy||pending){blockedMessage();return;}
     const booking={request_key:crypto.randomUUID(),kind:row.kind,resource_id:row.id,quantity:1};
     if(row.kind==="contest"){
       const age=Number(node("age").value);
-      if(!Number.isInteger(age)||age<1||age>120){message("سن شرکت‌کننده را بین ۱ تا ۱۲۰ وارد کن.");node("age").focus();return;}
+      if(!Number.isInteger(age)||age<1||age>120){alertMessage("سن شرکت‌کننده را بین ۱ تا ۱۲۰ وارد کن.");node("age").focus();return;}
       const group=(row.age_groups||[]).find(item=>Number(item.minimum)<=age&&age<=Number(item.maximum));
-      if(!group){message("این سن در گروه‌های سنی این مسابقه نیست؛ سن را بررسی کن.");node("age").focus();return;}
-      if(!node("contest-consent").checked){message("برای ثبت‌نام، تأیید قوانین مسابقه لازم است.");node("contest-consent").focus();return;}
-      if(row.joined){message("شما قبلاً در این مسابقه ثبت‌نام کرده‌اید؛ برگهٔ پاسخ در پایین همین صفحه قابل مشاهده است.");return;}
+      if(!group){alertMessage("این سن در گروه‌های سنی این مسابقه نیست؛ سن را بررسی کن.");node("age").focus();return;}
+      if(!node("contest-consent").checked){alertMessage("برای ثبت‌نام، تأیید قوانین مسابقه لازم است.");node("contest-consent").focus();return;}
+      if(row.joined){alertMessage("شما قبلاً در این مسابقه ثبت‌نام کرده‌اید؛ برگهٔ پاسخ در پایین همین صفحه قابل مشاهده است.");return;}
       writeBooking({...booking,age});
       return;
     }
@@ -5437,10 +5447,10 @@ document.addEventListener("DOMContentLoaded",()=>{
       const details={event_kind:node("event-kind").value.trim(),contact_name:node("contact-name").value.trim(),
         contact_phone:node("contact-phone").value.trim(),note:node("venue-note").value.trim()};
       for(const [key,value] of Object.entries(details))if(value)booking[key]=value;
-      if(details.contact_phone&&!details.contact_name){message("برای شمارهٔ هماهنگی، نام هماهنگ‌کننده را هم بنویس.");node("contact-name").focus();return;}
+      if(details.contact_phone&&!details.contact_name){alertMessage("برای شمارهٔ هماهنگی، نام هماهنگ‌کننده را هم بنویس.");node("contact-name").focus();return;}
     }
     if(row.kind==="cinema"&&row.seat_mode==="numbered"){
-      if(selectedSeats.size!==booking.quantity){message("برای هر بلیت دقیقاً یک صندلی آزاد انتخاب کن.");return;}
+      if(selectedSeats.size!==booking.quantity){alertMessage("برای هر بلیت دقیقاً یک صندلی آزاد انتخاب کن.");return;}
       booking.seat_codes=Array.from(selectedSeats);
     }
     if(row.kind!=="cinema")Object.assign(booking,{local_date:node("date").value,local_time:node("time").value,minutes:Number(node("minutes").value),audience_consent:node("audience-consent").checked});
@@ -6733,7 +6743,16 @@ if (typeof module !== "undefined" && module.exports) {
   const choices=host.querySelector?.(".booking-choices");
   if(choices)choices.after(section);else host.prepend(section);
   section.hidden=host.dataset?.bookingTheme!=="cinema";
-  document.addEventListener("jahesh-booking-section",event=>{section.hidden=event.detail.kind!=="cinema";});
+  const syncSection=kind=>{
+    const theme=host.dataset?.bookingTheme;
+    section.hidden=theme?theme!=="cinema":kind!=="cinema";
+  };
+  document.addEventListener("jahesh-booking-section",event=>{
+    const kind=event.detail?.kind;
+    if(!host.dataset){syncSection(kind);return;}
+    if(typeof queueMicrotask==="function")queueMicrotask(()=>syncSection(kind));else syncSection(kind);
+  });
+  document.addEventListener("jahesh-view-changed",event=>{if(event.detail?.view==="booking")syncSection();});
   let previous=null;
   let posterOrigin="";
   const SHOWS_CACHE="jahesh-cache-cinema-shows";
