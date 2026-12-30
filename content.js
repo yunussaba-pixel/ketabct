@@ -11,7 +11,16 @@
   const choices=host.querySelector?.(".booking-choices");
   if(choices)choices.after(section);else host.prepend(section);
   section.hidden=host.dataset?.bookingTheme!=="cinema";
-  document.addEventListener("jahesh-booking-section",event=>{section.hidden=event.detail.kind!=="cinema";});
+  const syncSection=kind=>{
+    const theme=host.dataset?.bookingTheme;
+    section.hidden=theme?theme!=="cinema":kind!=="cinema";
+  };
+  document.addEventListener("jahesh-booking-section",event=>{
+    const kind=event.detail?.kind;
+    if(!host.dataset){syncSection(kind);return;}
+    if(typeof queueMicrotask==="function")queueMicrotask(()=>syncSection(kind));else syncSection(kind);
+  });
+  document.addEventListener("jahesh-view-changed",event=>{if(event.detail?.view==="booking")syncSection();});
   let previous=null;
   let posterOrigin="";
   const SHOWS_CACHE="jahesh-cache-cinema-shows";
