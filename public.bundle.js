@@ -210,7 +210,7 @@ connectButton.addEventListener("click", async () => {
     <label>نام خانوادگی<input name="last_name" maxlength="100" required autocomplete="family-name"></label>
     <label>نام پدر<input name="father_name" maxlength="100" autocomplete="off"></label>
     <label>کد ملی فرزند<input name="national_id" inputmode="numeric" minlength="10" maxlength="10" dir="ltr" required autocomplete="off"></label>
-    <label>تاریخ تولد (میلادی، نمونهٔ ۲۰۱۵-۰۴-۰۹)<input name="child_birth_date" inputmode="numeric" maxlength="10" dir="ltr" autocomplete="off"></label>
+    <label>تاریخ تولد<input name="child_birth_date" type="date" dir="ltr" autocomplete="off"></label>
     <label>جنسیت<select name="gender"><option value="unspecified">نامشخص</option><option value="female">دختر</option><option value="male">پسر</option></select></label>
     <label>شماره همراه<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" required autocomplete="tel"></label>
     <div class="family-add-actions"><button type="submit" class="primary">ثبت فرزند</button><button id="web-family-add-cancel" type="button" class="secondary">انصراف</button></div>
@@ -1123,7 +1123,7 @@ connectButton.addEventListener("click", async () => {
   node("my-activity-open").onclick=()=>{node("my-activity").hidden=false;node("my-activity").scrollIntoView?.({behavior:"smooth",block:"start"});loadActivityReport();};
   node("message-archive-open").onclick=()=>{node("message-archive").hidden=false;node("message-archive").scrollIntoView?.({behavior:"smooth",block:"start"});loadMessageArchive();};
   const familyAddForm=node("family-add-form"),familyAddStatus=node("family-add-status");
-  const setFamilyAdd=open=>{if(!familyAddForm)return;familyAddForm.hidden=!open;if(open){familyAddStatus.textContent="";const field=familyAddForm.elements.namedItem("first_name");if(field&&field.focus)field.focus();}};
+  const setFamilyAdd=open=>{if(!familyAddForm)return;familyAddForm.hidden=!open;if(open){familyAddStatus.textContent="";const birth=familyAddForm.elements.namedItem("child_birth_date");if(birth&&birth.type==="date"){const now=new Date();birth.max=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;}const field=familyAddForm.elements.namedItem("first_name");if(field&&field.focus)field.focus();}};
   node("family-add-open").onclick=()=>setFamilyAdd(true);
   node("family-add-cancel").onclick=()=>setFamilyAdd(false);
   if(familyAddForm)familyAddForm.addEventListener("submit",async event=>{
